@@ -37,7 +37,7 @@ button, .boton { font: inherit; font-weight: 700; border-radius: 12px; border: 2
 :focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
 .columna { display: flex; flex-direction: column; gap: 10px; }
 nav { position: fixed; left: 0; right: 0; bottom: 0; background: var(--hoja); border-top: 1px solid var(--linea); display: flex; justify-content: center; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); }
-nav a { flex: 1; max-width: 130px; text-align: center; text-decoration: none; color: var(--suave); font-size: 14px; font-weight: 600; padding: 12px 4px; border-radius: 10px; }
+nav a { flex: 1; max-width: 110px; text-align: center; text-decoration: none; color: var(--suave); font-size: 14px; font-weight: 600; padding: 12px 4px; border-radius: 10px; }
 nav a[aria-current="page"] { color: var(--marino); background: var(--fondo); }
 label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
 input, select, textarea { font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid #9aa6bd; border-radius: 10px; background: #fff; color: var(--tinta); width: 100%; min-height: 46px; min-width: 0; }
@@ -87,3 +87,35 @@ th.febril { background: #fff3a0; } th.critica { background: #ffc9b8; } th.recupe
 .alarma .nota { color: #ffe1de; }
 .alarma .tarjeta .nota { color: var(--suave); }
 @media (prefers-reduced-motion: no-preference) { .avance div { transition: width .2s; } }
+
+/* Paciente, líquidos, recordatorios */
+.quien { color: var(--marino); background: var(--hoja); border-radius: 20px; padding: 8px 14px; min-height: 40px; display: inline-flex; align-items: center; text-decoration: none; max-width: 62%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cifra { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cifra span { font-size: 16px; font-weight: 500; color: var(--suave); }
+.barra { height: 8px; background: var(--linea); border-radius: 4px; overflow: hidden; }
+.barra div { height: 100%; background: var(--azul); }
+.apilado { flex-direction: column; gap: 0; line-height: 1.25; }
+.apilado small { font-weight: 500; color: var(--suave); }
+.horas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.opciones .boton { flex: 1; padding: 8px 4px; }
+.alerta { color: var(--rojo); font-weight: 700; font-size: 13px; }
+.oculto { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; padding: 0; min-height: 0; }
+label.boton { flex-direction: row; position: relative; font-size: 16px; }
+label.boton:focus-within { outline: 3px solid var(--azul); outline-offset: 2px; }
+
+/* Hoja para imprimir o guardar en PDF */
+#impresion { display: none; }
+@page { size: A4 landscape; margin: 10mm; }
+@media print {
+  body { background: #fff; color: #000; font-size: 11px; }
+  #app, #capa { display: none !important; }
+  #impresion { display: block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #impresion h1 { font-size: 18px; margin: 0 0 6px; color: #000; }
+  #impresion p { margin: 6px 0; }
+  #impresion .datos { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+  #impresion table { width: 100%; table-layout: fixed; font-size: 10px; }
+  #impresion th, #impresion td { border: 1px solid #555; white-space: normal; min-width: 0; padding: 4px; overflow-wrap: anywhere; height: 20px; }
+  #impresion tr > :first-child { position: static; width: 13%; }
+  #impresion tr { break-inside: avoid; }
+  #impresion .pie { color: #444; font-size: 9px; }
+}

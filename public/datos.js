@@ -1,0 +1,215 @@
+/* Libro de pacientes, copias de seguridad, hoja de cálculo y recordatorios.
+   Sin pantalla: se prueba con `node --test pruebas/`. */
+(function (raiz) {
+  'use strict';
+  const L = typeof module !== 'undefined' && module.exports ? require('./logica.js') : raiz.Logica;
+
+  const APP = 'vigia-dengue';
+  const RESPUESTAS = ['si', 'no', 'nose'];
+  const RESULTADOS = ['Positivo', 'Negativo', 'No hecho'];
+  const LEPTO = ['Sin evaluar', 'Por evaluar', 'Descartada', 'Sí'];
+
+  const texto = (v, max) => typeof v === 'string' ? v.slice(0, max || 200) : '';
+  const num = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null;
+  const uno = (v, opciones) => opciones.includes(v) ? v : '';
+  const idValido = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v);
+  const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const sinVacios = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== ''));
+
+  /* Todo lo que entra (memoria del celular o archivo) pasa por aquí: lo que no
+     tiene la forma esperada se descarta. */
+  const LIMPIAR = {
+    registros: x => {
+      const r = sinVacios({ fiebre: uno(x.fiebre, ['si', 'no']), temp: num(x.temp), pulso: num(x.pulso), llenado: num(x.llenado), pas: num(x.pas), pad: num(x.pad) });
+      if (r.pas == null || r.pad == null) { delete r.pas; delete r.pad; }
+      return Object.keys(r).length ? r : null;
+    },
+    orina: x => {
+      const ml = num(x.ml), horas = num(x.horas);
+      return { ml, horas, color: uno(x.color, L.COLORES_ORINA) };
+    },
+    lab: x => {
+      const r = sinVacios({ hto: num(x.hto), leu: num(x.leu), plt: num(x.plt), tgo: num(x.tgo), tgp: num(x.tgp), ns1: uno(x.ns1, RESULTADOS), igm: uno(x.igm, RESULTADOS), pcr: uno(x.pcr, RESULTADOS), lepto: uno(x.lepto, LEPTO) });
+      return Object.keys(r).length ? r : null;
+    },
+    liquidos: x => num(x.ml) ? { ml: x.ml } : null,
+    controles: x => {
+      const r = {};
+      for (const s of L.SIGNOS) if (x.respuestas && RESPUESTAS.includes(x.respuestas[s.id])) r[s.id] = x.respuestas[s.id];
+      return { respuestas: r };
+    },
+    alarmas: x => L.SIGNOS.some(s => s.id === x.signo) ? { signo: x.signo } : null
+  };
+
+  function limpiarPaciente(p) {
+    p = p && typeof p === 'object' ? p : {};
+    const f = p.ficha && typeof p.ficha === 'object' ? p.ficha : {};
+    const base = L.vacio();
+    const limpio = {
+      id: idValido(p.id) ? p.id : nuevoId(),
+      ejemplo: p.ejemplo === true,
+      tocado: p.tocado === true,
+      ficha: {
+        nombre: texto(f.nombre, 80), edad: num(f.edad), telefono: texto(f.telefono, 30), peso: num(f.peso), talla: num(f.talla),
+        dm: f.dm === true, hta: f.hta === true, gestante: f.gestante === true,
+        otro: texto(f.otro), medicamentos: texto(f.medicamentos, 500),
+        inicio: /^\d{4}-\d{2}-\d{2}$/.test(f.inicio || '') ? f.inicio : '',
+        metaLiquidos: num(f.metaLiquidos) || null
+      }
+    };
+    for (const clave of Object.keys(LIMPIAR)) {
+      limpio[clave] = (Array.isArray(p[clave]) ? p[clave] : base[clave]).map(x => {
+        if (!x || typeof x !== 'object' || !Number.isFinite(x.ts)) return null;
+        const datos = LIMPIAR[clave](x);
+        return datos && { id: idValido(x.id) ? x.id : nuevoId(), ts: x.ts, ...datos };
+      }).filter(Boolean);
+    }
+    return limpio;
+  }
+
+  const paciente = extra => limpiarPaciente({ ...L.vacio(), id: nuevoId(), ...extra });
+
+  function limpiarRecordatorios(r) {
+    const horas = r && Array.isArray(r.horas) ? r.horas.filter(horaValida) : [];
+    return { horas: horas.length ? [...new Set(horas)].sort() : ['08:00', '14:00', '20:00'] };
+  }
+  const horaValida = h => typeof h === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(h);
+
+  /* Acepta el libro actual o los datos sueltos del prototipo (un paciente). */
+  function limpiarLibro(x) {
+    const libro = { version: 2, activo: null, pacientes: [], recordatorios: limpiarRecordatorios(x && x.recordatorios) };
+    if (x && Array.isArray(x.pacientes)) libro.pacientes = x.pacientes.map(limpiarPaciente);
+    else if (x && x.ficha && !(x.ejemplo && !x.tocado)) libro.pacientes = [limpiarPaciente(x)];
+    const activo = x && libro.pacientes.find(p => p.id === x.activo);
+    libro.activo = activo ? activo.id : libro.pacientes[0] ? libro.pacientes[0].id : null;
+    return libro;
+  }
+
+  /* Los datos de ejemplo no van en la copia. */
+  function copia(libro, ahora) {
+    return JSON.stringify({ app: APP, version: 2, creado: new Date(ahora).toISOString(), recordatorios: libro.recordatorios, pacientes: libro.pacientes.filter(p => !p.ejemplo) });
+  }
+
+  function leerCopia(contenido) {
+    let x;
+    try { x = JSON.parse(contenido); } catch (e) { throw new Error('El archivo no es una copia de Vigía Dengue.'); }
+    if (!x || x.app !== APP || !Array.isArray(x.pacientes)) throw new Error('El archivo no es una copia de Vigía Dengue.');
+    if (x.version !== 2) throw new Error('La copia es de otra versión de la app.');
+    const libro = limpiarLibro(x);
+    if (!libro.pacientes.length) throw new Error('La copia no tiene pacientes.');
+    return libro;
+  }
+
+  /* Suma lo de la copia sin borrar ni cambiar lo que ya está en el celular. */
+  function unir(libro, otro) {
+    const res = limpiarLibro(JSON.parse(JSON.stringify(libro)));
+    let pacientes = 0, anotaciones = 0;
+    for (const p of otro.pacientes) {
+      const mio = res.pacientes.find(x => x.id === p.id);
+      if (!mio) { res.pacientes.push(p); pacientes++; continue; }
+      for (const clave of Object.keys(LIMPIAR)) {
+        const ya = new Set(mio[clave].map(x => x.id));
+        for (const x of p[clave]) if (!ya.has(x.id)) { mio[clave].push(x); anotaciones++; }
+      }
+    }
+    if (!res.activo && res.pacientes[0]) res.activo = res.pacientes[0].id;
+    return { libro: res, pacientes, anotaciones };
+  }
+
+  /* Una fila por dato, para abrir en una hoja de cálculo. */
+  function csv(p) {
+    const filas = [['Fecha', 'Hora', 'Día de enfermedad', 'Dato', 'Valor', 'Unidad']];
+    const datos = [];
+    const agregar = (x, dato, valor, unidad) => { if (valor != null && valor !== '') datos.push({ ts: x.ts, dato, valor, unidad: unidad || '' }); };
+    for (const r of p.registros) {
+      agregar(r, 'Fiebre', r.fiebre === 'si' ? 'Sí' : r.fiebre === 'no' ? 'No' : null);
+      agregar(r, 'Temperatura', r.temp, '°C'); agregar(r, 'Pulso', r.pulso, 'por minuto'); agregar(r, 'Llenado capilar', r.llenado, 's');
+      agregar(r, 'Presión máxima', r.pas, 'mmHg'); agregar(r, 'Presión mínima', r.pad, 'mmHg');
+    }
+    for (const o of p.orina) {
+      agregar(o, 'Orina', o.ml == null ? 'Sin medir' : o.ml, o.ml == null ? '' : 'mL');
+      agregar(o, 'Horas desde la orina anterior', o.horas, 'h'); agregar(o, 'Flujo urinario', L.flujoUrinario(o.ml, p.ficha.peso, o.horas), 'mL/kg/h'); agregar(o, 'Color de orina', o.color);
+    }
+    for (const x of p.liquidos) agregar(x, 'Líquido tomado', x.ml, 'mL');
+    for (const l of p.lab) {
+      agregar(l, 'Hematocrito', l.hto, '%'); agregar(l, 'Leucocitos', l.leu, '/mm3'); agregar(l, 'Plaquetas', l.plt, '/mm3');
+      agregar(l, 'TGO', l.tgo, 'U/L'); agregar(l, 'TGP', l.tgp, 'U/L'); agregar(l, 'NS1', l.ns1); agregar(l, 'IgM', l.igm); agregar(l, 'PCR', l.pcr); agregar(l, 'Leptospirosis', l.lepto);
+    }
+    for (const a of p.alarmas) agregar(a, 'Signo de alarma', L.nombreSigno(a.signo));
+    for (const x of L.porFecha(datos)) filas.push([L.fechaLocal(x.ts), L.horaLocal(x.ts), L.diaEnfermedad(p.ficha.inicio, x.ts) ?? '', x.dato, x.valor, x.unidad]);
+    const celda = v => {
+      let t = String(v);
+      if (/^[=+\-@\t\r]/.test(t) && typeof v !== 'number') t = "'" + t;
+      return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+    };
+    return '\ufeff' + filas.map(f => f.map(celda).join(',')).join('\r\n') + '\r\n';
+  }
+
+  /* ---------- Recordatorios ---------- */
+  const TITULO = 'Vigía Dengue: anotar controles';
+  const DETALLE = 'Anota fiebre, orina y líquidos, y revisa los signos de alarma. Si tienes un signo de alarma, acude al hospital sin esperar.';
+
+  /* Primera vez que toca esa hora, desde ahora. */
+  function proxima(hora, ahora) {
+    const [h, m] = hora.split(':').map(Number);
+    const d = new Date(ahora);
+    d.setHours(h, m, 0, 0);
+    if (d.getTime() <= ahora) d.setDate(d.getDate() + 1);
+    return d.getTime();
+  }
+  /* Hora local sin zona: el calendario la toma como la del celular. */
+  const sello = ts => L.fechaLocal(ts).replace(/-/g, '') + 'T' + L.horaLocal(ts).replace(':', '') + '00';
+
+  function plegar(linea) {
+    const bytes = t => new TextEncoder().encode(t).length;
+    let out = '', actual = '';
+    for (const c of linea) {
+      if (bytes(actual + c) > 73) { out += actual + '\r\n '; actual = ''; }
+      actual += c;
+    }
+    return out + actual;
+  }
+
+  function ics(horas, dias, ahora) {
+    const escapar = t => t.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+    const utc = new Date(ahora).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const L2 = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Vigia Dengue//ES', 'CALSCALE:GREGORIAN'];
+    for (const h of horas.filter(horaValida)) {
+      const ts = proxima(h, ahora);
+      L2.push('BEGIN:VEVENT', `UID:${h.replace(':', '')}-${ahora}@vigia-dengue`, `DTSTAMP:${utc}`, `DTSTART:${sello(ts)}`, 'DURATION:PT15M',
+        `RRULE:FREQ=DAILY;COUNT=${dias}`, `SUMMARY:${escapar(TITULO)}`, `DESCRIPTION:${escapar(DETALLE)}`,
+        'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT0M', `DESCRIPTION:${escapar(TITULO)}`, 'END:VALARM', 'END:VEVENT');
+    }
+    L2.push('END:VCALENDAR');
+    return L2.map(plegar).join('\r\n') + '\r\n';
+  }
+
+  function enlaceGoogle(hora, dias, ahora) {
+    const ts = proxima(hora, ahora);
+    const q = new URLSearchParams({ action: 'TEMPLATE', text: TITULO, details: DETALLE, dates: `${sello(ts)}/${sello(ts + 15 * 60000)}`, recur: `RRULE:FREQ=DAILY;COUNT=${dias}` });
+    return 'https://calendar.google.com/calendar/render?' + q.toString();
+  }
+
+  /* Un enlace demasiado largo no abre: se deja el comienzo y lo más reciente. */
+  function enlaceWhatsApp(resumen) {
+    const url = t => 'https://wa.me/?text=' + encodeURIComponent(t);
+    if (url(resumen).length <= 6000) return { url: url(resumen), recortado: false };
+    const lineas = resumen.split('\n');
+    const corte = lineas.findIndex(l => l.startsWith('Signos de alarma'));
+    const cabeza = lineas.slice(0, corte + 1);
+    const resto = lineas.slice(corte + 1);
+    const alarmas = [];
+    while (resto.length && resto[0].startsWith('- ')) alarmas.push(resto.shift());
+    const aviso = '(Resumen recortado: faltan las anotaciones más antiguas.)';
+    let cola = [];
+    for (let i = resto.length - 1; i >= 0; i--) {
+      if (url([...cabeza, ...alarmas, aviso, resto[i], ...cola].join('\n')).length > 6000) break;
+      cola.unshift(resto[i]);
+    }
+    return { url: url([...cabeza, ...alarmas, aviso, ...cola].join('\n')), recortado: true };
+  }
+
+  const api = { nuevoId, paciente, limpiarPaciente, limpiarLibro, limpiarRecordatorios, horaValida, copia, leerCopia, unir, csv, ics, enlaceGoogle, enlaceWhatsApp, proxima };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else raiz.Datos = api;
+})(typeof window !== 'undefined' ? window : globalThis);

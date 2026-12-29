@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const L = require('../logica.js');
+const L = require('../public/logica.js');
 
 const ahora = new Date(2027, 0, 5, 15, 0).getTime();
 const hoy = (h, m = 0) => new Date(2027, 0, 5, h, m).getTime();
