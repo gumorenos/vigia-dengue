@@ -1,6 +1,6 @@
 /* Uso sin internet. Primero la red, para que un cambio en las reglas llegue
    apenas haya conexión; si no hay o demora, la copia guardada. */
-const VERSION = 'vigia-dengue-v1';
+const VERSION = 'vigia-dengue-v2';
 const ARCHIVOS = ['./', 'estilos.css', 'logica.js', 'datos.js', 'app.js', 'manifest.webmanifest',
   'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png', 'iconos/apple-touch-icon.png'];
 

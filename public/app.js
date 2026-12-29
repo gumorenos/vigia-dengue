@@ -10,6 +10,7 @@
   const app = document.getElementById('app');
   const capa = document.getElementById('capa');
   const hoja = document.getElementById('impresion');
+  const avisoBajo = document.getElementById('brindis');
   let guarda = true;
   let danado = false;
 
@@ -42,12 +43,13 @@
   };
   elegirActivo();
   let borrador = leer(CLAVE_BORRADOR) || {};
-  let tipoRegistro = 'vitales';
   let control = null; // preguntas en curso
   let porConfirmar = null;
   let avisoMas = '';
   let pedidoInstalar = null;
   let sinInternet = false;
+  let pestanaResumen = 'graficos';
+  let pasos = 0; // pantallas abiertas desde la app, para saber si se puede volver
 
   const guardarLibro = () => escribir(CLAVE, libro);
   let pidioDurar = false;
@@ -67,115 +69,160 @@
   const boton = (accion, texto, clase, valor) =>
     `<button type="button" class="${clase || ''}" data-accion="${accion}"${valor != null ? ` data-valor="${esc(valor)}"` : ''}>${porConfirmar === accion + (valor || '') ? 'Toca otra vez para confirmar' : texto}</button>`;
 
-  /* ---------- Hoy ---------- */
-  function fila(nombre, valor, nota) {
-    return `<div class="fila"><span>${nombre}</span><span class="valor">${valor || '<span class="falta">Falta</span>'}${nota ? `<small>${nota}</small>` : ''}</span></div>`;
-  }
+  /* ---------- Piezas ---------- */
+  const DIBUJOS = {
+    temp: '<path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/>',
+    orina: '<path d="M12 3s-6 6.7-6 11a6 6 0 0 0 12 0c0-4.3-6-11-6-11z"/>',
+    pulso: '<path d="M3 12h4l2.5-6 4 12 2.5-6h5"/>',
+    lab: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M7.5 15h9"/>',
+    vaso: '<path d="M6 4h12l-1.5 16h-9zM6.6 10h10.8"/>',
+    atras: '<path d="M15 5l-7 7 7 7"/>',
+    seguir: '<path d="M9 5l7 7-7 7"/>'
+  };
+  const icono = n => `<svg class="icono" viewBox="0 0 24 24" aria-hidden="true">${DIBUJOS[n]}</svg>`;
+  const atras = (texto) => `<button type="button" class="atras" data-accion="volver">${icono('atras')}${texto || 'Volver'}</button>`;
+  const enlaceFila = (hash, titulo, detalle) => `<a class="renglon" href="#${hash}"><span><strong>${titulo}</strong>${detalle ? `<small>${detalle}</small>` : ''}</span>${icono('seguir')}</a>`;
+  const hayHueco = v => v != null && v !== '';
 
-  function mini(puntos) {
-    if (puntos.length < 2) return '';
-    const min = Math.min(...puntos), max = Math.max(...puntos), r = max - min || 1;
-    const p = puntos.map((v, i) => [2 + i * 66 / (puntos.length - 1), 22 - (v - min) / r * 18]);
-    return `<svg viewBox="0 0 72 26" style="width:72px" aria-hidden="true"><polyline points="${p.join(' ')}" fill="none" stroke="#2a78d6" stroke-width="2"/><circle cx="${p[p.length - 1][0]}" cy="${p[p.length - 1][1]}" r="3" fill="#2a78d6"/></svg>`;
+  /* Opciones de un toque: son radios o casillas con cara de botón. */
+  const fichas = (nombre, opciones, marcado, tipo) => `<div class="fichas">${opciones.map(([v, t], i) =>
+    `<label class="ficha" for="${nombre}-${i}"><input type="${tipo || 'radio'}" id="${nombre}-${i}" name="${tipo === 'checkbox' ? nombre + '-' + v : nombre}" value="${esc(v)}"${(Array.isArray(marcado) ? marcado.includes(v) : marcado === v) ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
+
+  const campo = (id, texto, extra) => `<label for="${id}">${texto}<input id="${id}" name="${id}" ${extra || 'inputmode="decimal" autocomplete="off"'}></label>`;
+  const grande = (id, texto, unidad, extra) => `<label class="grande" for="${id}"><span>${texto}</span><span class="caja"><input id="${id}" name="${id}" autocomplete="off" ${extra || 'inputmode="decimal"'}><em>${unidad}</em></span></label>`;
+  const lista = (p, texto, opciones) => `<label for="${p}">${texto}<select id="${p}" name="${p}"><option value="">Sin dato</option>${opciones.map(o => `<option>${o}</option>`).join('')}</select></label>`;
+  const cuandoCampo = p => `<details class="hora"><summary>Hora: ahora. Cambiar</summary>${campo(p + '-cuando', 'Fecha y hora', `type="datetime-local" max="${L.fechaLocal(Date.now())}T23:59"`)}</details>`;
+
+  const entrada = (titulo, id, cuerpo, pie) => `${atras('Cancelar')}<h1>${titulo}</h1>
+    <p class="nota">${esc(nombreDe(estado))}</p>
+    <form id="${id}" data-paciente="${estado.id}" class="entrada" novalidate>${cuerpo}
+      <p class="error" role="alert"></p><button class="principal fijo">Guardar</button></form>${pie || ''}`;
+
+  /* ---------- Hoy ---------- */
+  const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'setiembre', 'octubre', 'noviembre', 'diciembre'];
+
+  function casilla(hash, dibujo, nombre, valor, cuandoFue, aviso) {
+    return `<a class="casillero${aviso ? ' aviso' : ''}" href="#${hash}"><span class="nombre">${icono(dibujo)}${nombre}</span>
+      <span class="valor">${valor || '<span class="falta">Anotar</span>'}</span><small>${cuandoFue || 'Sin datos'}</small></a>`;
   }
 
   function vistaHoy() {
-    const ahora = Date.now();
+    const ahora = Date.now(), hoy = new Date(ahora);
     const f = estado.ficha;
     const s = L.estadoHoy(estado, ahora);
     const dia = L.diaEnfermedad(f.inicio, ahora);
-    const temp = ultimo(estado.registros, r => r.temp != null);
+    const temp = ultimo(estado.registros, r => r.temp != null || r.fiebre);
     const pa = ultimo(estado.registros, r => r.pas != null || r.pulso != null);
     const ori = ultimo(estado.orina);
     const flujo = ori && L.flujoUrinario(ori.ml, f.peso, ori.horas);
-    const plaquetas = L.porFecha(estado.lab).filter(l => l.plt != null);
-    const plt = plaquetas[plaquetas.length - 1];
+    const plt = ultimo(estado.lab, l => l.plt != null);
+    const lab = ultimo(estado.lab);
     const riesgo = L.motivosRiesgo(f);
     const meds = L.medicamentosAEvitar(f.medicamentos);
     const sf = L.sinFiebre(estado, ahora);
     const orina = L.orinaPendiente(estado, ahora);
     const liq = L.liquidosDelDia(estado, ahora);
+    const fase = dia >= 1 ? L.faseCartilla(dia) : null;
+
     let h = libro.pacientes.filter(p => p !== estado && p.alarmas.length).map(p =>
-      `<div class="tarjeta rojo"><p class="estado-titulo">${esc(nombreDe(p))} tiene un signo de alarma anotado</p>${boton('activar', 'Ver ahora', 'peligro', p.id)}</div>`).join('');
-    h += `<h1>${dia >= 1 ? `Hoy, día ${dia}` : 'Hoy'}</h1>`;
-    if (!(dia >= 1)) h += `<div class="tarjeta ambar"><p>Falta la fecha en que empezaron los síntomas.</p><a class="boton" href="#ficha">Completar la ficha</a></div>`;
+      `<div class="bloque rojo"><h2>${esc(nombreDe(p))} tiene un signo de alarma anotado</h2>${boton('activar', 'Ver ahora', 'peligro', p.id)}</div>`).join('');
+    h += `<header class="titular"><h1>${dia >= 1 ? `Día ${dia}` : 'Hoy'}</h1>
+      <p>${fase ? `Fase ${fase.toLowerCase()} · ` : ''}${DIAS[hoy.getDay()]} ${hoy.getDate()} de ${MESES[hoy.getMonth()]}</p></header>`;
+    if (!(dia >= 1)) h += `<div class="bloque ambar"><p>Falta la fecha en que empezaron los síntomas.</p><a class="boton" href="#ficha">Completar la ficha</a></div>`;
     else if (dia > 10) h += `<p class="nota">La cartilla llega hasta el día 10. Coordina con tu médico.</p>`;
-    h += `<div class="tarjeta ${s.nivel}" role="status"><p class="estado-titulo">${esc(s.titulo)}</p><p>${esc(s.detalle)}</p>
-      <p><strong>${esc(L.lineaControl(s.control))}</strong></p>
-      ${s.nivel === 'rojo' ? boton('ver-alarma', 'Ver qué hacer', 'peligro') : ''}</div>`;
-    h += `<div class="columna">
-      ${boton('empezar-control', 'Revisar signos de alarma', 'principal')}
-      ${boton('ir-registrar', 'Registrar temperatura, orina o análisis')}
-      ${boton('elegir-signo', 'Tengo un signo de alarma', 'peligro')}</div>`;
-    if (sf && s.control.tipo !== 'alarma') h += `<div class="tarjeta ${sf.tipo === 'cumplido' ? 'neutro' : 'ambar'}"><h3>Seguimiento sin fiebre</h3><p>${esc(L.lineaSinFiebre(sf))}</p>
-      ${sf.tipo === 'en_curso' ? `<div class="barra" aria-hidden="true"><div style="width:${Math.min(100, sf.horas / 48 * 100)}%"></div></div>` : ''}<p class="nota">Pendiente de validación médica.</p></div>`;
-    if (orina) h += `<div class="tarjeta ambar"><h3>Van ${orina.horas} h desde la última orina anotada</h3><p>Si orinaste, anótalo. Si no has orinado en más de 6 horas, consulta a tu médico o acude al hospital.</p>
-      ${boton('anotar-orina', 'Anotar orina')}<p class="nota">Pendiente de validación médica. Fuente: NTS 211 del Minsa.</p></div>`;
-    h += `<div class="tarjeta"><h3>Líquidos de hoy</h3>
-      <p class="cifra">${miles(liq.total)} mL${liq.meta ? ` <span>de ${miles(liq.meta)} mL</span>` : ''}</p>
-      ${liq.meta ? `<div class="barra" aria-hidden="true"><div style="width:${Math.min(100, liq.total / liq.meta * 100)}%"></div></div>
-        <p class="nota">${liq.cumplida ? 'Llegaste a la meta que indicó tu médico.' : 'Meta que indicó tu médico, anotada en la ficha.'}</p>` : '<p class="nota">Si tu médico te dio una meta al día, anótala en la ficha.</p>'}
-      <div class="dos">${boton('vaso', '+ 1 vaso<small>200 mL</small>', 'apilado', 200)}${boton('vaso', '+ ½ vaso<small>100 mL</small>', 'apilado', 100)}</div>
-      ${boton('anotar-liquido', 'Otra cantidad o corregir', 'enlace')}</div>`;
-    h += `<div class="filas">
-      ${fila('Temperatura', temp && `${temp.temp} °C`, temp && cuando(temp.ts))}
-      ${fila('Flujo urinario', flujo != null ? `${flujo} mL/kg/h` : ori && (ori.ml == null ? 'Sin medir' : `${ori.ml} mL`), ori && (flujo == null && ori.ml != null && ori.horas && !f.peso ? 'Falta el peso para calcular el flujo' : cuando(ori.ts)))}
-      ${fila('Presión y pulso', pa && [pa.pas != null && `${pa.pas}/${pa.pad}`, pa.pulso != null && `${pa.pulso} lpm`].filter(Boolean).join(' · '), pa && cuando(pa.ts))}
-      <div class="fila"><span>Plaquetas</span>${mini(plaquetas.map(p => p.plt))}<span class="valor">${plt ? plt.plt.toLocaleString('es-PE') : '<span class="falta">Falta</span>'}${plt ? `<small>/mm³ · ${cuando(plt.ts)}</small>` : ''}</span></div></div>`;
-    if (riesgo.length) h += `<div class="tarjeta ambar"><h3>Conviene que te vea un médico</h3><p>Anotaste ${esc(riesgo.join(', '))}. Consulta aunque no tengas signos de alarma.</p><p class="nota">Pendiente de validación médica. Fuente: NTS 211 del Minsa y guía de la OPS.</p></div>`;
-    if (meds.length) h += `<div class="tarjeta rojo"><h3>Revisa tus medicamentos hoy</h3><p>Anotaste ${esc(meds.join(', '))}. Tu cartilla dice evitarlo con dengue. Consulta hoy a tu médico.</p></div>`;
-    if (L.mencionaMetamizol(f.medicamentos)) h += `<div class="tarjeta rojo"><h3>Consulta antes de tomar metamizol</h3><p>Anotaste metamizol (dipirona). Con dengue, el inyectable está contraindicado y las pastillas solo se toman con evaluación médica.</p><p class="nota">Pendiente de validación médica. Fuente: NTS 211 del Minsa.</p></div>`;
-    h += `<details class="tarjeta"><summary>Cuidados en casa</summary><ul>
+
+    const revisado = s.control.tipo === 'todo_no';
+    h += `<div class="bloque estado ${s.nivel}" role="status"><h2>${esc(s.titulo)}</h2><p>${esc(s.detalle)}</p>
+      <p class="control">${esc(L.lineaControl(s.control))}</p>
+      ${s.nivel === 'rojo' ? boton('ver-alarma', 'Ver qué hacer', 'peligro lleno') : boton('empezar-control', revisado ? 'Revisar otra vez' : 'Revisar signos de alarma', revisado ? '' : 'principal')}</div>
+      ${boton('elegir-signo', 'Tengo un signo de alarma', 'peligro')}`;
+
+    if (orina) h += `<div class="bloque ambar"><h3>Van ${orina.horas} h desde la última orina anotada</h3><p>Si orinaste, anótalo. Si no has orinado en más de 6 horas, consulta a tu médico o acude al hospital.</p>
+      <p class="nota">Pendiente de validación médica. Fuente: NTS 211 del Minsa.</p></div>`;
+
+    h += `<h2>Anotar</h2><div class="rejilla">
+      ${casilla('anotar-temp', 'temp', 'Temperatura', temp && (temp.temp != null ? `${temp.temp} °C` : temp.fiebre === 'si' ? 'Con fiebre' : 'Sin fiebre'), temp && cuando(temp.ts))}
+      ${casilla('anotar-orina', 'orina', 'Orina', ori && (flujo != null ? `${flujo}<i>mL/kg/h</i>` : ori.ml == null ? 'Sin medir' : `${ori.ml} mL`), ori && cuando(ori.ts), orina)}
+      ${casilla('anotar-pulso', 'pulso', 'Pulso y presión', pa && (pa.pas != null ? `${pa.pas}/${pa.pad}` : `${pa.pulso}<i>lpm</i>`), pa && (pa.pas != null && pa.pulso != null ? `${pa.pulso} lpm · ` : '') + cuando(pa.ts))}
+      ${casilla('anotar-lab', 'lab', 'Análisis', plt ? miles(plt.plt) : lab && 'Anotado', plt ? `plaquetas · ${cuando(plt.ts)}` : lab && cuando(lab.ts))}
+    </div>`;
+    if (ori && flujo == null && ori.ml != null && ori.horas && !f.peso) h += `<p class="nota">Falta el peso en la ficha para calcular el flujo urinario.</p>`;
+
+    h += `<div class="liquidos"><a href="#anotar-liquido" class="liq-dato"><span class="nombre">${icono('vaso')}Líquidos de hoy</span>
+        <span class="valor">${miles(liq.total)} mL${liq.meta ? `<i>de ${miles(liq.meta)}</i>` : ''}</span>
+        ${liq.meta ? `<span class="barra" aria-hidden="true"><span style="width:${Math.min(100, liq.total / liq.meta * 100)}%"></span></span>` : ''}
+        ${liq.cumplida ? '<small>Llegaste a la meta que indicó tu médico.</small>' : ''}</a>
+      ${boton('vaso', '+ 1 vaso<small>200 mL</small>', 'apilado', 200)}</div>`;
+
+    if (sf && s.control.tipo !== 'alarma') h += `<div class="bloque"><h3>Seguimiento sin fiebre</h3><p>${esc(L.lineaSinFiebre(sf))}</p>
+      ${sf.tipo === 'en_curso' ? `<div class="barra" aria-hidden="true"><span style="width:${Math.min(100, sf.horas / 48 * 100)}%"></span></div>` : ''}<p class="nota">Pendiente de validación médica.</p></div>`;
+    if (riesgo.length) h += `<div class="bloque ambar"><h3>Conviene que te vea un médico</h3><p>Anotaste ${esc(riesgo.join(', '))}. Consulta aunque no tengas signos de alarma.</p><p class="nota">Pendiente de validación médica. Fuente: NTS 211 del Minsa y guía de la OPS.</p></div>`;
+    if (meds.length) h += `<div class="bloque rojo"><h3>Revisa tus medicamentos hoy</h3><p>Anotaste ${esc(meds.join(', '))}. Tu cartilla dice evitarlo con dengue. Consulta hoy a tu médico.</p></div>`;
+    if (L.mencionaMetamizol(f.medicamentos)) h += `<div class="bloque rojo"><h3>Consulta antes de tomar metamizol</h3><p>Anotaste metamizol (dipirona). Con dengue, el inyectable está contraindicado y las pastillas solo se toman con evaluación médica.</p><p class="nota">Pendiente de validación médica. Fuente: NTS 211 del Minsa.</p></div>`;
+    h += `<details class="bloque"><summary>Cuidados en casa</summary><ul>
       <li>Toma líquidos según la indicación médica.</li><li>Haz reposo.</li><li>Paracetamol solo si tu médico lo indicó.</li>
       <li>Evita aspirina, ibuprofeno, naproxeno, diclofenaco, prednisona y dexametasona.</li><li>No tomes metamizol (dipirona) sin que te evalúe un médico.</li><li>Orina al menos cada 6 horas; si no, consulta.</li><li>Acude a tus controles programados.</li></ul>
       <p class="nota">Si aparecen signos de alarma, acude de inmediato al hospital.</p></details>`;
     return h;
   }
 
-  /* ---------- Registrar ---------- */
-  const campo = (id, texto, extra) => `<label for="${id}">${texto}<input id="${id}" name="${id}" ${extra || 'inputmode="decimal" autocomplete="off"'}></label>`;
-  const cuandoCampo = p => campo(p + '-cuando', 'Fecha y hora (vacío: ahora)', 'type="datetime-local"');
-  const lista = (p, texto, opciones) => `<label for="${p}">${texto}<select id="${p}" name="${p}"><option value="">Sin dato</option>${opciones.map(o => `<option>${o}</option>`).join('')}</select></label>`;
+  /* ---------- Anotar: una pantalla por cosa ---------- */
+  function vistaAnotarTemp() {
+    return entrada('Temperatura', 'f-temp',
+      `${grande('v-temp', 'Temperatura', '°C')}
+       <fieldset><legend>¿Tienes fiebre?</legend>${fichas('v-fiebre', [['si', 'Sí'], ['no', 'No']])}</fieldset>
+       ${cuandoCampo('v')}`);
+  }
 
-  function vistaRegistrar() {
-    let h = `<h1>Registrar</h1><div class="segmentos" role="group" aria-label="Qué registrar">
-      ${[['vitales', 'Temperatura'], ['orina', 'Orina'], ['liq', 'Líquidos'], ['lab', 'Análisis']].map(([v, t]) => `<button type="button" data-accion="tipo" data-valor="${v}" aria-pressed="${v === tipoRegistro}">${t}</button>`).join('')}</div>`;
-    if (tipoRegistro === 'vitales') {
-      h += `<form id="f-vitales" data-paciente="${estado.id}" class="tarjeta" novalidate>
-        <h3>¿Tienes fiebre ahora?</h3><div class="opciones">
-          <label for="v-si"><input type="radio" id="v-si" name="v-fiebre" value="si">Sí</label>
-          <label for="v-no"><input type="radio" id="v-no" name="v-fiebre" value="no">No</label></div>
-        <div class="dos">${campo('v-temp', 'Temperatura (°C)')}${campo('v-pulso', 'Pulso (por minuto)')}</div>
-        <div class="dos">${campo('v-llenado', 'Llenado capilar (s)')}<span></span></div>
-        <div class="dos">${campo('v-pas', 'Presión alta (máxima)')}${campo('v-pad', 'Presión baja (mínima)')}</div>
-        ${cuandoCampo('v')}<p class="error" role="alert"></p><button class="principal">Guardar</button></form>`;
-    } else if (tipoRegistro === 'orina') {
-      const ant = ultimo(estado.orina);
-      const horas = ant ? Math.round((Date.now() - ant.ts) / 360000) / 10 : null;
-      h += `<form id="f-orina" data-paciente="${estado.id}" class="tarjeta" novalidate>
-        <label class="casilla" for="o-sinmedir"><input type="checkbox" id="o-sinmedir" name="o-sinmedir">Orinó, pero no medí cuánto</label>
-        <div class="dos">${campo('o-ml', 'Volumen (mL)')}${campo('o-horas', 'Horas desde la vez anterior')}</div>
-        ${horas >= 0.25 && horas <= 24 ? `<p class="nota">La vez anterior fue ${cuando(ant.ts)}. ${boton('usar-horas', `Usar ${horas} h`, 'enlace', horas)}</p>` : ''}
-        ${lista('o-color', 'Color', L.COLORES_ORINA)}${cuandoCampo('o')}
-        <p class="nota">Con tu peso se calcula el flujo: mL ÷ (kg × horas).</p>
-        <p class="error" role="alert"></p><button class="principal">Guardar</button></form>`;
-    } else if (tipoRegistro === 'liq') {
-      const hoy = L.porFecha(estado.liquidos).filter(x => L.fechaLocal(x.ts) === L.fechaLocal(Date.now())).reverse();
-      h += `<form id="f-liq" data-paciente="${estado.id}" class="tarjeta" novalidate>
-        ${campo('q-ml', 'Cantidad (mL)')}${cuandoCampo('q')}<p class="nota">Un vaso son unos 200 mL.</p>
-        <p class="error" role="alert"></p><button class="principal">Guardar</button></form>
-        <div class="tarjeta"><h3>Anotado hoy: ${miles(L.liquidosDelDia(estado, Date.now()).total)} mL</h3>${hoy.length ? hoy.map(x => `<div class="lista-datos"><span><strong>${L.horaLocal(x.ts)}</strong> ${x.ml} mL</span>${boton('borrar', 'Borrar', 'enlace', 'liquidos:' + x.id)}</div>`).join('') : '<p class="nota">Nada todavía.</p>'}</div>`;
-    } else {
-      const res = ['Positivo', 'Negativo', 'No hecho'];
-      h += `<form id="f-lab" data-paciente="${estado.id}" class="tarjeta" novalidate>
-        <div class="dos">${campo('l-hto', 'Hematocrito (%)')}${campo('l-leu', 'Leucocitos (/mm³)')}</div>
-        <div class="dos">${campo('l-plt', 'Plaquetas (/mm³)')}<span></span></div>
-        <div class="dos">${campo('l-tgo', 'TGO (U/L)')}${campo('l-tgp', 'TGP (U/L)')}</div>
-        <div class="dos">${lista('l-ns1', 'NS1', res)}${lista('l-igm', 'IgM', res)}</div>
-        <div class="dos">${lista('l-pcr', 'PCR dengue', res)}${lista('l-lepto', '¿Leptospirosis?', ['Sin evaluar', 'Por evaluar', 'Descartada', 'Sí'])}</div>
-        ${cuandoCampo('l')}<p class="error" role="alert"></p><button class="principal">Guardar</button></form>`;
-    }
-    return h;
+  function vistaAnotarPulso() {
+    return entrada('Pulso y presión', 'f-pulso',
+      `${grande('v-pulso', 'Pulso', 'por minuto', 'inputmode="numeric"')}
+       <div class="dos">${campo('v-pas', 'Presión máxima', 'inputmode="numeric" autocomplete="off" placeholder="120"')}${campo('v-pad', 'Presión mínima', 'inputmode="numeric" autocomplete="off" placeholder="80"')}</div>
+       ${campo('v-llenado', 'Llenado capilar (segundos)')}
+       <p class="nota">Anota solo lo que tengas.</p>${cuandoCampo('v')}`);
+  }
+
+  function vistaAnotarOrina() {
+    const ant = ultimo(estado.orina);
+    const horas = ant ? Math.round((Date.now() - ant.ts) / 360000) / 10 : null;
+    const sugeridas = horas >= 0.25 && horas <= 24 ? horas : '';
+    return entrada('Orina', 'f-orina',
+      `${grande('o-ml', 'Cuánto', 'mL', 'inputmode="numeric"')}
+       <div class="rapidas">${[100, 200, 300, 400].map(v => boton('poner', `${v}`, '', 'o-ml:' + v)).join('')}</div>
+       <label class="casilla" for="o-sinmedir"><input type="checkbox" id="o-sinmedir" name="o-sinmedir">Orinó, pero no medí cuánto</label>
+       ${grande('o-horas', 'Horas desde la vez anterior', 'h', `inputmode="decimal" value="${sugeridas}"`)}
+       ${sugeridas ? `<p class="nota">La vez anterior fue ${cuando(ant.ts)}.</p>` : ''}
+       <fieldset><legend>Color</legend>${fichas('o-color', L.COLORES_ORINA.map((c, i) => [c, `<i class="muestra m${i}"></i>${c}`]))}</fieldset>
+       ${cuandoCampo('o')}
+       <p class="nota">Con tu peso se calcula el flujo: mL ÷ (kg × horas).</p>`);
+  }
+
+  function vistaAnotarLiquido() {
+    const liq = L.liquidosDelDia(estado, Date.now());
+    const hoyL = L.porFecha(estado.liquidos).filter(x => L.fechaLocal(x.ts) === L.fechaLocal(Date.now())).reverse();
+    return `${atras('Volver')}<h1>Líquidos</h1>
+      <p class="nota">${esc(nombreDe(estado))} · hoy ${miles(liq.total)} mL${liq.meta ? ` de ${miles(liq.meta)}` : ''}</p>
+      <div class="rejilla tres">${[['½ vaso', 100], ['1 vaso', 200], ['Botella', 500]].map(([t, v]) => boton('vaso', `${t}<small>${v} mL</small>`, 'apilado alto', v)).join('')}</div>
+      <p class="nota">Un toque lo anota.</p>
+      <form id="f-liq" data-paciente="${estado.id}" class="entrada" novalidate>
+        ${grande('q-ml', 'Otra cantidad', 'mL', 'inputmode="numeric"')}${cuandoCampo('q')}
+        <p class="error" role="alert"></p><button>Guardar</button></form>
+      <h2>Anotado hoy</h2>
+      <div class="lista">${hoyL.length ? hoyL.map(x => `<div class="renglon"><span><strong>${x.ml} mL</strong><small>${L.horaLocal(x.ts)}</small></span>${boton('borrar', 'Borrar', 'enlace', 'liquidos:' + x.id)}</div>`).join('') : '<p class="nota vacio">Nada todavía.</p>'}</div>`;
+  }
+
+  function vistaAnotarLab() {
+    const res = ['Positivo', 'Negativo', 'No hecho'];
+    return entrada('Análisis', 'f-lab',
+      `<p class="nota">Copia del resultado del laboratorio solo lo que venga.</p>
+       <div class="dos">${campo('l-plt', 'Plaquetas (/mm³)', 'inputmode="numeric" autocomplete="off"')}${campo('l-hto', 'Hematocrito (%)')}</div>
+       <div class="dos">${campo('l-leu', 'Leucocitos (/mm³)', 'inputmode="numeric" autocomplete="off"')}<span></span></div>
+       <details class="hora"><summary>Más resultados</summary>
+         <div class="dos">${campo('l-tgo', 'TGO (U/L)', 'inputmode="numeric" autocomplete="off"')}${campo('l-tgp', 'TGP (U/L)', 'inputmode="numeric" autocomplete="off"')}</div>
+         <div class="dos">${lista('l-ns1', 'NS1', res)}${lista('l-igm', 'IgM', res)}</div>
+         <div class="dos">${lista('l-pcr', 'PCR dengue', res)}${lista('l-lepto', 'Leptospirosis', ['Sin evaluar', 'Por evaluar', 'Descartada', 'Sí'])}</div></details>
+       ${cuandoCampo('l')}`);
   }
 
   /* ---------- Gráficos ---------- */
@@ -209,12 +256,11 @@
     return h + g + `<p class="nota lectura" aria-live="polite">Toca un punto para ver el dato.</p></div>`;
   }
 
-  function vistaGraficos() {
-    return `<h1>Gráficos</h1>
-      ${grafico('Temperatura', '°C', estado.registros, 'temp', v => v.toFixed(1))}
+  function graficos() {
+    return `${grafico('Temperatura', '°C', estado.registros, 'temp', v => v.toFixed(1))}
       ${grafico('Plaquetas', '/mm³', estado.lab, 'plt', v => Math.round(v / 1000) + ' mil')}
       ${grafico('Hematocrito', '%', estado.lab, 'hto', v => v.toFixed(0))}
-      <p class="nota">Los gráficos solo muestran lo anotado. No indican si un valor es normal. La tabla por días está en Médico.</p>`;
+      <p class="nota">Los gráficos solo muestran lo anotado. No indican si un valor es normal.</p>`;
   }
 
   /* ---------- Médico ---------- */
@@ -244,7 +290,7 @@
       </table></div>`;
   }
 
-  function vistaMedico() {
+  function anotaciones() {
     const items = [
       ...estado.alarmas.map(a => ({ ...a, l: 'alarmas', t: `Alarma: ${L.nombreSigno(a.signo)}` })),
       ...estado.controles.map(c => {
@@ -255,92 +301,137 @@
       ...estado.registros.map(r => ({ ...r, l: 'registros', t: [r.fiebre && (r.fiebre === 'si' ? 'con fiebre' : 'sin fiebre'), r.temp != null && `${r.temp} °C`, r.pulso != null && `pulso ${r.pulso}`, r.llenado != null && `llenado ${r.llenado} s`, r.pas != null && `PA ${r.pas}/${r.pad}`].filter(Boolean).join(', ') })),
       ...estado.orina.map(o => ({ ...o, l: 'orina', t: `Orina: ${L.textoOrina(o)}` })),
       ...estado.liquidos.map(x => ({ ...x, l: 'liquidos', t: `Líquido: ${x.ml} mL` })),
-      ...estado.lab.map(l => ({ ...l, l: 'lab', t: 'Análisis: ' + [l.plt != null && `plaquetas ${l.plt}`, l.hto != null && `Hto ${l.hto}%`, l.ns1 && `NS1 ${l.ns1}`].filter(Boolean).join(', ') }))
+      ...estado.lab.map(l => ({ ...l, l: 'lab', t: 'Análisis: ' + [l.plt != null && `plaquetas ${l.plt}`, l.hto != null && `Hto ${l.hto}%`, l.leu != null && `leucocitos ${l.leu}`, l.ns1 && `NS1 ${l.ns1}`].filter(Boolean).join(', ') }))
     ].sort((a, b) => b.ts - a.ts);
-    const wa = D.enlaceWhatsApp(L.resumenTexto(estado, Date.now()));
-    return `<h1>Para el médico</h1>
-      ${estado.ejemplo ? '<p class="falta">Son datos de ejemplo.</p>' : ''}
-      <div class="columna"><a class="boton principal" href="${esc(wa.url)}" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
-      ${navigator.share ? boton('compartir', 'Compartir de otra forma') : ''}
-      ${boton('copiar', 'Copiar resumen')}${boton('imprimir', 'Imprimir o guardar en PDF')}</div>
-      <p class="nota">El resumen lleva datos de salud. Tú eliges a quién enviarlo.${wa.recortado ? ' Por largo, el de WhatsApp no incluye las anotaciones más antiguas.' : ''}</p>
-      <p class="nota" id="copiado" aria-live="polite"></p><textarea id="resumen-texto" rows="10" readonly hidden aria-label="Resumen"></textarea>
-      <h2>Cartilla</h2>${tablaCartilla()}
-      <h2>Por confirmar con un médico</h2>
-      <div class="tarjeta"><h3>Flujo urinario de referencia</h3><p>La cartilla usa 1 a 1,5 mL/kg/h en adultos. La NTS 211 del Minsa usa 0,5 a 1. La app muestra el número sin calificarlo.</p>
-      <h3>Signos que la norma suma y la cartilla no trae</h3><ul><li>Acumulación de líquidos</li><li>Hígado agrandado</li><li>Hematocrito que sube</li></ul></div>
-      <h2>Todo lo anotado</h2><div class="tarjeta">${items.length ? items.map(x => `<div class="lista-datos"><span><strong>${cuando(x.ts)}</strong> ${esc(x.t)}</span>${boton('borrar', 'Borrar', 'enlace', x.l + ':' + x.id)}</div>`).join('') : '<p class="nota">Nada todavía.</p>'}</div>`;
+    return `<div class="lista">${items.length ? items.map(x => `<div class="renglon"><span><strong>${esc(x.t)}</strong><small>${cuando(x.ts)}</small></span>${boton('borrar', 'Borrar', 'enlace', x.l + ':' + x.id)}</div>`).join('') : '<p class="nota vacio">Nada todavía.</p>'}</div>`;
   }
 
-  /* ---------- Ficha ---------- */
+  /* ---------- Resumen para el médico ---------- */
+  function vistaResumen() {
+    const wa = D.enlaceWhatsApp(L.resumenTexto(estado, Date.now()));
+    const pestanas = { graficos: ['Gráficos', graficos], cartilla: ['Cartilla', () => tablaCartilla() + '<p class="nota">Desliza la tabla para ver los 10 días.</p>'], todo: ['Todo', anotaciones] };
+    return `<header class="titular"><h1>Resumen</h1><p>Para mostrar o enviar a tu médico${estado.ejemplo ? ' (datos de ejemplo)' : ''}</p></header>
+      <a class="boton principal" href="${esc(wa.url)}" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
+      <div class="acciones">${boton('imprimir', 'PDF')}${boton('copiar', 'Copiar')}${navigator.share ? boton('compartir', 'Compartir') : ''}</div>
+      <p class="nota">Lleva datos de salud: tú eliges a quién enviarlo.${wa.recortado ? ' Por largo, el de WhatsApp no incluye las anotaciones más antiguas.' : ''}</p>
+      <p class="nota" id="copiado" aria-live="polite"></p><textarea id="resumen-texto" rows="10" readonly hidden aria-label="Resumen"></textarea>
+      <div class="segmentos" role="group" aria-label="Qué ver">${Object.entries(pestanas).map(([k, [t]]) => `<button type="button" data-accion="pestana" data-valor="${k}" aria-pressed="${k === pestanaResumen}">${t}</button>`).join('')}</div>
+      ${pestanas[pestanaResumen][1]()}
+      <details class="bloque"><summary>Por confirmar con un médico</summary>
+        <p><strong>Flujo urinario de referencia.</strong> La cartilla usa 1 a 1,5 mL/kg/h en adultos. La NTS 211 del Minsa usa 0,5 a 1. La app muestra el número sin calificarlo.</p>
+        <p><strong>Signos que la norma suma y la cartilla no trae:</strong> acumulación de líquidos, hígado agrandado y hematocrito que sube.</p></details>`;
+  }
+
+  /* ---------- Más ---------- */
+  function vistaMas() {
+    const f = estado.ficha;
+    const copiaAnterior = leer(CLAVE_COPIA);
+    return `<header class="titular"><h1>Más</h1></header>
+      <div class="lista">
+        ${enlaceFila('ficha', 'Ficha del paciente', esc(nombreDe(estado)) + (f.peso ? ` · ${f.peso} kg` : ''))}
+        ${enlaceFila('pacientes', 'Pacientes', libro.pacientes.length === 1 ? 'Cuidar a otra persona' : `${libro.pacientes.length} pacientes`)}
+        ${enlaceFila('recordatorios', 'Recordatorios', libro.recordatorios.horas.join(' · '))}
+        ${enlaceFila('copia', 'Copia de seguridad', copiaAnterior ? `Última: ${fechaCorta(copiaAnterior)}` : 'Todavía no hay ninguna')}
+        ${enlaceFila('instalar', 'Instalar en el celular', sinInternet ? 'Ya abre sin internet' : 'Para usarla sin internet')}
+        ${enlaceFila('privacidad', 'Tus datos', 'Se quedan en este celular')}
+      </div>`;
+  }
+
+  const inicioChips = valor => {
+    const dia = n => L.fechaLocal(Date.now() - n * 86400000);
+    return `<fieldset><legend>¿Cuándo empezaron los síntomas?</legend>
+      <div class="rapidas">${[['Hoy', 0], ['Ayer', 1], ['Hace 2 días', 2], ['Hace 3 días', 3]].map(([t, n]) => `<button type="button" data-accion="poner" data-valor="p-inicio:${dia(n)}" aria-pressed="${valor === dia(n)}">${t}</button>`).join('')}</div>
+      ${campo('p-inicio', 'O elige la fecha', `type="date" max="${dia(0)}" value="${esc(valor)}"`)}</fieldset>`;
+  };
+  const texto = (id, t, valor, extra) => campo(id, t, `value="${esc(valor)}" ${extra || 'autocomplete="off"'}`);
+
+  function vistaEmpezar() {
+    const f = estado.ficha;
+    return `${atras()}<header class="titular"><h1>Lo básico</h1><p>Lo demás se puede completar después.</p></header>
+      <form id="f-ficha" data-paciente="${estado.id}" class="entrada" novalidate>
+        ${texto('p-nombre', 'Nombre', f.nombre)}
+        ${inicioChips(f.inicio)}
+        <div class="dos">${texto('p-peso', 'Peso (kg)', f.peso, 'inputmode="decimal" autocomplete="off"')}${texto('p-edad', 'Edad (años)', f.edad, 'inputmode="numeric" autocomplete="off"')}</div>
+        <p class="error" role="alert"></p><button class="principal fijo">Listo</button></form>`;
+  }
+
   function vistaFicha() {
     const f = estado.ficha;
-    const t = (id, texto, valor, extra) => campo(id, texto, `value="${esc(valor)}" ${extra || 'autocomplete="off"'}`);
-    const c = (id, texto, si) => `<label class="casilla" for="${id}"><input type="checkbox" id="${id}" name="${id}"${si ? ' checked' : ''}>${texto}</label>`;
-    return `<h1>Ficha</h1><form id="f-ficha" data-paciente="${estado.id}" class="tarjeta" novalidate>
-      ${t('p-nombre', 'Nombre', f.nombre)}
-      <div class="dos">${t('p-edad', 'Edad (años)', f.edad, 'inputmode="numeric"')}${t('p-telefono', 'Teléfono', f.telefono, 'type="tel"')}</div>
-      <div class="dos">${t('p-peso', 'Peso actual (kg)', f.peso, 'inputmode="decimal"')}${t('p-talla', 'Talla (m)', f.talla, 'inputmode="decimal"')}</div>
-      ${t('p-inicio', '¿Qué día empezaron los síntomas?', f.inicio, `type="date" max="${L.fechaLocal(Date.now())}"`)}
-      <h3>Antecedentes</h3>${c('p-dm', 'Diabetes', f.dm)}${c('p-hta', 'Hipertensión', f.hta)}${c('p-gestante', 'Gestante', f.gestante)}
-      ${t('p-otro', 'Otro', f.otro)}
-      <label for="p-medicamentos">Medicamentos que tomas<textarea id="p-medicamentos" name="p-medicamentos" rows="2">${esc(f.medicamentos)}</textarea></label>
-      ${t('p-meta', 'Meta de líquidos al día en mL, solo si te la dio tu médico', f.metaLiquidos, 'inputmode="numeric" autocomplete="off"')}
-      <p class="error" role="alert"></p><button class="principal">Guardar ficha</button></form>
-      <div class="columna">${boton('borrar-paciente', 'Borrar este paciente y sus anotaciones', 'peligro', estado.id)}</div>
-      <p class="nota">Tus datos se guardan solo en este celular.</p>`;
+    return `${atras('Más')}<header class="titular"><h1>Ficha</h1></header>
+      <form id="f-ficha" data-paciente="${estado.id}" class="entrada" novalidate>
+        ${texto('p-nombre', 'Nombre', f.nombre)}
+        ${inicioChips(f.inicio)}
+        <div class="dos">${texto('p-peso', 'Peso (kg)', f.peso, 'inputmode="decimal" autocomplete="off"')}${texto('p-edad', 'Edad (años)', f.edad, 'inputmode="numeric" autocomplete="off"')}</div>
+        <fieldset><legend>Antecedentes</legend>${fichas('p', [['dm', 'Diabetes'], ['hta', 'Hipertensión'], ['gestante', 'Gestante']], ['dm', 'hta', 'gestante'].filter(k => f[k]), 'checkbox')}</fieldset>
+        ${texto('p-otro', 'Otro antecedente', f.otro)}
+        <label for="p-medicamentos">Medicamentos que tomas<textarea id="p-medicamentos" name="p-medicamentos" rows="2">${esc(f.medicamentos)}</textarea></label>
+        ${texto('p-meta', 'Meta de líquidos al día en mL, solo si te la dio tu médico', f.metaLiquidos, 'inputmode="numeric" autocomplete="off"')}
+        <div class="dos">${texto('p-talla', 'Talla (m)', f.talla, 'inputmode="decimal" autocomplete="off"')}${texto('p-telefono', 'Teléfono', f.telefono, 'type="tel" autocomplete="off"')}</div>
+        <p class="error" role="alert"></p><button class="principal fijo">Guardar</button></form>
+      ${boton('borrar-paciente', 'Borrar este paciente y sus anotaciones', 'enlace rojo-texto', estado.id)}`;
   }
 
-  /* ---------- Más: pacientes, recordatorios, copia, instalación ---------- */
+  function vistaPacientes() {
+    return `${atras('Más')}<header class="titular"><h1>Pacientes</h1><p>Para quien cuida a varias personas.</p></header>
+      <div class="lista">${libro.pacientes.map(p => `<button type="button" class="renglon" data-accion="activar" data-valor="${esc(p.id)}"><span><strong>${esc(nombreDe(p))}${p.ejemplo ? ' (ejemplo)' : ''}</strong>
+        <small>${p.alarmas.length ? '<b class="alerta">Signo de alarma anotado</b>' : p === estado ? 'Viendo ahora' : 'Tocar para ver'}</small></span>${icono('seguir')}</button>`).join('')}</div>
+      ${boton('nuevo-paciente', 'Agregar paciente', 'principal')}`;
+  }
+
   const diasSugeridos = () => {
-    const dia = estado && L.diaEnfermedad(estado.ficha.inicio, Date.now());
+    const dia = L.diaEnfermedad(estado.ficha.inicio, Date.now());
     return dia >= 1 ? Math.max(3, 11 - dia) : 10;
   };
 
-  function vistaMas() {
+  function vistaRecordatorios() {
     const horas = libro.recordatorios.horas;
     const dias = diasSugeridos();
+    return `${atras('Más')}<header class="titular"><h1>Recordatorios</h1><p>El calendario de tu celular te avisa cada día.</p></header>
+      ${avisoMas ? `<div class="bloque" role="status"><p>${esc(avisoMas)}</p></div>` : ''}
+      <form id="f-recordar" class="entrada" novalidate>
+        <div class="dos">${[0, 1, 2, 3].map(i => `<label for="r-h${i}">Hora ${i + 1}<input type="time" id="r-h${i}" name="r-h${i}" value="${horas[i] || ''}"></label>`).join('')}</div>
+        ${campo('r-dias', 'Por cuántos días', `value="${dias}" inputmode="numeric" autocomplete="off"`)}
+        <p class="error" role="alert"></p><button class="principal">Agregar al calendario</button></form>
+      <p class="nota">Se descarga un archivo: ábrelo con tu calendario. El aviso no lleva nombre ni datos, pero sí dice «Vigía Dengue».</p>
+      <details class="bloque"><summary>Usar Google Calendar</summary><p class="nota">Toca cada hora para agregarla. Si cambias las horas, guarda primero con el botón de arriba.</p>
+        <div class="rapidas">${horas.map(h => `<a class="boton" href="${esc(D.enlaceGoogle(h, dias, Date.now()))}" target="_blank" rel="noopener noreferrer">${h}</a>`).join('')}</div></details>`;
+  }
+
+  function vistaCopia() {
     const copiaAnterior = leer(CLAVE_COPIA);
+    return `${atras('Más')}<header class="titular"><h1>Copia de seguridad</h1><p>Si borras el navegador o cambias de celular, los datos se pierden.</p></header>
+      ${avisoMas ? `<div class="bloque" role="status"><p>${esc(avisoMas)}</p></div>` : ''}
+      ${boton('guardar-copia', 'Guardar una copia', 'principal')}
+      <p class="nota">${copiaAnterior ? `Última copia: ${fechaCorta(copiaAnterior)} a las ${L.horaLocal(copiaAnterior)}.` : 'Todavía no guardaste ninguna copia.'} Tiene datos de salud: guárdala en un lugar seguro.</p>
+      <label for="c-archivo" class="boton">Restaurar desde una copia<input type="file" id="c-archivo" accept=".json,application/json" class="oculto"></label>
+      <p class="nota">Restaurar agrega lo de la copia. No borra lo que ya está en este celular.</p>
+      ${boton('csv', `Hoja de cálculo de ${esc(nombreDe(estado))} (CSV)`)}`;
+  }
+
+  function vistaInstalar() {
     const instalada = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-    return `<h1>Más</h1>
-      ${avisoMas ? `<div class="tarjeta neutro" role="status"><p>${esc(avisoMas)}</p></div>` : ''}
-      <h2>Pacientes</h2>
-      <div class="tarjeta">${libro.pacientes.map(p => `<div class="lista-datos"><span><strong>${esc(nombreDe(p))}</strong>${p.ejemplo ? ' (ejemplo)' : ''}${p.alarmas.length ? ' <span class="alerta">Signo de alarma</span>' : ''}</span>${p === estado ? '<span class="nota">Viendo ahora</span>' : boton('activar', 'Ver', 'enlace', p.id)}</div>`).join('')}
-      ${boton('nuevo-paciente', 'Agregar paciente')}</div>
-      <h2>Recordatorios</h2>
-      <form id="f-recordar" class="tarjeta" novalidate>
-        <p>El calendario de tu celular te avisa cada día a estas horas.</p>
-        <div class="horas">${[0, 1, 2, 3].map(i => `<label for="r-h${i}">Hora ${i + 1}<input type="time" id="r-h${i}" name="r-h${i}" value="${horas[i] || ''}"></label>`).join('')}</div>
-        ${campo('r-dias', 'Cuántos días', `value="${dias}" inputmode="numeric" autocomplete="off"`)}
-        <p class="error" role="alert"></p><button class="principal">Crear archivo para el calendario</button>
-        <p class="nota">Ábrelo con tu calendario para agregar los avisos. O agrégalos uno por uno en Google Calendar:</p>
-        <div class="opciones">${horas.map(h => `<a class="boton" href="${esc(D.enlaceGoogle(h, dias, Date.now()))}" target="_blank" rel="noopener noreferrer">${h}</a>`).join('')}</div>
-        <p class="nota">El aviso no lleva nombre ni datos, pero sí dice «Vigía Dengue». Si cambias las horas, crea el archivo primero.</p></form>
-      <h2>Copia de seguridad</h2>
-      <div class="tarjeta"><p>Si borras el navegador o cambias de celular, los datos se pierden. Guarda una copia.</p>
-        ${boton('guardar-copia', 'Guardar una copia', 'principal')}
-        <p class="nota">${copiaAnterior ? `Última copia: ${fechaCorta(copiaAnterior)} a las ${L.horaLocal(copiaAnterior)}.` : 'Todavía no guardaste ninguna copia.'} La copia tiene datos de salud: guárdala en un lugar seguro.</p>
-        <label for="c-archivo" class="boton">Restaurar desde una copia<input type="file" id="c-archivo" accept=".json,application/json" class="oculto"></label>
-        <p class="nota">Al restaurar se agrega lo de la copia. Lo que ya está en este celular no se borra.</p>
-        ${estado ? boton('csv', `Hoja de cálculo (CSV) de ${esc(nombreDe(estado))}`) : ''}</div>
-      <h2>En el celular</h2>
-      <div class="tarjeta">
-        ${instalada ? '<p>Ya la tienes instalada.</p>' : pedidoInstalar ? boton('instalar', 'Instalar en este celular', 'principal') : `<p><strong>Android:</strong> en Chrome, menú ⋮ y «Instalar app» o «Agregar a pantalla principal».</p><p><strong>iPhone:</strong> en Safari, botón Compartir y «Agregar a inicio».</p><p class="nota">En iPhone, instálala antes de empezar a anotar: lo anotado en Safari no pasa solo a la app instalada (usa una copia).</p>`}
-        <p class="nota">${sinInternet ? 'Ya puede abrirse sin internet.' : 'El uso sin internet se activa cuando se abre desde su dirección web.'}</p></div>
-      <h2>Tus datos</h2>
-      <div class="tarjeta"><p>Todo se guarda solo en este celular. No hay cuenta ni servidor con tus datos.</p><p class="nota">Salen del celular solo si tú los envías, compartes, imprimes o copias.</p>
-        ${boton('borrar-todo', 'Borrar todos los datos', 'peligro')}</div>`;
+    return `${atras('Más')}<header class="titular"><h1>Instalar</h1><p>Queda como una app y abre sin internet.</p></header>
+      ${instalada ? '<div class="bloque"><p>Ya la tienes instalada.</p></div>' : pedidoInstalar ? boton('instalar', 'Instalar en este celular', 'principal') : `<div class="bloque"><h3>Android</h3><p>En Chrome, abre el menú ⋮ y elige «Instalar app» o «Agregar a pantalla principal».</p></div>
+      <div class="bloque"><h3>iPhone</h3><p>En Safari, toca Compartir y luego «Agregar a inicio».</p><p class="nota">Instálala antes de empezar a anotar: lo anotado en Safari no pasa solo a la app instalada (usa una copia).</p></div>`}
+      <p class="nota">${sinInternet ? 'Ya puede abrirse sin internet.' : 'El uso sin internet se activa cuando se abre desde su dirección web.'}</p>`;
+  }
+
+  function vistaPrivacidad() {
+    return `${atras('Más')}<header class="titular"><h1>Tus datos</h1></header>
+      <div class="bloque"><p>Todo se guarda solo en este celular. No hay cuenta ni servidor con tus datos.</p><p>Salen del celular solo si tú los envías, compartes, imprimes o copias.</p></div>
+      <p class="nota">Vigía Dengue registra y avisa. No diagnostica ni reemplaza al médico.</p>
+      ${boton('borrar-todo', 'Borrar todos los datos', 'peligro')}`;
   }
 
   /* ---------- Primera vez ---------- */
   function vistaBienvenida() {
-    return `<h1>Seguimiento del dengue en casa</h1>
-      <div class="tarjeta"><p>Anota lo que pide la cartilla, revisa los signos de alarma y muestra todo ordenado en tu control.</p>
-      <p>No diagnostica ni reemplaza al médico. Tus datos se quedan en este celular.</p></div>
-      <div class="columna">${boton('nuevo-paciente', 'Empezar', 'principal')}${boton('ver-ejemplo', 'Ver un ejemplo')}</div>
-      <label for="c-archivo" class="boton">Tengo una copia de seguridad<input type="file" id="c-archivo" accept=".json,application/json" class="oculto"></label>
+    return `<header class="portada"><h1>Sigue el dengue en casa</h1>
+      <p>Anota en segundos, revisa los signos de alarma y muestra todo ordenado en tu control.</p></header>
+      ${boton('nuevo-paciente', 'Empezar', 'principal')}${boton('ver-ejemplo', 'Ver un ejemplo')}
+      <label for="c-archivo" class="boton enlace">Tengo una copia de seguridad<input type="file" id="c-archivo" accept=".json,application/json" class="oculto"></label>
       ${avisoMas ? `<p class="error" role="status">${esc(avisoMas)}</p>` : ''}
-      <p class="nota">Si hay un signo de alarma (dolor de barriga muy fuerte, vómitos que no paran, sangrado, mucho sueño, desmayo, falta de aire), acude al hospital.</p>`;
+      <p class="nota">No diagnostica ni reemplaza al médico. Tus datos se quedan en este celular.</p>
+      <p class="nota">Con dolor de barriga muy fuerte, vómitos que no paran, sangrado, mucho sueño, desmayo o falta de aire, acude al hospital.</p>`;
   }
 
   /* ---------- Hoja para imprimir ---------- */
@@ -413,58 +504,80 @@
   }
 
   /* ---------- Navegación ---------- */
-  const VISTAS = { hoy: vistaHoy, registrar: vistaRegistrar, graficos: vistaGraficos, medico: vistaMedico, ficha: vistaFicha, mas: vistaMas };
+  const VISTAS = {
+    hoy: vistaHoy, resumen: vistaResumen, mas: vistaMas,
+    'anotar-temp': vistaAnotarTemp, 'anotar-pulso': vistaAnotarPulso, 'anotar-orina': vistaAnotarOrina, 'anotar-liquido': vistaAnotarLiquido, 'anotar-lab': vistaAnotarLab,
+    empezar: vistaEmpezar, ficha: vistaFicha, pacientes: vistaPacientes, recordatorios: vistaRecordatorios, copia: vistaCopia, instalar: vistaInstalar, privacidad: vistaPrivacidad
+  };
+  const PRINCIPALES = ['hoy', 'resumen', 'mas'];
   const vistaActual = () => VISTAS[location.hash.slice(1)] ? location.hash.slice(1) : 'hoy';
 
   function pintar() {
     const v = vistaActual();
     const problemas = `${guarda ? '' : '<p class="error">Este navegador no está guardando los datos.</p>'}${danado ? '<p class="error">No se pudieron leer unos datos guardados antes. Quedaron apartados en este navegador.</p>' : ''}`;
-    const aviso = `<span>Versión en pruebas: falta la revisión médica. No usar con pacientes reales.${estado && estado.ejemplo ? ' <strong>Datos de ejemplo.</strong>' : ''}</span>`;
+    const aviso = `<p class="pruebas">En pruebas, sin revisión médica. No usar con pacientes reales.</p>`;
+    app.dataset.vista = v;
     if (!estado) {
-      app.innerHTML = `<div class="marca"><span>Vigía Dengue</span></div><div class="aviso-prototipo">${aviso}</div>${problemas}${vistaBienvenida()}`;
+      app.innerHTML = `${aviso}${problemas}${vistaBienvenida()}`;
       return;
     }
-    app.innerHTML = `<div class="marca"><span>Vigía Dengue</span><a class="quien" href="#mas" aria-label="Paciente: ${esc(nombreDe(estado))}. Cambiar">${esc(nombreDe(estado))} ▾</a></div>
-      <div class="aviso-prototipo">${aviso}${estado.ejemplo ? boton('borrar-paciente', 'Quitar el ejemplo', 'enlace', estado.id) : ''}</div>
-      ${problemas}
-      ${VISTAS[v]()}
-      <nav aria-label="Secciones">${[['hoy', 'Hoy'], ['graficos', 'Gráficos'], ['medico', 'Médico'], ['ficha', 'Ficha'], ['mas', 'Más']].map(([k, t]) => `<a href="#${k}"${k === v || (k === 'hoy' && v === 'registrar') ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+    const principal = PRINCIPALES.includes(v);
+    const marca = principal ? `<div class="marca"><a class="quien" href="#pacientes" aria-label="Paciente: ${esc(nombreDe(estado))}. Cambiar">${esc(nombreDe(estado))}<span aria-hidden="true">▾</span></a><span class="app">Vigía Dengue</span></div>
+      ${aviso}${estado.ejemplo ? `<div class="ejemplo"><span>Datos de ejemplo</span>${boton('borrar-paciente', 'Quitar el ejemplo', 'enlace', estado.id)}</div>` : ''}` : '';
+    app.innerHTML = `${marca}${problemas}${VISTAS[v]()}
+      ${principal ? `<nav aria-label="Secciones">${[['hoy', 'Hoy'], ['resumen', 'Resumen'], ['mas', 'Más']].map(([k, t]) => `<a href="#${k}"${k === v ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>` : ''}`;
     ponerBorrador();
-    const tabla = app.querySelector('.desliza');
+    const t = app.querySelector('.desliza');
     const dia = L.diaEnfermedad(estado.ficha.inicio, Date.now());
-    if (tabla && dia > 2) {
-      const celdas = tabla.querySelectorAll('tr:first-child > *');
+    if (t && dia > 2) {
+      const celdas = t.querySelectorAll('tr:first-child > *');
       const col = celdas[Math.min(dia, 10) - 1];
-      if (col) tabla.scrollLeft = col.offsetLeft - celdas[0].offsetWidth;
+      if (col) t.scrollLeft = col.offsetLeft - celdas[0].offsetWidth;
     }
   }
 
   /* Lo escrito y aún no guardado sobrevive a una recarga. */
+  const claveBorrador = form => form.dataset.paciente + ':' + form.id;
   function ponerBorrador() {
     app.querySelectorAll('form[data-paciente]').forEach(form => {
       const d = borrador[claveBorrador(form)];
       if (!d) return;
-      Object.entries(d).forEach(([nombre, valor]) => {
-        const campos = form.querySelectorAll(`[name="${nombre}"]`);
-        campos.forEach(c => {
-          if (c.type === 'radio') c.checked = c.value === valor;
-          else if (c.type === 'checkbox') c.checked = valor;
-          else c.value = valor;
-        });
-      });
+      for (const [n, v] of Object.entries(d)) {
+        const el = form.elements[n];
+        if (!el) continue;
+        if (el.type === 'checkbox') el.checked = v; else el.value = v;
+        const det = form.querySelector(`[name="${n}"]`).closest('details');
+        if (det && v) det.open = true;
+      }
     });
   }
-  const claveBorrador = form => form.dataset.paciente + ':' + form.id;
-  app.addEventListener('input', e => {
-    const form = e.target.form;
-    if (!form || !form.dataset.paciente) return;
-    (borrador[claveBorrador(form)] = borrador[claveBorrador(form)] || {})[e.target.name] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+  function anotarBorrador(el) {
+    const form = el.form;
+    if (!form || !form.dataset.paciente || !el.name) return;
+    (borrador[claveBorrador(form)] = borrador[claveBorrador(form)] || {})[el.name] = el.type === 'checkbox' ? el.checked : el.value;
     escribir(CLAVE_BORRADOR, borrador);
-  });
+  }
+  app.addEventListener('input', e => anotarBorrador(e.target));
   const limpiarBorrador = prefijo => {
     for (const k of Object.keys(borrador)) if (k.startsWith(prefijo || '')) delete borrador[k];
     escribir(CLAVE_BORRADOR, borrador);
   };
+
+  /* ---------- Aviso con Deshacer ---------- */
+  let reloj = null;
+  function brindis(mensaje, deshacer) {
+    clearTimeout(reloj);
+    avisoBajo.innerHTML = `<div><span>${esc(mensaje)}</span>${deshacer ? '<button type="button" data-accion="deshacer">Deshacer</button>' : ''}</div>`;
+    ultimoAnotado = deshacer || null;
+    reloj = setTimeout(cerrarBrindis, 6000);
+  }
+  function cerrarBrindis() { clearTimeout(reloj); avisoBajo.innerHTML = ''; ultimoAnotado = null; }
+  let ultimoAnotado = null;
+  function anotar(listaNombre, dato, mensaje) {
+    estado[listaNombre].push(dato);
+    guardar();
+    brindis(mensaje, { paciente: estado.id, lista: listaNombre, id: dato.id });
+  }
 
   /* ---------- Guardar formularios ---------- */
   function leerNumero(form, nombre, texto, min, max, entero) {
@@ -483,10 +596,16 @@
   const soloConDatos = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== ''));
 
   const FORMULARIOS = {
-    'f-vitales'(f) {
+    'f-temp'(f) {
+      let crudo = f.elements['v-temp'].value.trim();
+      /* "385" se entiende como 38.5: es como se suele teclear con apuro. */
+      if (/^(3\d|4[0-5])\d$/.test(crudo)) f.elements['v-temp'].value = crudo.slice(0, 2) + '.' + crudo[2];
+      const r = soloConDatos({ fiebre: f.elements['v-fiebre'].value, temp: leerNumero(f, 'v-temp', 'la temperatura', 30, 45) });
+      if (!Object.keys(r).length) throw new Error('Escribe la temperatura o marca si hay fiebre.');
+      anotar('registros', { id: nuevoId(), ts: momento(f, 'v'), ...r }, 'Temperatura anotada');
+    },
+    'f-pulso'(f) {
       const r = soloConDatos({
-        fiebre: f.elements['v-fiebre'].value,
-        temp: leerNumero(f, 'v-temp', 'la temperatura', 30, 45),
         pulso: leerNumero(f, 'v-pulso', 'el pulso', 20, 250, true),
         llenado: leerNumero(f, 'v-llenado', 'el llenado capilar', 0, 15),
         pas: leerNumero(f, 'v-pas', 'la presión máxima', 40, 260, true),
@@ -495,19 +614,19 @@
       if (!Object.keys(r).length) throw new Error('Anota al menos un dato.');
       if ((r.pas == null) !== (r.pad == null)) throw new Error('Anota los dos números de la presión.');
       if (r.pas != null && r.pas <= r.pad) throw new Error('La presión máxima debe ser mayor que la mínima.');
-      estado.registros.push({ id: nuevoId(), ts: momento(f, 'v'), ...r });
+      anotar('registros', { id: nuevoId(), ts: momento(f, 'v'), ...r }, 'Anotado');
     },
     'f-orina'(f) {
       const sinMedir = f.elements['o-sinmedir'].checked;
       const ml = sinMedir ? null : leerNumero(f, 'o-ml', 'el volumen', 0, 3000, true);
       const horas = leerNumero(f, 'o-horas', 'las horas', 0.25, 24);
-      if (!sinMedir && (ml === null || horas === null)) throw new Error('Anota el volumen y las horas, o marca que no lo mediste.');
-      estado.orina.push({ id: nuevoId(), ts: momento(f, 'o'), ml, horas, color: f.elements['o-color'].value });
+      if (!sinMedir && (ml === null || horas === null)) throw new Error('Anota cuánto y las horas, o marca que no lo mediste.');
+      anotar('orina', { id: nuevoId(), ts: momento(f, 'o'), ml, horas, color: f.elements['o-color'].value }, 'Orina anotada');
     },
     'f-liq'(f) {
       const ml = leerNumero(f, 'q-ml', 'la cantidad', 10, 3000, true);
       if (ml === null) throw new Error('Anota la cantidad.');
-      estado.liquidos.push({ id: nuevoId(), ts: momento(f, 'q'), ml });
+      anotar('liquidos', { id: nuevoId(), ts: momento(f, 'q'), ml }, `${ml} mL anotados`);
     },
     'f-lab'(f) {
       const r = soloConDatos({
@@ -519,23 +638,32 @@
         ns1: f.elements['l-ns1'].value, igm: f.elements['l-igm'].value, pcr: f.elements['l-pcr'].value, lepto: f.elements['l-lepto'].value
       });
       if (!Object.keys(r).length) throw new Error('Anota al menos un resultado.');
-      estado.lab.push({ id: nuevoId(), ts: momento(f, 'l'), ...r });
+      anotar('lab', { id: nuevoId(), ts: momento(f, 'l'), ...r }, 'Análisis anotado');
     },
     'f-ficha'(f) {
-      const v = n => f.elements[n].value.trim();
-      let talla = L.numero(v('p-talla'));
-      if (talla > 3) talla = talla / 100;
-      if (talla !== null && !(talla >= 0.3 && talla <= 2.5)) throw new Error('Revisa la talla: en metros, por ejemplo 1.65.');
-      const inicio = v('p-inicio');
+      const a = estado.ficha;
+      /* La pantalla "Lo básico" trae solo algunos campos: el resto se conserva. */
+      const hay = n => !!f.elements[n];
+      const v = (n, antes) => hay(n) ? f.elements[n].value.trim() : antes;
+      const num = (n, antes, ...resto) => hay(n) ? leerNumero(f, n, ...resto) : antes;
+      const marcado = (n, antes) => hay(n) ? f.elements[n].checked : antes;
+      let talla = a.talla;
+      if (hay('p-talla')) {
+        talla = L.numero(v('p-talla'));
+        if (talla > 3) talla = talla / 100;
+        if (talla !== null && !(talla >= 0.3 && talla <= 2.5)) throw new Error('Revisa la talla: en metros, por ejemplo 1.65.');
+      }
+      const inicio = v('p-inicio', a.inicio);
       if (inicio && inicio > L.fechaLocal(Date.now())) throw new Error('El inicio de síntomas no puede ser futuro.');
       estado.ficha = {
-        nombre: v('p-nombre'), telefono: v('p-telefono'), inicio, talla,
-        edad: leerNumero(f, 'p-edad', 'la edad', 0, 120, true),
-        peso: leerNumero(f, 'p-peso', 'el peso', 1, 300),
-        metaLiquidos: leerNumero(f, 'p-meta', 'la meta de líquidos', 200, 8000, true),
-        dm: f.elements['p-dm'].checked, hta: f.elements['p-hta'].checked, gestante: f.elements['p-gestante'].checked,
-        otro: v('p-otro'), medicamentos: v('p-medicamentos')
+        nombre: v('p-nombre', a.nombre), telefono: v('p-telefono', a.telefono), inicio, talla,
+        edad: num('p-edad', a.edad, 'la edad', 0, 120, true),
+        peso: num('p-peso', a.peso, 'el peso', 1, 300),
+        metaLiquidos: num('p-meta', a.metaLiquidos, 'la meta de líquidos', 200, 8000, true),
+        dm: marcado('p-dm', a.dm), hta: marcado('p-hta', a.hta), gestante: marcado('p-gestante', a.gestante),
+        otro: v('p-otro', a.otro), medicamentos: v('p-medicamentos', a.medicamentos)
       };
+      guardar();
     }
   };
 
@@ -564,8 +692,9 @@
       return;
     }
     limpiarBorrador(claveBorrador(form));
-    guardar();
-    if (location.hash === '#hoy') pintar(); else location.hash = 'hoy';
+    if (form.id === 'f-ficha' && vistaActual() === 'empezar') return reemplazar('hoy');
+    if (form.id === 'f-ficha') brindis('Ficha guardada');
+    volver();
   });
 
   /* ---------- Archivos ---------- */
@@ -578,6 +707,7 @@
   }
 
   app.addEventListener('change', async e => {
+    anotarBorrador(e.target);
     if (e.target.id !== 'c-archivo' || !e.target.files[0]) return;
     const archivo = e.target.files[0];
     try {
@@ -586,7 +716,7 @@
       libro = r.libro; elegirActivo(); guardarLibro();
       avisoMas = `Copia restaurada: ${r.pacientes} paciente(s) y ${r.anotaciones} anotación(es) que faltaban.`;
     } catch (err) { avisoMas = err.message; }
-    if (location.hash === '#mas' || !estado) pintar(); else location.hash = 'mas';
+    if (estado) ir('copia'); else pintar();
     window.scrollTo(0, 0);
   });
 
@@ -627,12 +757,14 @@
       estado.controles = estado.controles.filter(c => c.ts !== a.ts);
       guardar(); pantallaAlarma();
     },
-    'ver-resumen'() { cerrar(); location.hash = 'medico'; },
-    'ir-registrar'() { location.hash = 'registrar'; },
-    tipo(v) { tipoRegistro = v; pintar(); },
-    'usar-horas'(v) {
-      const c = document.getElementById('o-horas');
-      c.value = v; c.dispatchEvent(new Event('input', { bubbles: true }));
+    'ver-resumen'() { cerrar(); ir('resumen'); },
+    volver() { volver(); },
+    pestana(v) { pestanaResumen = v; pintarEnSitio(); },
+    poner(v) {
+      const i = v.indexOf(':'), c = document.getElementById(v.slice(0, i));
+      c.value = v.slice(i + 1);
+      anotarBorrador(c);
+      app.querySelectorAll(`[data-accion="poner"][data-valor^="${v.slice(0, i)}:"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.valor === v));
     },
     punto(v, el) { el.closest('.tarjeta').querySelector('.lectura').textContent = v; },
     borrar(v) {
@@ -641,11 +773,18 @@
       estado[l] = estado[l].filter(x => x.id !== id);
       guardar(); pintarEnSitio();
     },
+    deshacer() {
+      const u = ultimoAnotado;
+      const p = u && libro.pacientes.find(x => x.id === u.paciente);
+      if (p) { p[u.lista] = p[u.lista].filter(x => x.id !== u.id); guardarLibro(); }
+      brindis('Se quitó la anotación');
+      pintarEnSitio();
+    },
     'nuevo-paciente'() {
       /* Si hay un paciente en blanco, se usa ese. */
       let p = libro.pacientes.find(x => !x.ejemplo && !x.tocado);
       if (!p) { p = D.paciente(); libro.pacientes.push(p); }
-      ver(p.id, 'ficha');
+      ver(p.id, 'empezar');
     },
     'ver-ejemplo'() { const p = casoEjemplo(); libro.pacientes.push(p); ver(p.id, 'hoy'); },
     activar(v) { ver(v, 'hoy'); },
@@ -662,9 +801,7 @@
       try { Object.keys(localStorage).filter(k => k.startsWith('vigia-dengue:')).forEach(k => localStorage.removeItem(k)); } catch (e) { guarda = false; }
       elegirActivo(); ir('hoy');
     },
-    vaso(v) { estado.liquidos.push({ id: nuevoId(), ts: Date.now(), ml: Number(v) }); guardar(); pintarEnSitio(); },
-    'anotar-orina'() { tipoRegistro = 'orina'; ir('registrar'); },
-    'anotar-liquido'() { tipoRegistro = 'liq'; ir('registrar'); },
+    vaso(v) { anotar('liquidos', { id: nuevoId(), ts: Date.now(), ml: Number(v) }, `${v} mL anotados`); pintarEnSitio(); },
     imprimir() { prepararHoja(); window.print(); },
     async compartir() {
       try { await navigator.share({ title: 'Resumen Vigía Dengue', text: L.resumenTexto(estado, Date.now()) }); }
@@ -696,8 +833,14 @@
 
   function pintarEnSitio() { const y = window.scrollY; pintar(); window.scrollTo(0, y); }
   function ir(vista) { if (location.hash === '#' + vista) { pintar(); window.scrollTo(0, 0); } else location.hash = vista; }
+  /* Volver sin dejar el formulario ya guardado en el historial. */
+  function volver() { if (pasos > 0) history.back(); else reemplazar(PRINCIPALES.includes(vistaActual()) ? vistaActual() : 'hoy'); }
+  function reemplazar(vista) {
+    history.replaceState(history.state, '', '#' + vista);
+    porConfirmar = null; pintar(); window.scrollTo(0, 0);
+  }
   function ver(id, vista) {
-    libro.activo = id; elegirActivo(); avisoMas = ''; porConfirmar = null; guardarLibro(); ir(vista);
+    libro.activo = id; elegirActivo(); avisoMas = ''; porConfirmar = null; cerrarBrindis(); guardarLibro(); ir(vista);
   }
 
   function alTocar(e) {
@@ -705,13 +848,23 @@
     if (!el) return;
     const accion = el.dataset.accion, valor = el.dataset.valor;
     if (porConfirmar && porConfirmar !== accion + (valor || '')) porConfirmar = null;
-    ACCIONES[accion](valor, el);
+    if (ACCIONES[accion]) ACCIONES[accion](valor, el);
   }
   document.addEventListener('click', alTocar);
   document.addEventListener('keydown', e => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('toque')) { e.preventDefault(); alTocar(e); }
   });
-  window.addEventListener('hashchange', () => { porConfirmar = null; if (vistaActual() !== 'mas') avisoMas = ''; if (!capa.hidden) cerrar(); else pintar(); window.scrollTo(0, 0); });
+  /* Cuenta cuántas pantallas se abrieron desde la app. */
+  window.addEventListener('popstate', e => { pasos = (e.state && e.state.pasos) || 0; });
+  window.addEventListener('hashchange', () => {
+    if (!history.state) { pasos++; history.replaceState({ pasos }, ''); }
+    porConfirmar = null;
+    if (!['copia', 'recordatorios'].includes(vistaActual())) avisoMas = '';
+    /* El aviso de "Deshacer" no debe tapar la pantalla de anotar otra cosa. */
+    if (!PRINCIPALES.includes(vistaActual())) cerrarBrindis();
+    if (!capa.hidden) cerrar(); else pintar();
+    window.scrollTo(0, 0);
+  });
   /* Otra pestaña cambió los datos: se vuelven a leer antes de escribir encima. */
   window.addEventListener('storage', e => {
     if (e.key !== null && e.key !== CLAVE) return;
