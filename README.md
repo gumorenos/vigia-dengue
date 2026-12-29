@@ -72,7 +72,7 @@ Abre <http://127.0.0.1:8787> (paciente) y <http://127.0.0.1:8787/medico> (médic
 
 ## Publicarlo para probar (Cloudflare Pages)
 
-Todavía no está publicado. Cloudflare Pages solo sirve la app del paciente (sin compartir con el médico, que necesita el servidor). Para hacerlo: crear un proyecto de Pages con este repositorio, sin comando de compilación y con `public` como carpeta de salida. `public/_headers` ya trae las cabeceras de seguridad y pide a los buscadores no indexarlo.
+La rama `staging` está preparada para Cloudflare Pages; los pasos están en [docs/despliegue-staging.md](docs/despliegue-staging.md). Solo se publica la app del paciente: el panel del médico y el compartir necesitan el servidor.
 
 Al cambiar archivos de la app, sube el número de `VERSION` en `public/sw.js`.
 

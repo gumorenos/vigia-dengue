@@ -20,6 +20,7 @@
   let invitacion = null; // { nombre, codigo, vence }
   let porConfirmar = null;
   let reloj = null, finReloj = 0;
+  let servidor = null; // false: esta dirección no tiene la parte del consultorio
 
   const pedir = (metodo, ruta, cuerpo) => C.pedir(metodo, 'api/medico/' + ruta, cuerpo, clave);
   async function cargar() {
@@ -49,6 +50,8 @@
   const campo = (id, etiqueta, atributos) => `<label for="${id}">${etiqueta}<input id="${id}" name="${id}" ${atributos || ''}></label>`;
 
   function vistaEntrar() {
+    if (servidor === false) return `<header class="titular"><h1>Panel del médico</h1><p>Vigía Dengue · versión de pruebas</p></header>
+      <div class="bloque"><p>Aquí no está disponible: el panel necesita el servidor de pruebas.</p><p><a href="./">Ir a la app del paciente</a></p></div>`;
     return `<header class="titular"><h1>Panel del médico</h1><p>Vigía Dengue · versión de pruebas</p></header>
       <form id="f-entrar" class="entrada" novalidate>
         ${campo('clave', 'Clave del consultorio', 'type="password" autocomplete="current-password"')}
@@ -259,4 +262,5 @@
 
   pintar();
   if (clave) cargar().then(pintar);
+  C.hayServidor().then(hay => { servidor = hay; if (!hay) { salir(); pintar(); } });
 })();
