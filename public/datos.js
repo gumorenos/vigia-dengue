@@ -57,6 +57,16 @@
         metaLiquidos: num(f.metaLiquidos) || null
       }
     };
+    if (f.exposicion && typeof f.exposicion === 'object') {
+      const e = { ts: num(f.exposicion.ts) || 0 };
+      for (const q of L.PREGUNTAS_LEPTO) e[q.id] = f.exposicion[q.id] === 'si' || f.exposicion[q.id] === 'no' ? f.exposicion[q.id] : '';
+      limpio.ficha.exposicion = e;
+    }
+    /* Vínculo con el médico: la llave para enviar. No sale en la copia. */
+    const v = p.vinculo;
+    if (v && typeof v === 'object' && /^[A-Za-z0-9_-]{20,100}$/.test(v.token || '')) {
+      limpio.vinculo = { token: v.token, consultorio: texto(v.consultorio, 80), desde: num(v.desde) || 0, enviado: num(v.enviado) || 0, pendiente: v.pendiente === true };
+    }
     for (const clave of Object.keys(LIMPIAR)) {
       limpio[clave] = (Array.isArray(p[clave]) ? p[clave] : base[clave]).map(x => {
         if (!x || typeof x !== 'object' || !Number.isFinite(x.ts)) return null;
@@ -87,7 +97,7 @@
 
   /* Los datos de ejemplo no van en la copia. */
   function copia(libro, ahora) {
-    return JSON.stringify({ app: APP, version: 2, creado: new Date(ahora).toISOString(), recordatorios: libro.recordatorios, pacientes: libro.pacientes.filter(p => !p.ejemplo) });
+    return JSON.stringify({ app: APP, version: 2, creado: new Date(ahora).toISOString(), recordatorios: libro.recordatorios, pacientes: libro.pacientes.filter(p => !p.ejemplo).map(({ vinculo, ...p }) => p) });
   }
 
   function leerCopia(contenido) {
@@ -96,6 +106,7 @@
     if (!x || x.app !== APP || !Array.isArray(x.pacientes)) throw new Error('El archivo no es una copia de Vigía Dengue.');
     if (x.version !== 2) throw new Error('La copia es de otra versión de la app.');
     const libro = limpiarLibro(x);
+    libro.pacientes.forEach(p => { delete p.vinculo; });
     if (!libro.pacientes.length) throw new Error('La copia no tiene pacientes.');
     return libro;
   }

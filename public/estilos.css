@@ -76,6 +76,26 @@ svg.icono { width: 20px; height: 20px; flex: none; fill: none; stroke: currentCo
 .barra { display: block; height: 8px; background: var(--linea); border-radius: 4px; overflow: hidden; }
 .barra > * { display: block; height: 100%; background: var(--azul); }
 
+.encabezado { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 4px; }
+.encabezado h2 { margin: 0; }
+a.vinculado { color: var(--accion); text-decoration: none; font-size: 14px; font-weight: 600; }
+label.renglon.casilla { flex-direction: row; font-weight: 400; }
+
+/* Panel del médico */
+#app.panel { max-width: 960px; }
+.panel .fila { display: flex; flex-wrap: wrap; gap: 8px; }
+.panel .fila > * { flex: 1 1 180px; }
+.panel .columnas { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.sello { display: inline-block; font-size: 14px; font-weight: 700; border-radius: 99px; padding: 2px 10px; background: var(--accion-suave); color: var(--accion); white-space: nowrap; }
+.sello.n3 { background: var(--rojo); color: #fff; }
+.sello.n2 { background: var(--ambar-fondo); color: var(--ambar-tinta); }
+a.paciente { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 16px; text-decoration: none; color: var(--tinta); }
+a.paciente small { color: var(--suave); font-size: 14px; grid-column: 1 / -1; }
+.qr { max-width: 260px; margin: 0 auto; width: 100%; }
+.qr svg { width: 100%; height: auto; display: block; }
+.codigo { font-size: 30px; font-weight: 700; letter-spacing: 0.18em; text-align: center; }
+.reloj { font-size: 30px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+
 /* Listas de renglones */
 .lista { background: var(--hoja); border-radius: var(--radio); overflow: hidden; }
 .renglon { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px; border-bottom: 1px solid var(--linea); color: var(--tinta); text-decoration: none; text-align: left; }

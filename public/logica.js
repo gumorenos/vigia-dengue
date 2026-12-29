@@ -208,6 +208,7 @@
     const ant = [f.dm && 'diabetes', f.hta && 'hipertensión', f.gestante && 'gestante', f.otro].filter(Boolean);
     L.push('Antecedentes: ' + (ant.join(', ') || 'no anotados'));
     L.push('Medicamentos: ' + (f.medicamentos || 'no anotados'));
+    if (f.exposicion) L.push('Preguntas de leptospirosis: ' + lineaLepto(f.exposicion));
     const dia = diaEnfermedad(f.inicio, ahora);
     if (dia) L.push(`Inicio de síntomas: ${f.inicio} (hoy es el día ${dia})`);
     const sf = sinFiebre(estado, ahora);
@@ -283,7 +284,132 @@
     return { ejemplo: false, ficha: { nombre: '', edad: null, telefono: '', peso: null, talla: null, dm: false, hta: false, gestante: false, otro: '', medicamentos: '', inicio: '', metaLiquidos: null }, registros: [], orina: [], lab: [], liquidos: [], controles: [], alarmas: [] };
   }
 
-  const api = { SIGNOS, COLORES_ORINA, fechaLocal, horaLocal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, medicamentosAEvitar, porFecha, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, sinFiebre, lineaSinFiebre, liquidosDelDia, textoOrina };
+  /* ---------- Para el panel del médico ----------
+     Ordena solo con lo que está anotado. No mide gravedad clínica y no usa
+     umbrales propios: pendiente de validación médica. */
+  const NIVELES = ['Sin avisos', 'Vigilar', 'Revisar pronto', 'Signo de alarma'];
+  function prioridad(estado, ahora) {
+    const f = estado.ficha || {};
+    const motivos = [];
+    let nivel = 0;
+    const sumar = (n, texto) => { motivos.push({ n, texto }); nivel = Math.max(nivel, n); };
+    for (const a of porFecha(estado.alarmas)) sumar(3, nombreSigno(a.signo));
+    const control = estadoControl(estado, ahora);
+    if (control.tipo === 'dudas') sumar(2, 'Tiene dudas sobre signos de alarma');
+    if (estadoFiebre(estado, ahora).tipo === 'bajo') sumar(2, 'La fiebre bajó hoy');
+    if (orinaPendiente(estado, ahora)) sumar(2, 'Sin orina anotada en 6 h o más');
+    if (mencionaMetamizol(f.medicamentos)) sumar(2, 'Anotó metamizol');
+    const meds = medicamentosAEvitar(f.medicamentos);
+    if (meds.length) sumar(2, 'Anotó ' + meds.join(', '));
+    const riesgo = motivosRiesgo(f);
+    if (riesgo.length) sumar(1, 'Riesgo: ' + riesgo.join(', '));
+    if (estadoFiebre(estado, ahora).tipo === 'con_fiebre') sumar(1, 'Con fiebre hoy');
+    if (exposicionLepto(f.exposicion)) sumar(1, 'Posible exposición a leptospirosis');
+    const tiempos = ['registros', 'orina', 'lab', 'liquidos', 'controles', 'alarmas'].flatMap(k => (estado[k] || []).map(x => x.ts));
+    const ultimo = tiempos.length ? Math.max(...tiempos) : null;
+    if (ultimo === null) sumar(1, 'Todavía no anota nada');
+    else if (ahora - ultimo > 24 * HORA) sumar(1, 'Sin anotaciones hace más de un día');
+    motivos.sort((a, b) => b.n - a.n);
+    return { nivel, etiqueta: NIVELES[nivel], motivos: motivos.map(m => m.texto), ultimo };
+  }
+
+  /* ---------- Leptospirosis ----------
+     Preguntas para que el médico la tenga presente. No la descarta ni la
+     diagnostica. Fuente: recomendaciones del Minsa; pendiente de validación. */
+  const PREGUNTAS_LEPTO = [
+    { id: 'agua', pregunta: '¿Tuviste contacto con agua estancada, de inundación o con barro en las últimas semanas?', exposicion: true },
+    { id: 'roedores', pregunta: '¿Hay ratas o ratones donde vives o trabajas?', exposicion: true },
+    { id: 'dolor', pregunta: '¿Te duelen mucho las pantorrillas, las piernas o la parte baja de la espalda?' },
+    { id: 'ojos', pregunta: '¿Tienes los ojos rojos?' }
+  ];
+  const exposicionLepto = e => !!e && PREGUNTAS_LEPTO.some(q => q.exposicion && e[q.id] === 'si');
+  function lineaLepto(e) {
+    if (!e) return '';
+    const si = PREGUNTAS_LEPTO.filter(q => e[q.id] === 'si').map(q => ({ agua: 'contacto con agua estancada o barro', roedores: 'roedores cerca', dolor: 'dolor en piernas o espalda baja', ojos: 'ojos rojos' }[q.id]));
+    return si.length ? 'Respondió Sí a: ' + si.join(', ') + '.' : 'No respondió Sí a ninguna pregunta.';
+  }
+
+  /* ---------- Dictado ----------
+     Convierte una frase ("temperatura 38 y medio, tomé dos vasos") en
+     anotaciones para revisar antes de guardar. Nunca guarda un signo de alarma
+     por su cuenta: solo avisa que se mencionó. */
+  const NUMEROS = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
+  const MENCIONES = [
+    ['abdomen', /dolor[^.,;]{0,20}(barriga|estomago|abdomen|abdominal|panza)|(barriga|estomago|abdomen)[^.,;]{0,12}duele|duele[^.,;]{0,20}(barriga|estomago|abdomen|panza)/],
+    ['vomitos', /vomit/],
+    ['sangrado', /sangr/],
+    ['sueno', /somnol|mucho sueno|muy dormid|no despierta|irritab/],
+    ['mareo', /mare[oa]|desmay/],
+    ['respirar', /(dificultad|cuesta|trabajo)[^.,;]{0,12}respirar|falta (de )?aire|falta el aire|no puedo respirar/],
+    ['orina', /orin\w* (muy )?poc|no he orinado|no puedo orinar/],
+    ['frio', /(manos|pies|piernas|brazos) (muy )?(frias|frios)|extremidades frias/]
+  ];
+  function normalizar(texto) {
+    let t = String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    t = t.replace(/\btreinta y (uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)\b/g, (m, n) => 30 + NUMEROS[n])
+      .replace(/\bcuarenta y (uno|dos)\b/g, (m, n) => 40 + NUMEROS[n]);
+    t = t.replace(/(\d)\s*(?:punto|coma)\s*(\d)/g, '$1.$2').replace(/(\d),(\d)(?!\d)/g, '$1.$2')
+      .replace(/(\d+) y medio/g, '$1.5').replace(/(\d)[ .](\d{3})\b/g, '$1$2');
+    return t;
+  }
+  function interpretarDictado(texto) {
+    const t = normalizar(texto);
+    const items = [];
+    let resto = t;
+    const tomar = (re, fn) => {
+      resto = resto.replace(re, (...m) => { const item = fn(m); if (!item) return m[0]; items.push(item); return ' | '; });
+    };
+    const rango = (v, min, max) => v >= min && v <= max;
+    const registro = (datos, etiqueta) => ({ lista: 'registros', datos, etiqueta });
+
+    tomar(/(?:presion(?: arterial)?(?: de| en)?)\s*(\d{2,3})\s*(?:\/|sobre|con|por|-| )\s*(\d{2,3})\b/g, m => {
+      const pas = +m[1], pad = +m[2];
+      return rango(pas, 40, 260) && rango(pad, 20, 180) && pas > pad && registro({ pas, pad }, `Presión ${pas}/${pad}`);
+    });
+    tomar(/(?:pulso|latidos)(?: de| en)?\s*(\d{2,3})\b/g, m => rango(+m[1], 20, 250) && registro({ pulso: +m[1] }, `Pulso ${+m[1]}`));
+    tomar(/plaquetas(?: en| de)?\s*(\d+(?:\.\d)?)\s*(mil)?\b/g, m => {
+      const v = Math.round(+m[1] * (m[2] ? 1000 : 1));
+      return rango(v, 1000, 1000000) && { lista: 'lab', datos: { plt: v }, etiqueta: `Plaquetas ${v}` };
+    });
+    tomar(/hematocrito(?: en| de)?\s*(\d{2}(?:\.\d)?)\b/g, m => rango(+m[1], 10, 75) && { lista: 'lab', datos: { hto: +m[1] }, etiqueta: `Hematocrito ${+m[1]}%` });
+    tomar(/(?:temperatura|fiebre)(?: de| en| esta en| es)?\s*(\d{2}(?:\.\d)?)(?: grados)?\b|\b(\d{2}(?:\.\d)?) (?:de )?(?:grados|temperatura|fiebre)\b/g, m => {
+      const v = +(m[1] || m[2]);
+      return rango(v, 30, 45) && registro({ temp: v }, `Temperatura ${v} °C`);
+    });
+    if (/sin fiebre|no (?:tengo|tiene|hay) fiebre|ya no (?:tengo|tiene) fiebre/.test(t)) items.push(registro({ fiebre: 'no' }, 'Sin fiebre'));
+    else if (/(?:tengo|tiene|con|hay) (?:mucha |algo de )?fiebre/.test(t)) items.push(registro({ fiebre: 'si' }, 'Con fiebre'));
+
+    const orina = (ml) => ({ lista: 'orina', datos: { ml, horas: null, color: '' }, etiqueta: ml == null ? 'Orinó, sin medir' : `Orina ${ml} mL` });
+    tomar(/(?:orine|orino|orinado|orina(?: de)?|hice pis|pichi)\s*(?:de |unos |como |aproximadamente )*(\d{2,4})\s*(?:ml|mililitros|cc)?\b/g, m => rango(+m[1], 1, 3000) && orina(+m[1]));
+    tomar(/\b(\d{2,4})\s*(?:ml|mililitros|cc) de (?:orina|pis)\b/g, m => rango(+m[1], 1, 3000) && orina(+m[1]));
+    if (!items.some(i => i.lista === 'orina') && /(?<!no (?:he )?)\b(?:orine|hice pis)\b/.test(resto)) items.push(orina(null));
+
+    const liquido = ml => ({ lista: 'liquidos', datos: { ml }, etiqueta: `Líquido ${ml} mL` });
+    tomar(/\b(\d+(?:\.5)?|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|medio|media) (vasos?|botellas?|litros?)( y medio)?\b/g, m => {
+      let n = NUMEROS[m[1]] || (m[1] === 'medio' || m[1] === 'media' ? 0.5 : +m[1]);
+      if (m[3]) n += 0.5;
+      const unidad = m[2].startsWith('vaso') ? 200 : m[2].startsWith('botella') ? 500 : 1000;
+      const ml = Math.round(n * unidad);
+      return rango(ml, 1, 5000) && liquido(ml);
+    });
+    tomar(/\b(\d{2,4})\s*(?:ml|mililitros|cc)\b/g, m => rango(+m[1], 1, 3000) && liquido(+m[1]));
+
+    const alarmas = MENCIONES.filter(([, re]) => re.test(t)).map(([id]) => id);
+    return { items, alarmas };
+  }
+
+  /* ---------- Prueba del torniquete (solo profesionales) ----------
+     Procedimiento y umbral de la guía de los CDC (EE. UU.); pendiente de
+     validación con la norma peruana antes de usarse con pacientes. */
+  const TORNIQUETE = { minutos: 5, espera: 2, positivaDesde: 10 };
+  function torniquete(pas, pad, petequias) {
+    const a = Number(pas), b = Number(pad), n = Number(petequias);
+    if (pas === '' || pad === '' || petequias === '') return null;
+    if (!(a >= 50 && a <= 260 && b >= 30 && b < a) || !(Number.isInteger(n) && n >= 0 && n <= 500)) return null;
+    return { pas: a, pad: b, presion: Math.round((a + b) / 2), petequias: n, positiva: n >= TORNIQUETE.positivaDesde };
+  }
+
+  const api = { SIGNOS, COLORES_ORINA, fechaLocal, horaLocal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, medicamentosAEvitar, porFecha, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, sinFiebre, lineaSinFiebre, liquidosDelDia, textoOrina, prioridad, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

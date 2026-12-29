@@ -1,0 +1,34 @@
+/* Envío de datos al consultorio, solo con permiso. Si la app se abre desde un
+   servidor sin esta parte (por ejemplo un alojamiento de archivos), no hay envío. */
+(function (raiz) {
+  'use strict';
+  const D = raiz.Datos;
+  let haceFalta = null; // null: sin averiguar; true o false
+
+  async function pedir(metodo, ruta, cuerpo, llave) {
+    let r;
+    try {
+      r = await fetch(ruta, {
+        method: metodo, cache: 'no-store',
+        headers: { ...(cuerpo ? { 'Content-Type': 'application/json' } : {}), ...(llave ? { Authorization: 'Bearer ' + llave } : {}) },
+        body: cuerpo ? JSON.stringify(cuerpo) : undefined
+      });
+    } catch (e) { throw Object.assign(new Error('No hay conexión con el consultorio. Inténtalo de nuevo.'), { sinRed: true }); }
+    let x = null;
+    try { x = await r.json(); } catch (e) { /* no es el servidor de Vigía */ }
+    if (!r.ok || !x) throw Object.assign(new Error((x && x.error) || 'El consultorio no respondió bien.'), { estado: r.status });
+    return x;
+  }
+
+  async function hayServidor() {
+    if (haceFalta !== null) return haceFalta;
+    try { haceFalta = (await pedir('GET', 'api/estado')).servidor === 'vigia-dengue'; }
+    catch (e) { if (e.sinRed) return false; haceFalta = false; }
+    return haceFalta;
+  }
+
+  /* Lo que se envía: el paciente sin la llave del vínculo. */
+  const datosDe = p => { const { vinculo, ...resto } = D.limpiarPaciente(p); return resto; };
+
+  raiz.Compartir = { pedir, hayServidor, datosDe };
+})(window);

@@ -1,7 +1,7 @@
 /* Uso sin internet. Primero la red, para que un cambio en las reglas llegue
    apenas haya conexión; si no hay o demora, la copia guardada. */
-const VERSION = 'vigia-dengue-v2';
-const ARCHIVOS = ['./', 'estilos.css', 'logica.js', 'datos.js', 'app.js', 'manifest.webmanifest',
+const VERSION = 'vigia-dengue-v3';
+const ARCHIVOS = ['./', 'estilos.css', 'idioma.js', 'logica.js', 'datos.js', 'vistas.js', 'compartir.js', 'app.js', 'manifest.webmanifest',
   'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png', 'iconos/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -17,6 +17,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  /* Lo del consultorio nunca se guarda en caché. */
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/medico')) return;
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
     const red = fetch(e.request, { cache: 'no-cache' }).then(r => {

@@ -1,0 +1,262 @@
+/* Panel del médico (fase 2): lista ordenada por gravedad, alta con código QR,
+   detalle, historial y prueba del torniquete. Solo funciona con el servidor. */
+(function () {
+  'use strict';
+  const L = window.Logica, V = window.Vistas, C = window.Compartir;
+  const { esc, cuando } = V;
+  const app = document.getElementById('app');
+  const CLAVE = 'vigia-dengue:medico';
+  const sesion = valor => {
+    try {
+      if (valor === undefined) return sessionStorage.getItem(CLAVE);
+      if (valor === null) sessionStorage.removeItem(CLAVE); else sessionStorage.setItem(CLAVE, valor);
+    } catch (e) { return null; }
+  };
+
+  let clave = sesion() || '';
+  let pacientes = null;
+  let consultorio = '';
+  let aviso = '';
+  let invitacion = null; // { nombre, codigo, vence }
+  let porConfirmar = null;
+  let reloj = null, finReloj = 0;
+
+  const pedir = (metodo, ruta, cuerpo) => C.pedir(metodo, 'api/medico/' + ruta, cuerpo, clave);
+  async function cargar() {
+    try {
+      const r = await pedir('GET', 'pacientes');
+      pacientes = r.pacientes; consultorio = r.consultorio; aviso = '';
+      return true;
+    } catch (e) {
+      if (e.estado === 401) { salir(); aviso = e.message; }
+      else aviso = e.message;
+      return false;
+    }
+  }
+  function salir() { clave = ''; pacientes = null; invitacion = null; sesion(null); }
+
+  const partes = () => location.hash.slice(1).split('/');
+  const ir = hash => { if (location.hash === '#' + hash) pintar(); else location.hash = hash; };
+
+  /* Lo que se sabe de cada paciente a partir de lo que envió. */
+  const situacion = p => {
+    if (p.datos) return L.prioridad(p.datos, Date.now());
+    const motivo = p.dejo ? 'Dejó de compartir' : p.esperaCodigo ? 'Esperando que se vincule' : p.cerrado ? 'Seguimiento cerrado' : 'El código venció';
+    return { nivel: -1, etiqueta: 'Sin datos', motivos: [motivo], ultimo: null };
+  };
+
+  const boton = (accion, texto, clase, valor) => `<button type="button" class="${clase || ''}" data-accion="${accion}"${valor != null ? ` data-valor="${esc(valor)}"` : ''}>${texto}</button>`;
+  const campo = (id, etiqueta, atributos) => `<label for="${id}">${etiqueta}<input id="${id}" name="${id}" ${atributos || ''}></label>`;
+
+  function vistaEntrar() {
+    return `<header class="titular"><h1>Panel del médico</h1><p>Vigía Dengue · versión de pruebas</p></header>
+      <form id="f-entrar" class="entrada" novalidate>
+        ${campo('clave', 'Clave del consultorio', 'type="password" autocomplete="current-password"')}
+        <p class="error" role="alert">${esc(aviso)}</p><button class="principal">Entrar</button></form>`;
+  }
+
+  function vistaLista(historial) {
+    const lista = pacientes.filter(p => !!p.cerrado === historial).map(p => ({ p, s: situacion(p) }));
+    if (historial) lista.sort((a, b) => b.p.cerrado - a.p.cerrado);
+    else lista.sort((a, b) => b.s.nivel - a.s.nivel || (b.s.ultimo || 0) - (a.s.ultimo || 0));
+    const fila = ({ p, s }) => `<a class="paciente renglon" href="#p=${esc(p.id)}">
+      <strong>${esc(p.nombre)}</strong><span class="sello n${s.nivel}">${historial ? 'Cerrado' : esc(s.etiqueta)}</span>
+      <small>${esc(s.motivos.slice(0, 3).join(' · ') || 'Sin avisos')}</small>
+      <small>${historial ? `Cerrado ${cuando(p.cerrado)}` : p.enviado ? `Último envío ${cuando(p.enviado)}` : `Alta ${cuando(p.creado)}`}</small></a>`;
+    return `<header class="titular"><h1>${historial ? 'Historial' : 'Pacientes'}</h1><p>${esc(consultorio)}</p></header>
+      ${aviso ? `<p class="error" role="alert">${esc(aviso)}</p>` : ''}
+      <div class="fila">${historial ? '<a class="boton" href="#">Volver a pacientes</a>' : '<a class="boton principal" href="#nuevo">Nuevo paciente</a>'}
+        ${boton('actualizar', 'Actualizar')}${historial ? '' : '<a class="boton" href="#historial">Historial</a>'}</div>
+      ${historial ? '' : '<p class="nota">Ordenados por lo que cada uno anotó. El orden está pendiente de validación médica y no reemplaza la evaluación.</p>'}
+      <div class="lista">${lista.length ? lista.map(fila).join('') : `<p class="nota vacio">${historial ? 'Nada en el historial.' : 'Todavía no hay pacientes.'}</p>`}</div>
+      ${boton('salir', 'Cerrar sesión', 'enlace')}`;
+  }
+
+  function codigoQR() {
+    const enlace = location.origin + location.pathname.replace(/[^/]*$/, '') + '#vincular=' + invitacion.codigo;
+    const q = window.qrcode(0, 'M');
+    q.addData(enlace); q.make();
+    return `<div class="bloque"><h2>Código para ${esc(invitacion.nombre)}</h2>
+      <div class="qr" role="img" aria-label="Código QR para vincular" data-enlace="${esc(enlace)}">${q.createSvgTag({ cellSize: 4, margin: 16, scalable: true })}</div>
+      <p class="codigo">${esc(invitacion.codigo)}</p>
+      <p>Que abra la cámara de su celular y escanee el código. También puede escribirlo en Más → Compartir con mi médico.</p>
+      <p class="nota">Sirve una sola vez y vence ${cuando(invitacion.vence)}. Nada se comparte hasta que la persona acepte.</p></div>`;
+  }
+
+  function vistaNuevo() {
+    return `<a class="boton enlace" href="#">← Pacientes</a><h1>Nuevo paciente</h1>
+      ${invitacion ? codigoQR() + '<a class="boton principal" href="#" data-accion="listo">Listo</a>' : `<form id="f-nuevo" class="entrada" novalidate>
+        ${campo('nombre', 'Nombre del paciente', 'maxlength="80" autocomplete="off"')}
+        <p class="error" role="alert"></p><button class="principal">Crear código</button></form>`}`;
+  }
+
+  function vistaPaciente(p) {
+    const s = situacion(p);
+    const d = p.datos;
+    const volver = `<a class="boton enlace" href="#${p.cerrado ? 'historial' : ''}">← ${p.cerrado ? 'Historial' : 'Pacientes'}</a>`;
+    const cabeza = `${volver}<header class="titular"><h1>${esc(p.nombre)}</h1>
+      <p><span class="sello n${s.nivel}">${p.cerrado ? 'Cerrado' : esc(s.etiqueta)}</span></p></header>
+      ${aviso ? `<p class="error" role="alert">${esc(aviso)}</p>` : ''}`;
+    const sinDatos = !d;
+    let cuerpo = '';
+    if (s.motivos.length) cuerpo += `<div class="bloque${s.nivel === 3 ? ' rojo' : s.nivel === 2 ? ' ambar' : ''}"><ul>${s.motivos.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>`;
+    if (d) {
+      const f = d.ficha;
+      const tel = String(f.telefono || '').replace(/[^\d+]/g, '');
+      const dato = (nombre, valor) => valor ? `<p><strong>${nombre}:</strong> ${esc(valor)}</p>` : '';
+      cuerpo += `<div class="columnas"><div class="bloque"><h2>Ficha</h2>
+          ${dato('Edad', f.edad ? f.edad + ' años' : '')}${dato('Peso', f.peso ? f.peso + ' kg' : '')}
+          ${dato('Inicio de síntomas', f.inicio)}${dato('Riesgo', L.motivosRiesgo(f).join(', '))}
+          ${dato('Medicamentos', f.medicamentos)}${dato('Leptospirosis', f.exposicion ? L.lineaLepto(f.exposicion) : '')}
+          ${tel ? `<a class="boton" href="tel:${tel}">Llamar al ${esc(f.telefono)}</a>` : ''}</div>
+        ${V.graficos(d)}</div>
+        <h2>Cartilla</h2>${V.tablaCartilla(d)}
+        <h2>Anotaciones</h2>${V.anotaciones(d)}`;
+    }
+    const torniquetes = (p.torniquetes || []).slice().reverse();
+    cuerpo += `<h2>Prueba del torniquete</h2>
+      ${torniquetes.length ? `<div class="lista">${torniquetes.map(t => `<div class="renglon"><span><strong>${t.positiva ? 'Positiva' : 'Negativa'}: ${t.petequias} petequias</strong><small>${cuando(t.ts)} · PA ${t.pas}/${t.pad}, manguito a ${t.presion} mmHg</small></span></div>`).join('')}</div>` : ''}
+      ${p.cerrado ? '' : `<a class="boton" href="#p=${esc(p.id)}/torniquete">Hacer la prueba</a>`}
+      <h2>Acciones</h2><div class="fila">
+        ${sinDatos ? '' : boton('copiar', 'Copiar resumen', 'principal', p.id) + boton('historia', 'Descargar para la historia clínica', '', p.id)}
+        ${p.cerrado ? '' : boton('codigo', 'Nuevo código', '', p.id) + boton('cerrar', porConfirmar === 'cerrar' ? 'Sí, cerrar' : 'Cerrar seguimiento', '', p.id)}
+        ${boton('borrar', porConfirmar === 'borrar' ? 'Sí, borrar para siempre' : 'Borrar', 'peligro', p.id)}</div>
+      ${invitacion && invitacion.id === p.id ? codigoQR() : ''}`;
+    return cabeza + cuerpo;
+  }
+
+  function vistaTorniquete(p) {
+    const T = L.TORNIQUETE;
+    return `<a class="boton enlace" href="#p=${esc(p.id)}">← ${esc(p.nombre)}</a>
+      <header class="titular"><h1>Prueba del torniquete</h1><p>Para uso del personal de salud.</p></header>
+      <ol><li>Toma la presión y anótala abajo.</li>
+        <li>Infla el manguito al punto medio entre la máxima y la mínima: <strong id="presion">—</strong>.</li>
+        <li>Mantén ${T.minutos} minutos, suelta y espera ${T.espera} minutos.</li>
+        <li>Cuenta las petequias en 2,5 × 2,5 cm, debajo del pliegue del codo. Positiva desde ${T.positivaDesde}.</li></ol>
+      <div class="bloque"><p class="reloj" id="reloj" role="timer" aria-live="off">${String(T.minutos).padStart(2, '0')}:00</p>${boton('reloj', 'Iniciar cronómetro')}</div>
+      <form id="f-torniquete" class="entrada" data-paciente="${esc(p.id)}" novalidate>
+        <div class="rejilla">${campo('pas', 'Presión máxima', 'inputmode="numeric"')}${campo('pad', 'Presión mínima', 'inputmode="numeric"')}</div>
+        ${campo('petequias', 'Petequias contadas', 'inputmode="numeric"')}
+        <p class="error" role="alert"></p><button class="principal">Guardar resultado</button></form>
+      <p class="nota">Procedimiento y umbral según la guía de los CDC. Pendiente de validación médica. Una prueba negativa no descarta dengue.</p>`;
+  }
+
+  function pararReloj() { clearInterval(reloj); reloj = null; finReloj = 0; }
+  function tic() {
+    const caja = document.getElementById('reloj');
+    if (!caja) return pararReloj();
+    const s = Math.max(0, Math.ceil((finReloj - Date.now()) / 1000));
+    caja.textContent = s ? `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : 'Suelta el manguito';
+    if (!s) { pararReloj(); if (navigator.vibrate) navigator.vibrate([300, 150, 300]); }
+  }
+
+  function pintar() {
+    const [primero, segundo] = partes();
+    let html;
+    if (!clave) html = vistaEntrar();
+    else if (!pacientes) html = `<p class="nota">${esc(aviso || 'Cargando…')}</p>${aviso ? boton('actualizar', 'Reintentar') : ''}`;
+    else if (primero === 'nuevo') html = vistaNuevo();
+    else if (primero.startsWith('p=')) {
+      const p = pacientes.find(x => x.id === primero.slice(2));
+      html = !p ? '<p>Ese paciente ya no está.</p><a class="boton" href="#">Volver</a>' : segundo === 'torniquete' ? vistaTorniquete(p) : vistaPaciente(p);
+    } else html = vistaLista(primero === 'historial');
+    app.innerHTML = html;
+  }
+
+  /* El nombre del archivo y el formato son provisionales: falta conectar con el
+     sistema de historias clínicas de cada establecimiento. */
+  function descargarHistoria(p) {
+    const datos = { formato: 'vigia-dengue-provisional-1', generado: new Date().toISOString(), consultorio, paciente: p.datos, torniquetes: p.torniquetes || [] };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `vigia-dengue-${p.nombre.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  const ACCIONES = {
+    async actualizar() { await cargar(); pintar(); },
+    salir() { salir(); aviso = ''; ir(''); },
+    listo() { invitacion = null; },
+    punto(v, el) { el.closest('.tarjeta').querySelector('.lectura').textContent = v; },
+    reloj() { pararReloj(); finReloj = Date.now() + L.TORNIQUETE.minutos * 60000; reloj = setInterval(tic, 500); tic(); },
+    async copiar(id, el) {
+      const p = pacientes.find(x => x.id === id);
+      try { await navigator.clipboard.writeText(L.resumenTexto(p.datos, Date.now())); el.textContent = 'Copiado'; }
+      catch (e) { el.textContent = 'No se pudo copiar'; }
+    },
+    historia(id) { descargarHistoria(pacientes.find(x => x.id === id)); },
+    async codigo(id) {
+      const p = pacientes.find(x => x.id === id);
+      const r = await pedir('POST', `pacientes/${id}/codigo`);
+      invitacion = { ...r, nombre: p.nombre };
+      await cargar(); pintar();
+      const q = app.querySelector('.qr'); if (q) q.scrollIntoView({ block: 'center' });
+    },
+    async cerrar(id) {
+      if (porConfirmar !== 'cerrar') { porConfirmar = 'cerrar'; return pintar(); }
+      porConfirmar = null;
+      await pedir('POST', `pacientes/${id}/cerrar`);
+      await cargar(); ir('');
+    },
+    async borrar(id) {
+      if (porConfirmar !== 'borrar') { porConfirmar = 'borrar'; return pintar(); }
+      porConfirmar = null;
+      await pedir('DELETE', `pacientes/${id}`);
+      await cargar(); ir('');
+    }
+  };
+
+  app.addEventListener('click', async e => {
+    const el = e.target.closest('[data-accion]');
+    if (!el) return;
+    try { await ACCIONES[el.dataset.accion](el.dataset.valor, el); }
+    catch (error) { aviso = error.message; pintar(); }
+  });
+  app.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.target;
+    const error = f.querySelector('.error');
+    const v = n => f.elements[n].value.trim();
+    try {
+      if (f.id === 'f-entrar') {
+        clave = v('clave');
+        if (clave.length < 16) { clave = ''; error.textContent = 'La clave tiene al menos 16 caracteres.'; return; }
+        if (await cargar()) sesion(clave); else clave = '';
+        return pintar();
+      }
+      if (f.id === 'f-nuevo') {
+        const nombre = v('nombre');
+        if (!nombre) { error.textContent = 'Escribe el nombre del paciente.'; return; }
+        const r = await pedir('POST', 'pacientes', { nombre });
+        invitacion = { ...r, nombre };
+        await cargar(); return pintar();
+      }
+      if (f.id === 'f-torniquete') {
+        const t = L.torniquete(v('pas'), v('pad'), v('petequias'));
+        if (!t) { error.textContent = 'Revisa la presión y el número de petequias.'; return; }
+        await pedir('POST', `pacientes/${f.dataset.paciente}/torniquete`, t);
+        pararReloj(); await cargar(); return ir('p=' + f.dataset.paciente);
+      }
+    } catch (x) { if (error && error.isConnected) error.textContent = x.message; else { aviso = x.message; pintar(); } }
+  });
+  app.addEventListener('input', e => {
+    if (!['pas', 'pad'].includes(e.target.name)) return;
+    const f = e.target.form, a = Number(f.elements.pas.value), b = Number(f.elements.pad.value);
+    document.getElementById('presion').textContent = a > b && b > 0 ? Math.round((a + b) / 2) + ' mmHg' : '—';
+  });
+  window.addEventListener('hashchange', () => {
+    porConfirmar = null; aviso = '';
+    if (partes()[0] !== 'nuevo') invitacion = null;
+    if (partes()[1] !== 'torniquete') pararReloj();
+    pintar(); window.scrollTo(0, 0);
+  });
+  /* La lista se refresca sola mientras está a la vista. */
+  setInterval(async () => {
+    if (!clave || document.hidden || !['', 'historial'].includes(location.hash.slice(1))) return;
+    if (await cargar()) pintar();
+  }, 30000);
+
+  pintar();
+  if (clave) cargar().then(pintar);
+})();

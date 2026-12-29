@@ -24,7 +24,22 @@ Fase 1:
 - Cartilla de una hoja A4 para imprimir o guardar en PDF.
 - Copia de seguridad, restauración (suma, no borra) y hoja de cálculo CSV.
 
-Los datos se guardan solo en el navegador (`localStorage`). Salen del celular solo si la persona los envía, comparte, imprime o copia.
+Fase 2 (necesita el servidor de pruebas):
+
+- Panel del médico (`/medico`), con los pacientes ordenados por gravedad e historial.
+- El médico registra al paciente y le muestra un código QR; el paciente acepta compartir y puede retirarlo, lo que borra sus datos del consultorio.
+- Centros de salud cercanos, SAMU 106, Línea 113 y material educativo.
+- Preguntas de leptospirosis y anotación dictando o escribiendo en una frase.
+
+Fase 3:
+
+- Prueba del torniquete en el panel, con cronómetro.
+- Descarga de los datos de un paciente para la historia clínica (formato provisional, sin conexión con ningún sistema).
+- La app del paciente también en inglés. El resumen para el médico, la hoja impresa, los recordatorios y el panel quedan en español.
+
+La revisión regulatoria, el piloto formal y la integración real con un sistema de historia clínica no son código: ver [docs/pendientes.md](docs/pendientes.md).
+
+Los datos se guardan en el navegador (`localStorage`). Salen del celular solo si la persona los envía, comparte, imprime, copia o acepta compartirlos con su médico.
 
 ## Usarlo
 
@@ -36,9 +51,28 @@ python3 -m http.server 8000 --directory public
 
 Abre <http://localhost:8000>. El uso sin internet y la instalación solo funcionan desde `localhost` o una dirección `https`.
 
+## Panel del médico (servidor de pruebas)
+
+Necesita Node 20 o posterior, sin dependencias:
+
+```bash
+VIGIA_CLAVE_MEDICO="una-clave-larga-de-16-o-mas" node servidor/servidor.js --demo
+```
+
+Abre <http://127.0.0.1:8787> (paciente) y <http://127.0.0.1:8787/medico> (médico). `--demo` crea tres pacientes inventados.
+
+| Variable | Para qué |
+| --- | --- |
+| `VIGIA_CLAVE_MEDICO` | Clave del panel, 16 caracteres como mínimo (obligatoria) |
+| `VIGIA_ARCHIVO` y `VIGIA_CLAVE_DATOS` | Guardar en un archivo cifrado; sin ellas, todo se pierde al cerrar |
+| `VIGIA_CONSULTORIO` | Nombre que ve el paciente al aceptar |
+| `HOST`, `PORT` | Por defecto `127.0.0.1` y `8787` |
+
+**No usarlo con datos reales:** no trae HTTPS y hay una sola clave para todo el consultorio. Compartir no avisa al médico al instante.
+
 ## Publicarlo para probar (Cloudflare Pages)
 
-Todavía no está publicado. Para hacerlo: crear un proyecto de Pages con este repositorio, sin comando de compilación y con `public` como carpeta de salida. `public/_headers` ya trae las cabeceras de seguridad y pide a los buscadores no indexarlo.
+Todavía no está publicado. Cloudflare Pages solo sirve la app del paciente (sin compartir con el médico, que necesita el servidor). Para hacerlo: crear un proyecto de Pages con este repositorio, sin comando de compilación y con `public` como carpeta de salida. `public/_headers` ya trae las cabeceras de seguridad y pide a los buscadores no indexarlo.
 
 Al cambiar archivos de la app, sube el número de `VERSION` en `public/sw.js`.
 
@@ -54,9 +88,15 @@ node --test pruebas/*.test.js
 | --- | --- |
 | `public/logica.js` | Reglas y textos clínicos, sin pantalla |
 | `public/datos.js` | Pacientes, copias, CSV, calendario y WhatsApp |
-| `public/app.js` | Pantallas |
+| `public/app.js` | Pantallas del paciente |
+| `public/vistas.js` | Gráficos, cartilla y anotaciones (paciente y médico) |
+| `public/compartir.js` | Comunicación con el servidor |
+| `public/medico.html`, `public/medico.js` | Panel del médico |
+| `public/idioma.js` | Traducción al inglés |
+| `public/vendor/qrcode.js` | Generador de códigos QR (`qrcode-generator` 2.0.4, licencia MIT) |
+| `servidor/` | Servidor de pruebas y almacén cifrado |
 | `public/sw.js` | Uso sin internet |
-| `pruebas/` | Pruebas de reglas y datos |
+| `pruebas/` | Pruebas de reglas, datos, dictado, servidor e idioma |
 
 ## Pendiente de validación médica
 
@@ -68,7 +108,9 @@ node --test pruebas/*.test.js
 - Aviso de 6 horas sin orina anotada (NTS 211).
 - Regla de las 48 horas sin fiebre: se cuenta entre anotaciones de "sin fiebre" y se reinicia si pasa más de un día sin anotar.
 - Textos sobre metamizol (NTS 211).
+- Prueba del torniquete (guía del CDC).
+- Preguntas de leptospirosis y orden de gravedad del panel.
 
 ## Antes de usarlo con personas
 
-Los datos de salud son datos sensibles según la Ley 29733: hace falta consentimiento por escrito (puede ser electrónico) y una política de privacidad. También conviene consultar a DIGEMID si la app cuenta como dispositivo médico.
+Ver [docs/pendientes.md](docs/pendientes.md): validación médica, Ley 29733, DIGEMID, piloto y servidor seguro.

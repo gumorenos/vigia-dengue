@@ -1,0 +1,290 @@
+/* Inglés como segundo idioma. El español es el original: aquí solo se traduce lo
+   que ya está en pantalla. El resumen para el médico, la hoja impresa y el panel
+   del médico quedan en español. La traducción está pendiente de revisión. */
+(function (raiz) {
+  'use strict';
+  const CLAVE = 'vigia-dengue:idioma';
+  let actual = 'es';
+  try { if (localStorage.getItem(CLAVE) === 'en') actual = 'en'; } catch (e) { /* sin almacenamiento */ }
+
+  const EXACTO = {
+    // General
+    'Hoy': 'Today', 'Resumen': 'Summary', 'Más': 'More', 'Secciones': 'Sections', 'Volver': 'Back', 'Cancelar': 'Cancel', 'Guardar': 'Save', 'Borrar': 'Delete', 'Cerrar': 'Close', 'Listo': 'Done', 'Sí': 'Yes', 'No': 'No',
+    'Toca otra vez para confirmar': 'Tap again to confirm', 'Deshacer': 'Undo', 'Anotado': 'Saved', 'Anotar': 'Add', 'Sin datos': 'No data', 'Sin dato': 'No data',
+    'En pruebas, sin revisión médica. No usar con pacientes reales.': 'Test version, not medically reviewed. Do not use with real patients.',
+    'Datos de ejemplo': 'Sample data', 'Quitar el ejemplo': 'Remove sample', 'Paciente de ejemplo': 'Sample patient',
+    'Este navegador no está guardando los datos.': 'This browser is not saving your data.',
+    'No se pudieron leer unos datos guardados antes. Quedaron apartados en este navegador.': 'Some previously saved data could not be read. It was set aside in this browser.',
+    // Bienvenida
+    'Sigue el dengue en casa': 'Follow dengue at home',
+    'Anota en segundos, revisa los signos de alarma y muestra todo ordenado en tu control.': 'Log in seconds, check warning signs and show everything in order at your check-up.',
+    'Tu médico te invitó a compartir. Primero anota lo básico; después te pedirá permiso.': 'Your doctor invited you to share. First enter the basics; then you will be asked for permission.',
+    'Empezar': 'Start', 'Ver un ejemplo': 'See an example', 'Tengo una copia de seguridad': 'I have a backup',
+    'No diagnostica ni reemplaza al médico. Tus datos se quedan en este celular.': 'It does not diagnose or replace a doctor. Your data stays on this phone.',
+    'Con dolor de barriga muy fuerte, vómitos que no paran, sangrado, mucho sueño, desmayo o falta de aire, acude al hospital.': 'With severe belly pain, nonstop vomiting, bleeding, unusual sleepiness, fainting or shortness of breath, go to hospital.',
+    // Hoy
+    'Falta la fecha en que empezaron los síntomas.': 'The date symptoms started is missing.', 'Completar la ficha': 'Complete the profile',
+    'La cartilla llega hasta el día 10. Coordina con tu médico.': 'The chart covers up to day 10. Talk to your doctor.',
+    'Acude al hospital': 'Go to hospital', 'Anotaste un signo de alarma. No esperes al próximo control.': 'You logged a warning sign. Do not wait for your next check-up.',
+    'Falta anotar si tienes fiebre hoy': 'Log whether you have a fever today', 'Anótalo aunque no tengas termómetro.': 'Log it even if you have no thermometer.',
+    'Tienes fiebre hoy': 'You have a fever today', 'Sigue anotando y revisa los signos de alarma.': 'Keep logging and check the warning signs.',
+    'La fiebre bajó. Vigila de cerca': 'The fever went down. Watch closely', 'La fase crítica se relaciona con la desaparición de la fiebre.': 'The critical phase is linked to the fever going away.',
+    'Hoy anotaste que no tienes fiebre': 'You logged no fever today', 'Sigue revisando los signos de alarma.': 'Keep checking the warning signs.',
+    'Todavía no revisaste los signos de alarma hoy.': 'You have not checked the warning signs today.',
+    'Ver qué hacer': 'See what to do', 'Revisar otra vez': 'Check again', 'Revisar signos de alarma': 'Check warning signs', 'Tengo un signo de alarma': 'I have a warning sign', 'Ver ahora': 'View now',
+    'Si orinaste, anótalo. Si no has orinado en más de 6 horas, consulta a tu médico o acude al hospital.': 'If you urinated, log it. If you have not urinated in over 6 hours, contact your doctor or go to hospital.',
+    'Pendiente de validación médica. Fuente: NTS 211 del Minsa.': 'Pending medical validation. Source: Peru Ministry of Health standard NTS 211.',
+    'Pendiente de validación médica. Fuente: NTS 211 del Minsa y guía de la OPS.': 'Pending medical validation. Source: NTS 211 (Peru) and PAHO guide.',
+    'Pendiente de validación médica.': 'Pending medical validation.',
+    'Dictar o escribir': 'Dictate or type', 'Temperatura': 'Temperature', 'Orina': 'Urine', 'Pulso y presión': 'Pulse and pressure', 'Análisis': 'Lab tests',
+    'Con fiebre': 'Fever', 'Sin fiebre': 'No fever', 'Sin medir': 'Not measured',
+    'Falta el peso en la ficha para calcular el flujo urinario.': 'Add weight to the profile to calculate urine flow.',
+    'Líquidos de hoy': 'Fluids today', 'Llegaste a la meta que indicó tu médico.': 'You reached the goal your doctor set.', '+ 1 vaso': '+ 1 glass',
+    'Seguimiento sin fiebre': 'Fever-free follow-up', 'Conviene que te vea un médico': 'You should see a doctor', 'Revisa tus medicamentos hoy': 'Check your medicines today',
+    'Consulta antes de tomar metamizol': 'Ask before taking metamizole',
+    'Anotaste metamizol (dipirona). Con dengue, el inyectable está contraindicado y las pastillas solo se toman con evaluación médica.': 'You logged metamizole (dipyrone). With dengue, injections are contraindicated and pills only after a medical evaluation.',
+    'Cuidados en casa': 'Home care', 'Toma líquidos según la indicación médica.': 'Drink fluids as your doctor advised.', 'Haz reposo.': 'Rest.', 'Paracetamol solo si tu médico lo indicó.': 'Paracetamol only if your doctor advised it.',
+    'Evita aspirina, ibuprofeno, naproxeno, diclofenaco, prednisona y dexametasona.': 'Avoid aspirin, ibuprofen, naproxen, diclofenac, prednisone and dexamethasone.',
+    'No tomes metamizol (dipirona) sin que te evalúe un médico.': 'Do not take metamizole (dipyrone) without a medical evaluation.',
+    'Orina al menos cada 6 horas; si no, consulta.': 'Urinate at least every 6 hours; if not, seek advice.', 'Acude a tus controles programados.': 'Attend your scheduled check-ups.',
+    'Si aparecen signos de alarma, acude de inmediato al hospital.': 'If warning signs appear, go to hospital immediately.',
+    // Anotar
+    '¿Tienes fiebre?': 'Do you have a fever?', 'Pulso': 'Pulse', 'por minuto': 'per minute', 'Presión máxima': 'Top pressure', 'Presión mínima': 'Bottom pressure', 'Llenado capilar (segundos)': 'Capillary refill (seconds)',
+    'Anota solo lo que tengas.': 'Enter only what you have.', 'Hora: ahora. Cambiar': 'Time: now. Change', 'Fecha y hora': 'Date and time',
+    'Cuánto': 'How much', 'Orinó, pero no medí cuánto': 'Urinated, but I did not measure it', 'Horas desde la vez anterior': 'Hours since last time', 'Color': 'Color',
+    'Transparente': 'Clear', 'Amarillo claro': 'Light yellow', 'Amarillo oscuro': 'Dark yellow', 'Marrón': 'Brown', 'Rojizo': 'Reddish',
+    'Con tu peso se calcula el flujo: mL ÷ (kg × horas).': 'Your weight is used for urine flow: mL ÷ (kg × hours).',
+    'Líquidos': 'Fluids', '½ vaso': '½ glass', '1 vaso': '1 glass', 'Botella': 'Bottle', 'Un toque lo anota.': 'One tap logs it.', 'Otra cantidad': 'Other amount', 'Anotado hoy': 'Logged today', 'Nada todavía.': 'Nothing yet.',
+    'Copia del resultado del laboratorio solo lo que venga.': 'Copy only what appears on your lab report.', 'Plaquetas (/mm³)': 'Platelets (/mm³)', 'Hematocrito (%)': 'Hematocrit (%)', 'Leucocitos (/mm³)': 'White cells (/mm³)', 'Más resultados': 'More results',
+    'PCR dengue': 'Dengue PCR', 'Leptospirosis': 'Leptospirosis', 'Positivo': 'Positive', 'Negativo': 'Negative', 'No hecho': 'Not done', 'Sin evaluar': 'Not evaluated', 'Por evaluar': 'To be evaluated', 'Descartada': 'Ruled out',
+    // Resumen
+    'Para mostrar o enviar a tu médico': 'To show or send to your doctor', 'Para mostrar o enviar a tu médico (datos de ejemplo)': 'To show or send to your doctor (sample data)',
+    'Enviar por WhatsApp': 'Send by WhatsApp', 'PDF': 'PDF', 'Copiar': 'Copy', 'Compartir': 'Share',
+    'Lleva datos de salud: tú eliges a quién enviarlo.': 'It contains health data: you choose who gets it.',
+    'Lleva datos de salud: tú eliges a quién enviarlo. Por largo, el de WhatsApp no incluye las anotaciones más antiguas.': 'It contains health data: you choose who gets it. Because of its length, the WhatsApp version leaves out the oldest entries.',
+    'Qué ver': 'What to see', 'Gráficos': 'Charts', 'Cartilla': 'Chart', 'Todo': 'All', 'Cartilla por días': 'Day-by-day chart', 'Desliza la tabla para ver los 10 días.': 'Swipe the table to see all 10 days.',
+    'Por confirmar con un médico': 'To be confirmed with a doctor', 'Flujo urinario de referencia.': 'Reference urine flow.',
+    'La cartilla usa 1 a 1,5 mL/kg/h en adultos. La NTS 211 del Minsa usa 0,5 a 1. La app muestra el número sin calificarlo.': 'The card uses 1 to 1.5 mL/kg/h for adults. NTS 211 uses 0.5 to 1. The app shows the number without judging it.',
+    'Signos que la norma suma y la cartilla no trae:': 'Signs the standard adds that the card lacks:',
+    'acumulación de líquidos, hígado agrandado y hematocrito que sube.': 'fluid build-up, enlarged liver and rising hematocrit.',
+    'Resumen copiado. Pégalo en un mensaje para tu médico.': 'Summary copied. Paste it into a message to your doctor.',
+    'No se pudo copiar solo. Mantén presionado el texto y cópialo.': 'Could not copy automatically. Press and hold the text and copy it.',
+    'No se pudo compartir. Usa Copiar resumen.': 'Could not share. Use Copy.',
+    'Todavía no hay datos.': 'No data yet.', 'No hay datos entre el día 1 y el 10. Revisa la fecha de inicio en la ficha.': 'No data between day 1 and day 10. Check the start date in the profile.',
+    'Toca un punto para ver el dato.': 'Tap a point to see the value.', 'Los gráficos solo muestran lo anotado. No indican si un valor es normal.': 'Charts only show what was logged. They do not say whether a value is normal.',
+    'Temperatura (°C)': 'Temperature (°C)', 'Plaquetas (/mm³)': 'Platelets (/mm³)',
+    'Día': 'Day', 'Fecha': 'Date', 'Fiebre': 'Fever', 'Llenado capilar': 'Capillary refill', 'Presión': 'Pressure', 'Flujo (mL/kg/h)': 'Flow (mL/kg/h)', 'Líquidos (mL)': 'Fluids (mL)', 'Signo de alarma': 'Warning sign', 'Leucocitos': 'White cells', 'Plaquetas': 'Platelets', 'TGO / TGP': 'AST / ALT', 'TGO (U/L)': 'AST (U/L)', 'TGP (U/L)': 'ALT (U/L)',
+    'Febril': 'Febrile', 'Crítica': 'Critical', 'Recuperación': 'Recovery',
+    // Más
+    'Compartir con mi médico': 'Share with my doctor', 'Con tu permiso': 'With your permission', 'Ayuda e información': 'Help and information', 'Centros de salud, SAMU y consejos': 'Health centres, ambulance and advice',
+    'Preguntas de leptospirosis': 'Leptospirosis questions', 'Respondidas': 'Answered', '4 preguntas': '4 questions', 'Ficha del paciente': 'Patient profile', 'Pacientes': 'Patients', 'Cuidar a otra persona': 'Care for someone else',
+    'Recordatorios': 'Reminders', 'Copia de seguridad': 'Backup', 'Todavía no hay ninguna': 'None yet', 'Instalar en el celular': 'Install on phone', 'Ya abre sin internet': 'Works offline', 'Para usarla sin internet': 'To use it offline', 'Tus datos': 'Your data', 'Se quedan en este celular': 'It stays on this phone',
+    // Ficha
+    'Lo básico': 'The basics', 'Lo demás se puede completar después.': 'You can fill in the rest later.', 'Nombre': 'Name', '¿Cuándo empezaron los síntomas?': 'When did symptoms start?', 'Ayer': 'Yesterday', 'Hace 2 días': '2 days ago', 'Hace 3 días': '3 days ago', 'O elige la fecha': 'Or pick the date',
+    'Peso (kg)': 'Weight (kg)', 'Edad (años)': 'Age (years)', 'Ficha': 'Profile', 'Antecedentes': 'Conditions', 'Diabetes': 'Diabetes', 'Hematocrito': 'Hematocrit', 'Hipertensión': 'High blood pressure', 'Gestante': 'Pregnant', 'Otro antecedente': 'Other condition', 'Medicamentos que tomas': 'Medicines you take',
+    'Meta de líquidos al día en mL, solo si te la dio tu médico': 'Daily fluid goal in mL, only if your doctor gave you one', 'Talla (m)': 'Height (m)', 'Teléfono': 'Phone', 'Borrar este paciente y sus anotaciones': 'Delete this patient and their entries',
+    'Para quien cuida a varias personas.': 'For people caring for more than one person.', 'Viendo ahora': 'Viewing now', 'Tocar para ver': 'Tap to view', 'Signo de alarma anotado': 'Warning sign logged', 'Agregar paciente': 'Add patient',
+    // Recordatorios, copia, instalar, datos
+    'El calendario de tu celular te avisa cada día.': 'Your phone calendar reminds you every day.', 'Por cuántos días': 'For how many days', 'Agregar al calendario': 'Add to calendar',
+    'Se descarga un archivo: ábrelo con tu calendario. El aviso no lleva nombre ni datos, pero sí dice «Vigía Dengue».': 'A file downloads: open it with your calendar. The reminder has no name or data, but it does say “Vigía Dengue”.',
+    'Usar Google Calendar': 'Use Google Calendar', 'Toca cada hora para agregarla. Si cambias las horas, guarda primero con el botón de arriba.': 'Tap each time to add it. If you change the times, save with the button above first.',
+    'Archivo creado. Ábrelo con tu calendario para agregar los avisos.': 'File created. Open it with your calendar to add the reminders.',
+    'Si borras el navegador o cambias de celular, los datos se pierden.': 'If you clear the browser or change phones, the data is lost.', 'Guardar una copia': 'Save a backup', 'Todavía no guardaste ninguna copia. Tiene datos de salud: guárdala en un lugar seguro.': 'No backup saved yet. It contains health data: keep it somewhere safe.',
+    'Restaurar desde una copia': 'Restore from a backup', 'Restaurar agrega lo de la copia. No borra lo que ya está en este celular.': 'Restoring adds the backup. It does not delete what is already on this phone.',
+    'Solo hay datos de ejemplo: no hay nada que copiar.': 'There is only sample data: nothing to back up.',
+    'Instalar': 'Install', 'Queda como una app y abre sin internet.': 'It becomes an app and opens offline.', 'Ya la tienes instalada.': 'Already installed.', 'Instalar en este celular': 'Install on this phone',
+    'En Chrome, abre el menú ⋮ y elige «Instalar app» o «Agregar a pantalla principal».': 'In Chrome, open the ⋮ menu and choose “Install app” or “Add to Home screen”.',
+    'En Safari, toca Compartir y luego «Agregar a inicio».': 'In Safari, tap Share and then “Add to Home Screen”.',
+    'Instálala antes de empezar a anotar: lo anotado en Safari no pasa solo a la app instalada (usa una copia).': 'Install it before you start logging: entries made in Safari do not move to the installed app on their own (use a backup).',
+    'Ya puede abrirse sin internet.': 'It can now open offline.', 'El uso sin internet se activa cuando se abre desde su dirección web.': 'Offline use turns on when opened from its web address.',
+    'Todo se guarda en este celular, sin cuentas.': 'Everything is stored on this phone, with no accounts.',
+    'Salen del celular solo si tú los envías, compartes, imprimes, copias o aceptas compartirlos con tu médico.': 'It leaves the phone only if you send, share, print or copy it, or agree to share it with your doctor.',
+    'Vigía Dengue registra y avisa. No diagnostica ni reemplaza al médico.': 'Vigía Dengue records and warns. It does not diagnose or replace a doctor.', 'Borrar todos los datos': 'Delete all data',
+    // Compartir
+    'Compartir no avisa a nadie al instante. Si hay un signo de alarma, acude al hospital sin esperar respuesta.': 'Sharing does not alert anyone instantly. With a warning sign, go to hospital without waiting for a reply.',
+    'Enviar ahora': 'Send now', 'Dejar de compartir y borrar del consultorio': 'Stop sharing and delete from the clinic', 'Hay cambios sin enviar: se mandan cuando haya conexión.': 'Some changes are not sent yet: they go when there is a connection.',
+    'Revisando la conexión…': 'Checking the connection…', 'Desde esta dirección todavía no se puede conectar con un consultorio.': 'This address cannot connect to a clinic yet.', 'Para mostrar tus datos a tu médico, usa': 'To show your data to your doctor, use',
+    'Los datos de ejemplo no se comparten. Empieza con tus datos.': 'Sample data is not shared. Start with your own data.',
+    'Qué se envía:': 'What is sent:', 'Para qué:': 'Why:', 'para que tu médico siga la evolución.': 'so your doctor can follow your progress.', 'Puedes retirarlo:': 'You can withdraw:', 'al dejar de compartir, se borra del consultorio.': 'when you stop sharing, it is deleted from the clinic.',
+    'Acepto compartir': 'I agree to share', 'No compartir': 'Do not share', 'Pide a tu médico el código, o escanea su código QR con la cámara.': 'Ask your doctor for the code, or scan their QR code with your camera.',
+    'Código': 'Code', 'Continuar': 'Continue', 'Nada se envía hasta que aceptes en la pantalla siguiente.': 'Nothing is sent until you agree on the next screen.', 'Escribe el código.': 'Enter the code.', 'Revisando…': 'Checking…',
+    'Dejaste de compartir. Se borraron tus datos del consultorio.': 'You stopped sharing. Your data was deleted from the clinic.', 'No se pudo avisar al consultorio. Inténtalo con conexión.': 'Could not reach the clinic. Try again with a connection.', 'Este celular ya no estaba vinculado.': 'This phone was no longer linked.',
+    'Primero deja de compartir con el médico.': 'Stop sharing with your doctor first.',
+    'El código no existe o ya venció. Pide uno nuevo a tu médico.': 'The code does not exist or has expired. Ask your doctor for a new one.', 'Demasiados intentos. Espera unos minutos.': 'Too many attempts. Wait a few minutes.',
+    'No hay conexión con el consultorio. Inténtalo de nuevo.': 'No connection to the clinic. Try again.', 'El consultorio no respondió bien.': 'The clinic did not respond properly.', 'Falta aceptar.': 'You need to agree first.',
+    // Información y leptospirosis
+    'Dónde atenderte': 'Where to get care', 'Centros de salud cerca': 'Health centres nearby', 'Hospitales cerca': 'Hospitals nearby', 'Llamar al SAMU 106': 'Call SAMU ambulance 106', 'Orientación: Línea 113 del Minsa': 'Advice: Health Ministry line 113',
+    'Los mapas se abren en Google Maps, que usa tu ubicación. La app no la guarda ni la envía.': 'Maps open in Google Maps, which uses your location. The app does not store or send it.',
+    'Para saber': 'Good to know', 'Las fases del dengue': 'Phases of dengue', 'Fiebre (primeros días), fase crítica (cuando la fiebre baja) y recuperación. Que la fiebre baje no quiere decir que ya pasó: es cuando más hay que vigilar.': 'Fever (first days), critical phase (when the fever drops) and recovery. A falling fever does not mean it is over: that is when to watch most closely.',
+    'Signos de alarma': 'Warning signs', 'Con uno solo, acude al hospital.': 'With even one, go to hospital.', 'Líquidos y reposo': 'Fluids and rest', 'Toma líquidos según te indique tu médico, descansa y anota cada vez que orines.': 'Drink fluids as your doctor says, rest and log every time you urinate.',
+    'Medicamentos que no': 'Medicines to avoid', 'Evita aspirina, ibuprofeno, naproxeno, diclofenaco, prednisona y dexametasona. Metamizol solo si un médico te evalúa. No te automediques.': 'Avoid aspirin, ibuprofen, naproxen, diclofenac, prednisone and dexamethasone. Metamizole only after a medical evaluation. Do not self-medicate.',
+    'Que no piquen los mosquitos': 'Keep mosquitoes away', 'Vacía o tapa los recipientes con agua, cambia a menudo la de floreros y bebederos, y usa mosquitero y repelente, también durante la enfermedad para no contagiar a otros.': 'Empty or cover water containers, change water in vases and pet bowls often, and use a net and repellent, also while ill so you do not spread it.',
+    'Se parece al dengue y se contagia por agua o barro con orina de animales, sobre todo roedores.': 'It resembles dengue and spreads through water or mud with animal urine, mainly rodents.', 'Responder 4 preguntas': 'Answer 4 questions', 'Contenido pendiente de revisión médica.': 'Content pending medical review.',
+    '¿Podría ser leptospirosis?': 'Could it be leptospirosis?', 'Sirve para que tu médico la tenga en cuenta. No la confirma ni la descarta.': 'It helps your doctor consider it. It neither confirms nor rules it out.',
+    '¿Tuviste contacto con agua estancada, de inundación o con barro en las últimas semanas?': 'Have you touched standing or flood water, or mud, in recent weeks?', '¿Hay ratas o ratones donde vives o trabajas?': 'Are there rats or mice where you live or work?',
+    '¿Te duelen mucho las pantorrillas, las piernas o la parte baja de la espalda?': 'Do your calves, legs or lower back hurt a lot?', '¿Tienes los ojos rojos?': 'Are your eyes red?',
+    'Guardar respuestas': 'Save answers', 'Cuéntaselo a tu médico: conviene que evalúe leptospirosis además del dengue. Solo se sabe con exámenes.': 'Tell your doctor: they should check for leptospirosis as well as dengue. Only tests can tell.',
+    'Si aparece algo de esto, vuelve a responder y cuéntaselo a tu médico.': 'If any of this appears, answer again and tell your doctor.', 'No respondió Sí a ninguna pregunta.': 'No question was answered Yes.', 'Responde al menos una pregunta.': 'Answer at least one question.',
+    // Dictar
+    'Cuenta lo que quieres anotar': 'Say what you want to log', 'Temperatura 38 y medio, tomé dos vasos, oriné 300': 'Temperatura 38 y medio, tomé dos vasos, oriné 300', 'Por ahora solo entiende español.': 'For now it only understands Spanish.',
+    'Hablar': 'Speak', 'La voz la reconoce tu navegador y puede enviarla a su proveedor. También puedes usar el micrófono del teclado.': 'Your browser recognizes your voice and may send it to its provider. You can also use the keyboard microphone.', 'Puedes usar el micrófono de tu teclado.': 'You can use your keyboard microphone.',
+    'Revisar': 'Review', 'Esto entendí': 'This is what I understood', 'Guardar lo marcado': 'Save the checked items', 'Mencionaste un signo de alarma': 'You mentioned a warning sign', 'Sí, lo tengo': 'Yes, I have it',
+    'No entendí ningún dato. Prueba como en el ejemplo o usa las casillas de Hoy.': 'I did not understand any data. Try it like the example or use the boxes on Today.', 'Escribe o di algo primero.': 'Type or say something first.', 'Marca al menos uno.': 'Check at least one.',
+    'No se pudo escuchar. Usa el micrófono del teclado o escribe.': 'Could not hear. Use the keyboard microphone or type.', 'No se pudo escuchar. Escribe o usa el teclado.': 'Could not hear. Type or use the keyboard.',
+    // Alarmas
+    'Dolor abdominal intenso': 'Severe abdominal pain', 'Vómitos persistentes': 'Persistent vomiting', 'Sangrado': 'Bleeding', 'Somnolencia o irritabilidad': 'Sleepiness or irritability', 'Mareo o desmayo': 'Dizziness or fainting', 'Dificultad respiratoria': 'Difficulty breathing', 'Orina muy escasa': 'Very little urine', 'Extremidades frías': 'Cold hands or feet',
+    '¿Tienes dolor de barriga muy fuerte?': 'Do you have very bad belly pain?', '¿Vomitas una y otra vez?': 'Are you vomiting again and again?', '¿Has tenido algún sangrado?': 'Have you had any bleeding?', '¿Tienes mucho sueño o estás muy irritable?': 'Are you very sleepy or very irritable?', '¿Te has mareado o desmayado?': 'Have you felt dizzy or fainted?', '¿Te cuesta respirar?': 'Is it hard to breathe?', '¿Estás orinando muy poco?': 'Are you urinating very little?', '¿Tienes las manos o los pies fríos?': 'Are your hands or feet cold?',
+    'No estoy seguro': 'Not sure', 'Volver a la pregunta anterior': 'Previous question', 'Salir sin guardar': 'Exit without saving', 'Con un solo Sí, la app te indica ir al hospital sin esperar al final.': 'With a single Yes, the app tells you to go to hospital without waiting for the end.',
+    'Si el botón no llama, marca 106 en tu teléfono. Es gratuito.': 'If the button does not call, dial 106 on your phone. It is free.',
+    'Acude ahora al hospital': 'Go to hospital now', 'Mostrar resumen al médico': 'Show summary to the doctor', 'Lo marqué por error': 'I marked it by mistake',
+    'La app registra y avisa. No diagnostica ni reemplaza al médico.': 'The app records and warns. It does not diagnose or replace a doctor.',
+    'La app registra y avisa. No diagnostica ni reemplaza al médico. Compartir no avisa a nadie al instante.': 'The app records and warns. It does not diagnose or replace a doctor. Sharing does not alert anyone instantly.',
+    'Si tienes dudas, no esperes': 'If in doubt, do not wait', 'Llama a tu médico ahora o acude al hospital.': 'Call your doctor now or go to hospital.',
+    'Si aparece alguno, anótalo aquí y acude al hospital.': 'If any appears, log it here and go to hospital.', '¿Qué signo tienes?': 'Which sign do you have?', '¿Es otra cosa y te preocupa? Consulta a tu médico o acude al hospital.': 'Something else worrying you? Contact your doctor or go to hospital.',
+    // Mensajes
+    'Temperatura anotada': 'Temperature saved', 'Orina anotada': 'Urine saved', 'Análisis anotado': 'Lab results saved', 'Ficha guardada': 'Profile saved', 'Se quitó la anotación': 'Entry removed',
+    'Escribe la temperatura o marca si hay fiebre.': 'Enter the temperature or mark whether there is fever.', 'Anota al menos un dato.': 'Enter at least one value.', 'Anota los dos números de la presión.': 'Enter both pressure numbers.', 'La presión máxima debe ser mayor que la mínima.': 'The top pressure must be higher than the bottom one.',
+    'Anota cuánto y las horas, o marca que no lo mediste.': 'Enter the amount and hours, or mark that you did not measure it.', 'Anota la cantidad.': 'Enter the amount.', 'Anota al menos un resultado.': 'Enter at least one result.', 'La fecha no puede ser futura.': 'The date cannot be in the future.',
+    'Revisa la talla: en metros, por ejemplo 1.65.': 'Check the height: in metres, for example 1.65.', 'El inicio de síntomas no puede ser futuro.': 'Symptom start cannot be in the future.', 'Anota al menos una hora.': 'Enter at least one time.', 'Anota cuántos días.': 'Enter how many days.',
+    'El archivo es demasiado grande para ser una copia.': 'The file is too large to be a backup.', 'El archivo no es una copia de Vigía Dengue.': 'This file is not a Vigía Dengue backup.', 'La copia es de otra versión de la app.': 'The backup is from another app version.', 'La copia no tiene pacientes.': 'The backup has no patients.'
+  };
+
+  const CAMPOS = { 'la temperatura': 'the temperature', 'el pulso': 'the pulse', 'el llenado capilar': 'capillary refill', 'la presión máxima': 'the top pressure', 'la presión mínima': 'the bottom pressure', 'el volumen': 'the volume', 'las horas': 'the hours', 'la cantidad': 'the amount', 'el hematocrito': 'hematocrit', 'los leucocitos': 'white cells', 'las plaquetas': 'platelets', 'la TGO': 'AST', 'la TGP': 'ALT', 'la edad': 'age', 'el peso': 'weight', 'la meta de líquidos': 'the fluid goal', 'los días': 'the days' };
+  const LEPTO = { 'contacto con agua estancada o barro': 'contact with standing water or mud', 'roedores cerca': 'rodents nearby', 'dolor en piernas o espalda baja': 'leg or lower back pain', 'ojos rojos': 'red eyes' };
+  const RIESGO = { 'diabetes': 'diabetes', 'hipertensión': 'high blood pressure', 'embarazo': 'pregnancy', 'gestante': 'pregnancy' };
+  const DIAS = { domingo: 'Sunday', lunes: 'Monday', martes: 'Tuesday', 'miércoles': 'Wednesday', jueves: 'Thursday', viernes: 'Friday', 'sábado': 'Saturday' };
+  const MESES = { enero: 'January', febrero: 'February', marzo: 'March', abril: 'April', mayo: 'May', junio: 'June', julio: 'July', agosto: 'August', setiembre: 'September', septiembre: 'September', octubre: 'October', noviembre: 'November', diciembre: 'December' };
+  const lista = (t, mapa) => t.split(/(, )/).map(x => x === ', ' ? x : (mapa && mapa[x]) || frase(x)).join('');
+  const minus = t => t.charAt(0).toLowerCase() + t.slice(1);
+  const signos = t => t.split(', ').map(x => minus(frase(x.charAt(0).toUpperCase() + x.slice(1)))).join(', ');
+
+  /* Frases con datos dentro. El orden importa: primero las más precisas. */
+  const PATRONES = [
+    [/^Paciente de ejemplo · (.+)$/, (m, r) => `Sample patient · ${r}`],
+    [/^(.+)\. No se anota solo\.$/, (m, t) => `${frase(t)}. It is not saved automatically.`],
+    [/^Día (\d+)$/, (m, n) => `Day ${n}`],
+    [/^(?:Fase (\w+|\S+) · )?(domingo|lunes|martes|miércoles|jueves|viernes|sábado) (\d+) de (\w+)$/, (m, fase, d, n, mes) => `${fase ? `${frase(fase.charAt(0).toUpperCase() + fase.slice(1))} phase · ` : ''}${DIAS[d]}, ${MESES[mes]} ${n}`],
+    [/^hoy (\d\d:\d\d)$/, (m, h) => `today ${h}`],
+    [/^plaquetas · (.+)$/, (m, c) => `platelets · ${frase(c)}`],
+    [/^(\d+ lpm) · (.+)$/, (m, a, c) => `${a.replace('lpm', 'bpm')} · ${frase(c)}`],
+    [/^lpm$/, () => 'bpm'],
+    [/^(\d+) mil$/, (m, n) => `${n}k`],
+    [/^de ([\d.,\s]+)$/, (m, n) => `of ${n}`],
+    [/^(.+) · hoy ([\d.,\s]+) mL(?: de ([\d.,\s]+))?$/, (m, quien, a, b) => `${frase(quien)} · today ${a} mL${b ? ` of ${b}` : ''}`],
+    [/^(.+) tiene un signo de alarma anotado$/, (m, n) => `${n} has a warning sign logged`],
+    [/^Van (\d+) h desde la última orina anotada$/, (m, h) => `${h} h since the last urine entry`],
+    [/^Anotaste (.+)\. Consulta aunque no tengas signos de alarma\.$/, (m, r) => `You logged ${lista(r, RIESGO)}. See a doctor even without warning signs.`],
+    [/^Anotaste (.+)\. Tu cartilla dice evitarlo con dengue\. Consulta hoy a tu médico\.$/, (m, r) => `You logged ${r}. Your card says to avoid it with dengue. Contact your doctor today.`],
+    [/^A las (\d\d:\d\d) respondiste No a los 8 signos de alarma de la cartilla\.$/, (m, h) => `At ${h} you answered No to the card's 8 warning signs.`],
+    [/^A las (\d\d:\d\d) respondiste No a los 8 signos de alarma\.$/, (m, h) => `At ${h} you answered No to all 8 warning signs.`],
+    [/^Tienes dudas sobre: (.+)\. Consulta a tu médico o acude al hospital\.$/, (m, t) => `You are unsure about: ${signos(t)}. Contact your doctor or go to hospital.`],
+    [/^No estás seguro sobre: (.+)\.$/, (m, t) => `You are not sure about: ${signos(t)}.`],
+    [/^Signos anotados: (.+)\.$/, (m, t) => `Signs logged: ${signos(t)}.`],
+    [/^Hace más de un día que no anotas si hay fiebre\. Anótalo para seguir la cuenta\.$/, () => 'You have not logged fever for over a day. Log it to keep the count.'],
+    [/^Según lo anotado, van 48 horas o más sin fiebre \(desde el (\S+) a las (\S+)\)\. Coordina con tu médico antes de dejar el control\.$/, (m, f, h) => `As logged, 48 hours or more without fever (since ${f} at ${h}). Talk to your doctor before stopping follow-up.`],
+    [/^Según lo anotado, van (\d+) de 48 horas sin fiebre \(desde el (\S+) a las (\S+)\)\. Anota al menos una vez al día\.$/, (m, n, f, h) => `As logged, ${n} of 48 hours without fever (since ${f} at ${h}). Log at least once a day.`],
+    [/^La vez anterior fue (.+)\.$/, (m, c) => `Last time was ${frase(c)}.`],
+    [/^Pregunta (\d+) de (\d+)$|^· pregunta (\d+) de (\d+)$/i, (m, a, b, c, d) => `· question ${a || c} of ${b || d}`],
+    [/^Signo anotado (.+)$/, (m, c) => `Sign logged ${frase(c)}`],
+    [/^A las (\d\d:\d\d) respondiste (.+)$/, (m, h, r) => `At ${h} you answered ${r}`],
+    [/^(.+)\. De cualquier tipo, por ejemplo de encías o nariz\.$/, (m, s) => `${frase(s)}. Any kind, for example from gums or nose.`],
+    [/^Paciente: (.+)\. Cambiar$/, (m, n) => `Patient: ${frase(n)}. Change`],
+    [/^(.+) \(ejemplo\)$/, (m, n) => `${frase(n)} (sample)`],
+    [/^(\d+) pacientes$/, (m, n) => `${n} patients`],
+    [/^Compartiendo con (.+) · hay cambios sin enviar$/, (m, c) => `Sharing with ${c} · changes not sent yet`],
+    [/^Compartiendo con (.+)$/, (m, c) => `Sharing with ${c}`],
+    [/^Última: (\S+)$/, (m, f) => `Last: ${f}`],
+    [/^Última copia: (\S+) a las (\S+)\. Tiene datos de salud: guárdala en un lugar seguro\.$/, (m, f, h) => `Last backup: ${f} at ${h}. It contains health data: keep it somewhere safe.`],
+    [/^Hoja de cálculo de (.+) \(CSV\)$/, (m, n) => `Spreadsheet for ${frase(n)} (CSV)`],
+    [/^Hora (\d)$/, (m, n) => `Time ${n}`],
+    [/^Copia restaurada: (\d+) paciente\(s\) y (\d+) anotación\(es\) que faltaban\.$/, (m, p, a) => `Backup restored: ${p} patient(s) and ${a} missing entries.`],
+    [/^Se envían la ficha y las anotaciones de (.+)\.$/, (m, n) => `The profile and entries for ${n} are sent.`],
+    [/^Enviado (.+)\.$/, (m, c) => `Sent ${frase(c)}.`],
+    [/^¿Compartir con (.+)\?$/, (m, c) => `Share with ${c}?`],
+    [/^la ficha y las anotaciones de (.+), también lo que anotes después\.$/, (m, n) => `the profile and entries for ${n}, including what you log later.`],
+    [/^Compartes los datos de (.+)\. Si es otra persona, cámbiala en$/, (m, n) => `You are sharing data for ${n}. If it is someone else, switch in`],
+    [/^(.+) cerró el seguimiento\. Lo nuevo ya no se envía\.$/, (m, c) => `${c} closed the follow-up. New entries are no longer sent.`],
+    [/^Respondió Sí a: (.+)\.$/, (m, t) => `Answered Yes to: ${lista(t, LEPTO)}.`],
+    [/^Revisa (.+): escribe un número entre (\S+) y (\S+)\.$/, (m, c, a, b) => `Check ${CAMPOS[c] || c}: enter a number from ${a} to ${b}.`],
+    [/^(\d+) mL anotados$/, (m, n) => `${n} mL saved`],
+    [/^(\d+) datos anotados$/, (m, n) => `${n} entries saved`],
+    [/^Presión (\d+\/\d+)$/, (m, v) => `Pressure ${v}`],
+    [/^Pulso (\d+)$/, (m, v) => `Pulse ${v}`],
+    [/^Plaquetas (\d+)$/, (m, v) => `Platelets ${v}`],
+    [/^Hematocrito (\S+)$/, (m, v) => `Hematocrit ${v}`],
+    [/^Temperatura (\S+ °C)$/, (m, v) => `Temperature ${v}`],
+    [/^Líquido (\d+ mL)$/, (m, v) => `Fluid ${v}`],
+    [/^Líquido: (\d+ mL)$/, (m, v) => `Fluid: ${v}`],
+    [/^Orinó, sin medir$/, () => 'Urinated, not measured'],
+    [/^orinó, sin medir$/, () => 'urinated, not measured'],
+    [/^Orina (\d+ mL)$/, (m, v) => `Urine ${v}`],
+    [/^Orina: (.+)$/, (m, v) => `Urine: ${frase(v)}`],
+    [/^(\d+ mL) en (\S+ h)$/, (m, v, h) => `${v} in ${h}`],
+    [/^Alarma: (.+)$/, (m, s) => `Alarm: ${frase(s)}`],
+    [/^Preguntas de alarma: (.+)$/, (m, t) => `Warning-sign questions: ${({ 'con un Sí': 'one Yes', 'con dudas': 'unsure', 'No a los 8 signos': 'No to all 8', 'incompleto': 'incomplete' })[t] || t}`],
+    [/^Análisis: (.*)$/, (m, t) => `Lab: ${t.replace('plaquetas', 'platelets').replace('leucocitos', 'white cells').replace('Hto ', 'Hct ').replace(/Positivo/g, 'positive').replace(/Negativo/g, 'negative').replace(/No hecho/g, 'not done').replace('Por evaluar', 'to be evaluated').replace('Descartada', 'ruled out').replace('Sin evaluar', 'not evaluated')}`],
+    [/^((?:con fiebre|sin fiebre|[\d.]+ °C|pulso \d+|llenado \S+ s|PA \d+\/\d+)(?:, (?:con fiebre|sin fiebre|[\d.]+ °C|pulso \d+|llenado \S+ s|PA \d+\/\d+))*)$/, (m, t) => t.replace('con fiebre', 'fever').replace('sin fiebre', 'no fever').replace('pulso', 'pulse').replace('llenado', 'refill').replace('PA ', 'BP ')],
+    [/^(Sí|No) (\d\d:\d\d)$/, (m, r, h) => `${r === 'Sí' ? 'Yes' : 'No'} ${h}`],
+    [/^(Temperatura|Plaquetas|Hematocrito) por día de enfermedad$/, (m, t) => `${frase(t)} by day of illness`],
+    [/^Plaquetas \(\/mm³\)$/, () => 'Platelets (/mm³)'],
+    [/^D(\d+), (.+?): (.+)$/, (m, d, c, v) => `D${d}, ${frase(c)}: ${v}`]
+  ];
+
+  function frase(k) {
+    if (Object.prototype.hasOwnProperty.call(EXACTO, k)) return EXACTO[k];
+    if (k.endsWith('.') && Object.prototype.hasOwnProperty.call(EXACTO, k.slice(0, -1))) return EXACTO[k.slice(0, -1)] + '.';
+    for (const [re, fn] of PATRONES) { const m = re.exec(k); if (m) return fn(...m); }
+    return k;
+  }
+  /* Traduce respetando los espacios de los bordes. */
+  function traducir(t) {
+    const k = String(t).replace(/\s+/g, ' ').trim();
+    if (!k) return t;
+    const r = frase(k);
+    return r === k ? t : t.match(/^\s*/)[0] + r + t.match(/\s*$/)[0];
+  }
+
+  const ATRIBUTOS = ['placeholder', 'aria-label', 'title'];
+  function revisarTexto(n) {
+    const padre = n.parentNode;
+    if (!padre || padre.nodeName === 'TEXTAREA' || (padre.closest && padre.closest('[data-sin-traducir]'))) return;
+    /* Una opción sin "value" guarda su texto: se fija el original antes de traducir. */
+    if (padre.nodeName === 'OPTION' && !padre.hasAttribute('value')) padre.setAttribute('value', n.nodeValue);
+    const t = traducir(n.nodeValue);
+    if (t !== n.nodeValue) n.nodeValue = t;
+  }
+  function revisar(nodo) {
+    if (nodo.nodeType === 3) return revisarTexto(nodo);
+    if (nodo.nodeType !== 1) return;
+    for (const a of ATRIBUTOS) {
+      const v = nodo.getAttribute(a);
+      if (v) { const t = traducir(v); if (t !== v) nodo.setAttribute(a, t); }
+    }
+    nodo.childNodes.forEach(revisar);
+  }
+
+  if (actual === 'en' && typeof document !== 'undefined') {
+    document.documentElement.lang = 'en';
+    const zonas = ['app', 'capa', 'brindis'].map(id => document.getElementById(id)).filter(Boolean);
+    /* Corre antes de pintar: no se llega a ver el texto en español. */
+    const o = new MutationObserver(cambios => {
+      for (const c of cambios) {
+        if (c.type === 'childList') c.addedNodes.forEach(revisar);
+        else if (c.type === 'characterData') revisarTexto(c.target);
+        else revisar(c.target);
+      }
+    });
+    zonas.forEach(z => { revisar(z); o.observe(z, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATRIBUTOS }); });
+  }
+
+  const api = {
+    actual: () => actual,
+    traducir,
+    cambiar(a) {
+      try { localStorage.setItem(CLAVE, a === 'en' ? 'en' : 'es'); } catch (e) { return; }
+      location.reload();
+    }
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else raiz.Idioma = api;
+})(typeof window !== 'undefined' ? window : globalThis);
