@@ -94,6 +94,10 @@
 
   /* ---------- Piezas ---------- */
   const DIBUJOS = {
+    temp: '<path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/>',
+    orina: '<path d="M12 3s-6 6.7-6 11a6 6 0 0 0 12 0c0-4.3-6-11-6-11z"/>',
+    vaso: '<path d="M6 4h12l-1.5 16h-9zM6.6 10h10.8"/>',
+    mas: '<path d="M12 5v14M5 12h14"/>',
     atras: '<path d="M15 5l-7 7 7 7"/>',
     seguir: '<path d="M9 5l7 7-7 7"/>',
     cerrar: '<path d="M6 6l12 12M18 6 6 18"/>'
@@ -330,8 +334,8 @@
   /* La segunda línea del titular, según lo anotado hoy sobre la fiebre. */
   const TITULARES = { falta: '¿Tienes fiebre?', con_fiebre: 'Tienes fiebre.', bajo: 'La fiebre bajó.', sin_fiebre: 'Sin fiebre hoy.' };
 
-  function ronda(hash, nombre, valor, cuandoFue, aviso, unidad) {
-    return `<a class="num${aviso ? ' aviso' : ''}" href="#${hash}"><b>${valor || 'Anotar'}</b><span>${nombre}${unidad ? `<small>${unidad}</small>` : ''}${cuandoFue ? `<small>${cuandoFue}</small>` : ''}</span><em aria-hidden="true">+</em></a>`;
+  function ronda(hash, dibujo, nombre, valor, cuandoFue, aviso, unidad) {
+    return `<a class="ronda${aviso ? ' aviso' : ''}" href="#${hash}"><i>${icono(dibujo)}</i><b>${valor || 'Anotar'}</b><span>${nombre}</span>${unidad ? `<small>${unidad}</small>` : ''}${cuandoFue ? `<small>${cuandoFue}</small>` : ''}</a>`;
   }
 
   function vistaHoy() {
@@ -392,10 +396,10 @@
     if (vigilar) h += `<div class="bloque ambar"><h3>Día ${dia}: vigila aunque se vaya la fiebre</h3><p>Lo más peligroso suele empezar cuando baja la fiebre, entre el día 3 y el 7. Que se vaya la fiebre no quiere decir que ya pasó el peligro.</p><p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa.</p></div>`;
 
     h += `<h2 class="que-anotar">¿Qué quieres anotar?</h2><div class="rondas">
-      ${ronda('anotar-temp', 'Temperatura', temp && (temp.temp != null ? `${temp.temp}°` : temp.fiebre === 'si' ? 'Con fiebre' : 'Sin fiebre'), temp && cuando(temp.ts))}
-      ${ronda('anotar-orina', 'Orina', ori && (ori.ml == null ? 'Sin medir' : `${ori.ml} mL`), ori && cuando(ori.ts), orinaAlerta)}
-      ${ronda('anotar-liquido', 'Líquidos', `${miles(liq.total)} mL`, 'hoy')}
-      ${ronda('anotar-otros', 'Pulso, análisis', 'Otros')}
+      ${ronda('anotar-temp', 'temp', 'Temperatura', temp && (temp.temp != null ? `${temp.temp}°` : temp.fiebre === 'si' ? 'Con fiebre' : 'Sin fiebre'), temp && cuando(temp.ts))}
+      ${ronda('anotar-orina', 'orina', 'Orina', ori && (ori.ml == null ? 'Sin medir' : `${ori.ml} mL`), ori && cuando(ori.ts), orinaAlerta)}
+      ${ronda('anotar-liquido', 'vaso', 'Líquidos', `${miles(liq.total)} mL`, 'hoy')}
+      ${ronda('anotar-otros', 'mas', 'Pulso, análisis', 'Otros')}
     </div>`;
     if (ori && flujo == null && ori.ml != null && ori.horas && !f.peso) h += `<p class="nota">Falta tu peso (en Datos del paciente) para calcular la orina por hora.</p>`;
 

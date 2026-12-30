@@ -97,18 +97,19 @@ details.bloque p { margin-top: 8px; }
 #app > .cta, #app > .signo-alarma { justify-content: flex-start; text-align: left; padding-inline: 20px; font-size: 1.25rem; }
 .signo-alarma { background: var(--rojo); color: #fff; font-weight: 800; }
 #app > .cta.peligro.lleno { background: var(--tinta); }
-.rondas { margin: -4px -20px 0; display: flex; flex-direction: column; }
-.num { display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr) 1.75rem; align-items: center; gap: 0 10px; min-height: 62px; margin: 0 20px; padding: 6px 0; border-bottom: 3px solid var(--tinta); text-decoration: none; line-height: 1.2; }
-.num b { font-size: 1.5625rem; font-weight: 800; }
-.num span { font-size: 1rem; font-weight: 600; min-width: 0; }
-.num small { display: block; font-size: 0.8125rem; font-weight: 400; color: var(--suave); }
-.num em { font-style: normal; font-size: 2.125rem; font-weight: 400; text-align: right; line-height: 1; }
-.num.aviso { background: var(--amarillo-suave); margin: 0; padding-inline: 20px; }
-.liquidos { display: flex; align-items: stretch; margin: 0 -20px; background: var(--claro); }
-.liq-dato { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; text-decoration: none; font-size: 0.9375rem; padding: 10px 20px; }
+.rondas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; border-top: 2px solid var(--claro); padding-top: 16px; }
+.ronda { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; min-width: 0; text-decoration: none; color: var(--suave); font-size: 0.8125rem; line-height: 1.25; border-radius: 14px; }
+.ronda i { width: 64px; height: 64px; border-radius: 50%; background: var(--fondo); color: var(--verde); display: grid; place-items: center; box-shadow: 0 0 0 1px var(--claro), 0 8px 18px -10px rgba(13, 92, 99, .55); margin-bottom: 8px; }
+.ronda i svg.icono { width: 28px; height: 28px; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ronda b { color: var(--tinta); font-size: 1rem; font-weight: 800; }
+.ronda small { font-size: 0.75rem; }
+.ronda.aviso i { background: var(--amarillo); color: var(--tinta); box-shadow: none; }
+.liquidos { display: flex; align-items: center; gap: 12px; }
+.liq-dato { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; text-decoration: none; font-size: 0.9375rem; padding: 6px 0; }
 .liq-dato i { font-style: normal; color: var(--suave); }
-.liquidos button { background: var(--verde); color: #fff; font-weight: 800; white-space: nowrap; min-width: 112px; }
-.barra { display: block; height: 10px; background: #fff; overflow: hidden; }
+.liq-dato b, .liq-dato i { white-space: nowrap; }
+.liquidos button { min-height: 56px; border-radius: 14px; background: var(--claro); color: var(--tinta); font-weight: 800; white-space: nowrap; min-width: 112px; }
+.barra { display: block; height: 10px; background: var(--claro); overflow: hidden; }
 .barra > * { display: block; height: 100%; background: var(--verde); }
 .apilado { flex-direction: column; gap: 0; line-height: 1.3; padding: 8px 6px; font-weight: 800; }
 .apilado small { font-size: 0.875rem; font-weight: 400; }
@@ -226,6 +227,11 @@ nav a:focus-visible { outline: 3px solid var(--amarillo); outline-offset: -6px; 
 .preguntas .titular { flex: 1 0 auto; gap: 10px; padding-bottom: 14px; }
 .barra-preg { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 1rem; font-weight: 600; }
 .preguntas .titular .pictograma { align-self: center; flex: none; width: clamp(84px, 19vh, 150px); height: clamp(84px, 19vh, 150px); color: #fff; }
+/* El dibujo y la pregunta van juntos en el centro de la franja, y crecen con la pantalla. */
+.preguntas .titular .pictograma { margin-top: auto; }
+.preguntas .titular .de-quien { margin-bottom: auto; }
+@media (min-height: 800px) { .preguntas .titular { gap: 14px; } .preguntas .titular .pictograma { width: clamp(120px, calc(100vh - 660px), 280px); height: clamp(120px, calc(100vh - 660px), 280px); width: clamp(120px, calc(100dvh - 660px), 280px); height: clamp(120px, calc(100dvh - 660px), 280px); margin-bottom: 8px; } }
+@media (min-height: 900px) and (min-width: 420px) { .preguntas .titular h1 { font-size: 2.5rem; } .preguntas .titular .nota { font-size: 1.1875rem; } }
 .preguntas .titular h1 { font-size: 2.0625rem; line-height: 1.1; text-wrap: pretty; }
 .preguntas .titular .nota { font-size: 1.0625rem; }
 .preguntas .titular .de-quien { font-size: 0.875rem; }
@@ -276,13 +282,13 @@ a.paciente small { color: var(--suave); font-size: 0.875rem; grid-column: 1 / -1
 
 @media (prefers-reduced-motion: no-preference) {
   .barra > * { transition: width .2s; }
-  button:active, .num:active, .boton:active { filter: brightness(0.9); }
+  button:active, .ronda:active, .boton:active { filter: brightness(0.9); }
 }
+@media (max-width: 379px) { .rondas { grid-template-columns: 1fr 1fr; row-gap: 14px; } }
+html.letra-grande .rondas { grid-template-columns: 1fr 1fr; row-gap: 14px; }
 @media (max-width: 350px) {
   h1 { font-size: 1.875rem; }
   .hoy h1 { font-size: 4rem; }
-  .num { grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr) 1.5rem; gap: 0 8px; }
-  .num b { font-size: 1.3125rem; }
   .segmentos button { font-size: 0.9375rem; }
   .lectura-temp input { font-size: 88px; }
 }
@@ -323,7 +329,7 @@ label.boton:focus-within { outline: 3px solid var(--verde); outline-offset: 2px;
 
 /* Textos y campos largos nunca se salen del ancho. */
 body { overflow-wrap: break-word; }
-p, h1, h2, h3, .renglon strong, .renglon small, .num span { overflow-wrap: anywhere; }
+p, h1, h2, h3, .renglon strong, .renglon small, .ronda { overflow-wrap: anywhere; }
 .regla, .regla * { overflow-wrap: normal; white-space: nowrap; }
 .renglon .boton, .renglon > button { flex: none; }
 textarea { resize: vertical; max-width: 100%; line-height: 1.4; }
@@ -345,3 +351,5 @@ input::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
 }
 html.letra-grande .preguntas .titular .pictograma { width: 72px; height: 72px; }
 html.letra-grande .preguntas .titular h1 { font-size: 1.625rem; }
+/* Computadora y tableta: «Guardar» sigue al formulario, sin un hueco en medio. */
+@media (min-width: 600px) { .fijo { margin-top: 12px; } }
