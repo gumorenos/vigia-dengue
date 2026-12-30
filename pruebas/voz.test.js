@@ -61,3 +61,14 @@ test('leptospirosis: solo la exposición cuenta', () => {
   assert.strictEqual(L.exposicionLepto({ agua: 'no', ojos: 'si' }), false);
   assert.strictEqual(L.exposicionLepto({ agua: 'si' }), true);
 });
+
+test('reconoce las palabras que usan las preguntas de signos', () => {
+  const alarmas = t => L.interpretarDictado(t).alarmas;
+  for (const t of ['me salieron moretones', 'tengo un moretón en la pierna', 'me salieron morados', 'menstruación muy abundante', 'mi regla está muy abundante']) {
+    assert.deepStrictEqual(alarmas(t), ['sangrado'], t);
+  }
+  for (const t of ['estoy muy decaído', 'está decaída', 'está muy inquieto']) {
+    assert.deepStrictEqual(alarmas(t), ['sueno'], t);
+  }
+  assert.deepStrictEqual(alarmas('tomé abundante agua'), []);
+});

@@ -346,8 +346,8 @@
   const MENCIONES = [
     ['abdomen', /dolor[^.,;]{0,20}(barriga|estomago|abdomen|abdominal|panza)|(barriga|estomago|abdomen)[^.,;]{0,12}duele|duele[^.,;]{0,20}(barriga|estomago|abdomen|panza)/],
     ['vomitos', /vomit/],
-    ['sangrado', /sangr/],
-    ['sueno', /somnol|mucho sueno|muy dormid|no despierta|irritab/],
+    ['sangrado', /sangr|moreton|(sali\w+|tengo) (unos |muchos )?morados|(menstruacion|regla)[^.,;]{0,12}abundante|abundante (menstruacion|regla)/],
+    ['sueno', /somnol|mucho sueno|muy dormid|no despierta|irritab|decai|inquiet|letarg/],
     ['mareo', /mare[oa]|desmay/],
     ['respirar', /(dificultad|cuesta|trabajo)[^.,;]{0,12}respirar|falta (de )?aire|falta el aire|no puedo respirar/],
     ['orina', /orin\w* (muy )?poc|no he orinado|no puedo orinar/],
