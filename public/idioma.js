@@ -132,6 +132,8 @@
     'PCR dengue': 'Dengue PCR', 'Leptospirosis': 'Leptospirosis', 'Positivo': 'Positive', 'Negativo': 'Negative', 'No hecho': 'Not done', 'Sin evaluar': 'Not evaluated', 'Por evaluar': 'To be evaluated', 'Descartada': 'Ruled out',
     // Resumen
     'Para mostrar o enviar a tu médico': 'To show or send to your doctor', 'Para mostrar o enviar a tu médico (datos de ejemplo)': 'To show or send to your doctor (sample data)',
+    'PDF guardado en Descargas. Si no aparece, abre la app en Chrome o Safari.': 'PDF saved to Downloads. If it is not there, open the app in Chrome or Safari.',
+    'No se pudo crear el PDF. Usa Copiar.': 'The PDF could not be made. Use Copy.',
     'Enviar por WhatsApp': 'Send by WhatsApp', 'PDF': 'PDF', 'Copiar': 'Copy', 'Compartir': 'Share',
     'Tiene datos de tu salud: tú eliges a quién mandarlo. El PDF sí muestra el nombre.': 'It contains health data: you choose who gets it. The PDF does include the name.',
     'Tiene datos de tu salud: tú eliges a quién mandarlo. El PDF sí muestra el nombre. Como es largo, por WhatsApp no salen las anotaciones más viejas.': 'It contains health data: you choose who gets it. The PDF does include the name. Because of its length, the WhatsApp version leaves out the oldest entries.',

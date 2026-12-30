@@ -1,7 +1,7 @@
 /* Uso sin internet. Primero la red, para que un cambio en las reglas llegue
    apenas haya conexión; si no hay o demora, la copia guardada. */
-const VERSION = 'vigia-dengue-28feb745c9';
-const ARCHIVOS = ['./', 'estilos.css', 'fuentes/archivo-400.woff2', 'fuentes/archivo-600.woff2', 'fuentes/archivo-800.woff2', 'dibujos.js', 'version.js', 'idioma.js', 'logica.js', 'datos.js', 'vistas.js', 'compartir.js', 'reporte.js', 'app.js', 'manifest.webmanifest',
+const VERSION = 'vigia-dengue-7470ac2d87';
+const ARCHIVOS = ['./', 'estilos.css', 'fuentes/archivo-400.woff2', 'fuentes/archivo-600.woff2', 'fuentes/archivo-800.woff2', 'dibujos.js', 'version.js', 'idioma.js', 'logica.js', 'datos.js', 'vistas.js', 'compartir.js', 'reporte.js', 'pdf.js', 'app.js', 'manifest.webmanifest',
   'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png', 'iconos/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

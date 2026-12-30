@@ -538,7 +538,7 @@
     return `<header class="titular">${marca('Vigía Dengue')}<h1>Para el médico</h1><p>Para mostrar o enviar a tu médico${estado.ejemplo ? ' (datos de ejemplo)' : ''}</p></header>${bajoFranja()}
       <label class="casilla" for="r-nombre"><input type="checkbox" id="r-nombre"${conNombre === estado.id ? ' checked' : ''}>Incluir nombre y teléfono</label>
       <a class="boton principal" href="${esc(wa.url)}" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
-      <div class="acciones">${boton('imprimir', 'PDF')}${boton('copiar', 'Copiar')}${navigator.share ? boton('compartir', 'Compartir') : ''}</div>
+      <div class="acciones">${boton('pdf', 'PDF')}${boton('copiar', 'Copiar')}${navigator.share ? boton('compartir', 'Compartir') : ''}</div>
       <p class="nota">Tiene datos de tu salud: tú eliges a quién mandarlo. El PDF sí muestra el nombre.${wa.recortado ? ' Como es largo, por WhatsApp no salen las anotaciones más viejas.' : ''}</p>
       <p class="nota" id="copiado" aria-live="polite"></p><textarea id="resumen-texto" rows="10" readonly hidden aria-label="Resumen"></textarea>
       <div class="segmentos" role="group" aria-label="Qué ver">${Object.entries(pestanas).map(([k, [t]]) => `<button type="button" data-accion="pestana" data-valor="${k}" aria-pressed="${k === pestanaResumen}">${t}</button>`).join('')}</div>
@@ -1200,7 +1200,24 @@
       /* La casilla solo vale en la pantalla de líquidos, donde se ve. */
       anotar('liquidos', vistaActual() === 'anotar-liquido' ? conSuero(d) : d, `${v} mL anotados`); pintarEnSitio();
     },
-    imprimir() { prepararHoja(); window.print(); },
+    async pdf() {
+      prepararHoja();
+      const aviso = document.getElementById('copiado');
+      try {
+        const bytes = window.Pdf.desdeHoja(hoja);
+        const nombre = `vigia-dengue-${L.fechaLocal(Date.now())}.pdf`;
+        /* En el celular se abre «Compartir», que deja guardarlo o enviarlo. */
+        if (window.File && navigator.canShare && matchMedia('(pointer: coarse)').matches) {
+          const archivo = new File([bytes], nombre, { type: 'application/pdf' });
+          if (navigator.canShare({ files: [archivo] })) {
+            try { await navigator.share({ files: [archivo] }); return; }
+            catch (e) { if (e.name === 'AbortError') return; }
+          }
+        }
+        descargar(nombre, 'application/pdf', bytes);
+        aviso.textContent = 'PDF guardado en Descargas. Si no aparece, abre la app en Chrome o Safari.';
+      } catch (e) { aviso.textContent = 'No se pudo crear el PDF. Usa Copiar.'; }
+    },
     async compartir() {
       try { await navigator.share({ title: 'Resumen Vigía Dengue', text: L.resumenTexto(estado, Date.now(), opcionesResumen()) }); }
       catch (e) { if (e.name !== 'AbortError') document.getElementById('copiado').textContent = 'No se pudo compartir. Usa Copiar resumen.'; }
