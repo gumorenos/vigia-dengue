@@ -100,7 +100,8 @@
     mas: '<path d="M12 5v14M5 12h14"/>',
     atras: '<path d="M15 5l-7 7 7 7"/>',
     seguir: '<path d="M9 5l7 7-7 7"/>',
-    cerrar: '<path d="M6 6l12 12M18 6 6 18"/>'
+    cerrar: '<path d="M6 6l12 12M18 6 6 18"/>',
+    calendario: '<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>'
   };
   const icono = n => `<svg class="icono" viewBox="0 0 24 24" aria-hidden="true">${DIBUJOS[n]}</svg>`;
   const atras = (texto) => `<button type="button" class="atras" data-accion="volver">${icono('atras')}${texto || 'Volver'}</button>`;
@@ -124,7 +125,11 @@
   const campo = (id, texto, extra) => `<label for="${id}">${texto}<input id="${id}" name="${id}" ${extra || 'inputmode="decimal" autocomplete="off"'}></label>`;
   const grande = (id, texto, unidad, extra) => `<label class="grande" for="${id}"><span>${texto}</span><span class="caja"><input id="${id}" name="${id}" autocomplete="off" ${extra || 'inputmode="decimal"'}><em>${unidad}</em></span></label>`;
   const lista = (p, texto, opciones) => `<label for="${p}">${texto}<select id="${p}" name="${p}"><option value="">Sin dato</option>${opciones.map(o => `<option>${o}</option>`).join('')}</select></label>`;
-  const cuandoCampo = p => `<details class="hora"><summary>Hora: ahora. Cambiar</summary>${campo(p + '-cuando', 'Fecha y hora', `type="datetime-local" max="${L.fechaLocal(Date.now())}T23:59"`)}</details>`;
+  /* El campo de fecha del navegador ordena día y mes según su idioma, así que la
+     fecha se escribe en una caja propia y el calendario queda para elegir. */
+  const campoFecha = (id, t, valor) => `<div class="fecha"><label for="${id}">${t}<input type="text" id="${id}" name="${id}" class="dma" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa" autocomplete="off" value="${esc(L.fechaDMA(valor))}"></label>
+    <span class="calendario">${icono('calendario')}<input type="date" data-para="${id}" max="${L.fechaLocal(Date.now())}" aria-label="Elegir en el calendario"></span></div>`;
+  const cuandoCampo = p => `<details class="hora"><summary>Hora: ahora. Cambiar</summary>${campoFecha(p + '-fecha', 'Fecha')}${campo(p + '-hora', 'Hora', 'type="time"')}</details>`;
 
   const entrada = (titulo, id, cuerpo, pie) => `${barraAlta(titulo)}
     <form id="${id}" data-paciente="${estado.id}" class="entrada" novalidate>${cuerpo}
@@ -215,11 +220,56 @@
   const TABLERO_CAMAS = 'https://app.powerbi.com/view?r=eyJrIjoiODhjODhjN2ItMTFlYy00M2VjLWE2ZDAtNjAzODc1MzMwMmE1IiwidCI6Ijc5MDVjMWZjLTkzM2MtNDUyYS04YjgzLWIyZTU2NDU1ZDE2YSIsImMiOjl9';
   const camasMinsa = () => `<p class="nota"><a href="${TABLERO_CAMAS}" ${AFUERA}>Camas de dengue que reporta el Minsa</a>. Las cifras pueden no estar al día. No esperes ni dejes de ir por lo que digan.</p>`;
 
+  /* La lista va con la app, para que sirva sin internet. La ubicación solo se usa
+     en el celular para ordenar: no se guarda ni se envía. */
+  const H = window.Hospitales;
+  const CLAVE_DEPARTAMENTO = 'vigia-dengue:departamento';
+  let distritoElegido = '';
+  let ubicacion = null; // null, 'buscando', 'error' o [latitud, longitud]
+  function vistaHospitales() {
+    const departamentos = [...new Set(H.lista.map(x => x[0]))];
+    const departamento = departamentos.includes(leer(CLAVE_DEPARTAMENTO)) ? leer(CLAVE_DEPARTAMENTO) : '';
+    const fecha = L.fechaDMA(H.tablero);
+    const opciones = (lista, elegido) => lista.map(o => `<option${o === elegido ? ' selected' : ''}>${esc(o)}</option>`).join('');
+    let cuerpo;
+    if (Array.isArray(ubicacion)) {
+      cuerpo = `<h2>Los más cercanos a ti</h2><p class="nota">Solo entre los de esta lista. La distancia es en línea recta.</p>
+        ${V.masCercanos(H.lista, ...ubicacion).map(c => V.lugar(c.x, fecha, c.km)).join('')}
+        ${boton('por-departamento', 'Buscar por departamento')}`;
+    } else {
+      const enDep = H.lista.filter(x => x[0] === departamento);
+      const distritos = [...new Set(enDep.map(x => x[2]))].sort((a, b) => a.localeCompare(b, 'es'));
+      const distrito = distritos.includes(distritoElegido) ? distritoElegido : '';
+      const ver = enDep.filter(x => !distrito || x[2] === distrito);
+      cuerpo = `<form class="entrada" id="f-hospitales" novalidate>
+          <label for="h-departamento">Tu departamento<select id="h-departamento" name="h-departamento"><option value="">Elige</option>${opciones(departamentos, departamento)}</select></label>
+          ${enDep.length > 15 ? `<label for="h-distrito">Distrito<select id="h-distrito" name="h-distrito"><option value="">Todos</option>${opciones(distritos, distrito)}</select></label>` : ''}
+        </form>
+        ${ver.map(x => V.lugar(x, fecha)).join('')}`;
+    }
+    return `<header class="titular">${atras()}<h1>Hospitales y teléfonos</h1><p>Con señal de alarma, ve al más cercano. No esperes.</p></header>
+      ${Array.isArray(ubicacion) ? '' : boton('cerca-de-mi', ubicacion === 'buscando' ? 'Buscando dónde estás…' : 'Ver los más cercanos a mí', 'principal')}
+      ${ubicacion === 'error' ? '<p class="error" role="alert">No se pudo saber dónde estás. Elige tu departamento.</p>' : ''}
+      <p class="nota">Tu ubicación no sale del celular ni se guarda.</p>
+      ${cuerpo}
+      <a class="boton" href="tel:106">Llamar al SAMU 106</a>
+      <p class="nota">Hay hospitales del Minsa, de gobiernos regionales y de EsSalud, y centros con unidad de dengue. No hay clínicas privadas. Puede faltar alguno.</p>
+      <p class="nota">Datos: registro de Susalud al ${L.fechaDMA(H.registro)} y tablero de dengue del Minsa al ${fecha}. No hemos probado los teléfonos.</p>`;
+  }
+
+  function buscarUbicacion() {
+    const listo = valor => { ubicacion = valor; if (capa.hidden && vistaActual() === 'hospitales') pintarEnSitio(); };
+    if (!navigator.geolocation) return listo('error');
+    listo('buscando');
+    navigator.geolocation.getCurrentPosition(p => listo([p.coords.latitude, p.coords.longitude]), () => listo('error'), { timeout: 15000, maximumAge: 300000 });
+  }
+
   function vistaInformacion() {
     const tema = (titulo, cuerpo) => `<details class="bloque"><summary>${titulo}</summary>${cuerpo}</details>`;
     return `<header class="titular">${atras()}<h1>Ayuda e información</h1></header>
       <h2>Dónde atenderte</h2>
       ${hospitalesCerca(' principal')}
+      <a class="boton" href="#hospitales">Lista de hospitales con teléfono</a>
       <a class="boton" href="${mapa('centro de salud cerca de mí')}" ${AFUERA}>Sin señal de alarma: centros de salud cerca</a>
       <a class="boton" href="tel:106">Llamar al SAMU 106</a>
       <a class="boton" href="tel:113">Orientación: Línea 113 del Minsa</a>
@@ -471,7 +521,7 @@
     const form = app.querySelector('#f-orina');
     if (!form) return;
     const caja = form.elements['o-horas'], nota = form.querySelector('#o-anterior');
-    const elegida = new Date(form.elements['o-cuando'].value || Date.now()).getTime();
+    const elegida = momentoElegido(form, 'o') || Date.now();
     const { ant, horas } = horasHasta(elegida);
     const escrito = 'o-horas' in (borrador[claveBorrador(form)] || {});
     if (!escrito) caja.value = horas;
@@ -569,14 +619,14 @@
       ${I.actual() === 'en' ? '<p class="nota" data-sin-traducir>The summary for your doctor, the printed chart and reminders stay in Spanish. This translation is pending review.</p>' : ''}
       <p class="nota autoria">Vigía Dengue es un proyecto gratuito para la comunidad, hecho por Gustavo MS.</p>
       <p class="nota autoria">Inspirada en la cartilla de seguimiento del Dr. Juan C. Celis Salinas.</p>
-      ${version ? `<p class="nota autoria">Versión del ${version.fecha.split('-').reverse().join('/')}</p>` : ''}`;
+      ${version ? `<p class="nota autoria">Versión del ${L.fechaDMA(version.fecha)}</p>` : ''}`;
   }
 
   const inicioChips = valor => {
     const dia = n => L.fechaLocal(Date.now() - n * 86400000);
     return `<fieldset><legend>¿Cuándo empezaste a sentirte mal?</legend>
-      <div class="rapidas">${[['Hoy', 0], ['Ayer', 1], ['Hace 2 días', 2], ['Hace 3 días', 3]].map(([t, n]) => `<button type="button" data-accion="poner" data-valor="p-inicio:${dia(n)}" aria-pressed="${valor === dia(n)}">${t}</button>`).join('')}</div>
-      ${campo('p-inicio', 'O elige la fecha', `type="date" max="${dia(0)}" value="${esc(valor)}"`)}</fieldset>`;
+      <div class="rapidas">${[['Hoy', 0], ['Ayer', 1], ['Hace 2 días', 2], ['Hace 3 días', 3]].map(([t, n]) => `<button type="button" data-accion="poner" data-valor="p-inicio:${L.fechaDMA(dia(n))}" aria-pressed="${valor === dia(n)}">${t}</button>`).join('')}</div>
+      ${campoFecha('p-inicio', 'O escribe la fecha', valor)}</fieldset>`;
   };
   const largo = (id, t, valor) => `<label for="${id}">${t}<textarea id="${id}" name="${id}" class="linea" rows="1" maxlength="120" autocomplete="off">${esc(valor)}</textarea></label>`;
   const texto = (id, t, valor, extra) => campo(id, t, `value="${esc(valor)}" ${extra || 'autocomplete="off"'}`);
@@ -662,7 +712,7 @@
 
   function vistaPrivacidad() {
     return `<header class="titular">${atras()}<h1>¿Quién ve tus datos?</h1></header>
-      <div class="bloque"><p>Todo queda en este celular. No necesitas cuenta.</p><p>Salen del celular solo si tú los envías, compartes, imprimes, copias o aceptas compartirlos con tu médico.</p>${R.ACTIVO ? '<p>El reporte anónimo solo se envía cuando tocas «Enviar», y no lleva tu nombre.</p>' : ''}</div>
+      <div class="bloque"><p>Todo queda en este celular. No necesitas cuenta.</p><p>Salen del celular solo si tú los envías, compartes, imprimes, copias o aceptas compartirlos con tu médico.</p><p>Si pides los hospitales más cercanos, tu ubicación solo se usa en este celular. No se guarda ni se envía.</p>${R.ACTIVO ? '<p>El reporte anónimo solo se envía cuando tocas «Enviar», y no lleva tu nombre.</p>' : ''}</div>
       <p class="nota">La app anota y avisa. No dice qué enfermedad tienes ni reemplaza al médico.</p>
       ${boton('borrar-todo', 'Borrar todos los datos', 'peligro')}`;
   }
@@ -690,7 +740,7 @@
     hoja.innerHTML = `<h1>Cartilla de seguimiento de dengue</h1>
       ${estado.ejemplo ? '<p><b>DATOS DE EJEMPLO</b></p>' : ''}
       <p class="datos">${dato('Paciente', f.nombre)}${dato('Edad', f.edad)}${dato('Peso (kg)', f.peso)}${dato('Talla (m)', f.talla)}${dato('Teléfono', f.telefono)}</p>
-      <p class="datos">${dato('Inicio de síntomas', f.inicio && f.inicio.split('-').reverse().join('/'))}${dato('Antecedentes', ant.join(', '))}${dato('Medicamentos', f.medicamentos)}</p>
+      <p class="datos">${dato('Inicio de síntomas', L.fechaDMA(f.inicio))}${dato('Antecedentes', ant.join(', '))}${dato('Medicamentos', f.medicamentos)}</p>
       ${tablaCartilla(true)}
       <p><b>Señales de alarma, acudir de inmediato al hospital:</b> ${L.SIGNOS.map(s => s.nombre.toLowerCase()).join(', ')}.</p>
       <p class="pie">Anotado por el paciente o quien lo cuida con Vigía Dengue. Versión en pruebas, pendiente de revisión médica. Impreso el ${fechaCorta(Date.now())} a las ${L.horaLocal(Date.now())}.</p>`;
@@ -758,7 +808,7 @@
   const VISTAS = {
     hoy: vistaHoy, resumen: vistaResumen, mas: vistaMas,
     'anotar-otros': vistaAnotarOtros, 'anotar-temp': vistaAnotarTemp, 'anotar-pulso': vistaAnotarPulso, 'anotar-orina': vistaAnotarOrina, 'anotar-liquido': vistaAnotarLiquido, 'anotar-lab': vistaAnotarLab,
-    compartir: vistaCompartir, informacion: vistaInformacion, lepto: vistaLepto, reporte: vistaReporte, dictar: vistaDictar, empezar: vistaEmpezar, ficha: vistaFicha, pacientes: vistaPacientes, recordatorios: vistaRecordatorios, copia: vistaCopia, instalar: vistaInstalar, privacidad: vistaPrivacidad
+    compartir: vistaCompartir, informacion: vistaInformacion, hospitales: vistaHospitales, lepto: vistaLepto, reporte: vistaReporte, dictar: vistaDictar, empezar: vistaEmpezar, ficha: vistaFicha, pacientes: vistaPacientes, recordatorios: vistaRecordatorios, copia: vistaCopia, instalar: vistaInstalar, privacidad: vistaPrivacidad
   };
   const PRINCIPALES = ['hoy', 'resumen', 'mas'];
   const vistaActual = () => VISTAS[location.hash.slice(1)] ? location.hash.slice(1) : 'hoy';
@@ -780,7 +830,7 @@
     ajustarHorasOrina();
     ponerRegla();
     app.querySelectorAll('textarea:not([readonly])').forEach(crecer);
-    app.querySelectorAll('input[inputmode="numeric"], input[inputmode="decimal"]').forEach(c => { c.maxLength = 9; });
+    app.querySelectorAll('input[inputmode="numeric"]:not(.dma), input[inputmode="decimal"]').forEach(c => { c.maxLength = 9; });
     const t = app.querySelector('.desliza');
     const dia = L.diaEnfermedad(estado.ficha.inicio, Date.now());
     if (t && dia > 2) {
@@ -872,10 +922,17 @@
     if (Number.isNaN(n) || n < min || n > max) throw new Error(`Revisa ${texto}: escribe un número entre ${min} y ${max}.`);
     return n;
   }
+  const REVISA_FECHA = 'Revisa la fecha. Se escribe día/mes/año, por ejemplo 05/01/2027.';
+  /* Lo que está vacío se toma de ahora. NaN si la fecha no existe. */
+  function momentoElegido(form, prefijo) {
+    const f = form.elements[prefijo + '-fecha'].value.trim(), h = form.elements[prefijo + '-hora'].value;
+    if (!f && !h) return Date.now();
+    const dia = f ? L.leerFecha(f) : L.fechaLocal(Date.now());
+    return dia ? new Date(`${dia}T${h || L.horaLocal(Date.now())}`).getTime() : NaN;
+  }
   function momento(form, prefijo) {
-    const v = form.elements[prefijo + '-cuando'].value;
-    if (!v) return Date.now();
-    const ts = new Date(v).getTime();
+    const ts = momentoElegido(form, prefijo);
+    if (Number.isNaN(ts)) throw new Error(REVISA_FECHA);
     if (!(ts <= Date.now() + 60000)) throw new Error('La fecha no puede ser futura.');
     return ts;
   }
@@ -940,7 +997,11 @@
         if (talla > 3) talla = talla / 100;
         if (talla !== null && !(talla >= 0.3 && talla <= 2.5)) throw new Error('Revisa la talla: en metros, por ejemplo 1.65.');
       }
-      const inicio = v('p-inicio', a.inicio);
+      let inicio = a.inicio;
+      if (hay('p-inicio')) {
+        inicio = v('p-inicio') ? L.leerFecha(v('p-inicio')) : '';
+        if (inicio === null) throw new Error(REVISA_FECHA);
+      }
       if (inicio && inicio > L.fechaLocal(Date.now())) throw new Error('Ese día todavía no llega. Elige otro.');
       estado.ficha = {
         nombre: v('p-nombre', a.nombre).replace(/\s+/g, ' '), telefono: v('p-telefono', a.telefono), inicio, talla,
@@ -1049,6 +1110,9 @@
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
 
+  /* En el nombre del archivo no caben barras: dd-mm-aaaa. */
+  const fechaArchivo = () => L.fechaDMA(L.fechaLocal(Date.now())).replace(/\//g, '-');
+
   /* Las cajas de texto crecen para que se vea todo lo escrito. */
   function crecer(t) { if (!t.offsetParent) return; t.style.height = 'auto'; t.style.height = t.scrollHeight + 3 + 'px'; }
   app.addEventListener('input', e => { if (e.target.matches('textarea:not([readonly])')) crecer(e.target); });
@@ -1062,9 +1126,28 @@
     const f = e.target.closest('form');
     while (f.nextSibling) f.nextSibling.remove();
   });
+  function elegirFecha(calendario) {
+    const caja = document.getElementById(calendario.dataset.para);
+    if (!calendario.value) return;
+    caja.value = L.fechaDMA(calendario.value);
+    caja.dispatchEvent(new Event('input', { bubbles: true }));
+    caja.dispatchEvent(new Event('change', { bubbles: true }));
+    app.querySelectorAll(`[data-accion="poner"][data-valor^="${caja.id}:"]`).forEach(b => b.setAttribute('aria-pressed', b.dataset.valor === `${caja.id}:${caja.value}`));
+  }
+  /* En la computadora, tocar el dibujo del calendario lo abre. */
+  app.addEventListener('click', e => {
+    if (e.target.matches('.calendario input') && e.target.showPicker) { try { e.target.showPicker(); } catch (err) { /* ya está abierto */ } }
+  });
+  app.addEventListener('input', e => {
+    const c = e.target;
+    if (c.matches('input.dma') && c.selectionStart === c.value.length) c.value = L.formatoFecha(c.value);
+  });
   app.addEventListener('change', async e => {
     anotarBorrador(e.target);
-    if (e.target.id === 'o-cuando') ajustarHorasOrina();
+    if (e.target.matches('.calendario input')) return elegirFecha(e.target);
+    if (e.target.id === 'o-fecha' || e.target.id === 'o-hora') ajustarHorasOrina();
+    if (e.target.id === 'h-departamento') { escribir(CLAVE_DEPARTAMENTO, e.target.value); distritoElegido = ''; return pintarEnSitio(); }
+    if (e.target.id === 'h-distrito') { distritoElegido = e.target.value; return pintarEnSitio(); }
     if (e.target.id === 'r-nombre') { conNombre = e.target.checked ? estado.id : null; return pintarEnSitio(); }
     if (e.target.id === 'q-sro') { sueroDe = e.target.checked ? estado.id : null; return; }
     if (e.target.id !== 'c-archivo' || !e.target.files[0]) return;
@@ -1143,6 +1226,8 @@
     'elegir-signo'() { pantallaElegir(); },
     signo(v) { estado.alarmas.push({ id: nuevoId(), ts: Date.now(), signo: v }); guardar(); pantallaAlarma(); },
     'ver-alarma'() { pantallaAlarma(); },
+    'cerca-de-mi'() { if (ubicacion !== 'buscando') buscarUbicacion(); },
+    'por-departamento'() { ubicacion = null; pintarEnSitio(); },
     'error-alarma'() {
       if (!confirmar('error-alarma', pantallaAlarma)) return;
       const a = L.porFecha(estado.alarmas).pop();
@@ -1205,7 +1290,7 @@
       const aviso = document.getElementById('copiado');
       try {
         const bytes = window.Pdf.hoja(V.modeloHoja(estado, Date.now()));
-        const nombre = `vigia-dengue-${L.fechaLocal(Date.now())}.pdf`;
+        const nombre = `vigia-dengue-${fechaArchivo()}.pdf`;
         /* En el celular se abre «Compartir», que deja guardarlo o enviarlo. */
         if (window.File && navigator.canShare && matchMedia('(pointer: coarse)').matches) {
           const archivo = new File([bytes], nombre, { type: 'application/pdf' });
@@ -1225,10 +1310,10 @@
     'guardar-copia'() {
       if (!libro.pacientes.some(p => !p.ejemplo)) { avisoMas = 'Solo hay datos de ejemplo: no hay nada que copiar.'; pintar(); window.scrollTo(0, 0); return; }
       const ahora = Date.now();
-      descargar(`vigia-dengue-copia-${L.fechaLocal(ahora)}.json`, 'application/json', D.copia(libro, ahora));
+      descargar(`vigia-dengue-copia-${fechaArchivo()}.json`, 'application/json', D.copia(libro, ahora));
       escribir(CLAVE_COPIA, ahora); pintarEnSitio();
     },
-    csv() { descargar(`vigia-dengue-${L.fechaLocal(Date.now())}.csv`, 'text/csv', D.csv(estado)); },
+    csv() { descargar(`vigia-dengue-${fechaArchivo()}.csv`, 'text/csv', D.csv(estado)); },
     async instalar() {
       const p = pedidoInstalar;
       if (!p) return;

@@ -18,6 +18,22 @@
   const COLORES_ORINA = ['Transparente', 'Amarillo claro', 'Amarillo oscuro', 'Marrón', 'Rojizo'];
 
   const dos = n => String(n).padStart(2, '0');
+  /* En pantalla las fechas van como en Perú: dd/mm/aaaa. Por dentro, aaaa-mm-dd. */
+  const fechaDMA = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso.split('-').reverse().join('/') : '';
+  /* Pone las barras mientras se escribe: 5/1/2027 y 05012027 quedan 05/01/2027. */
+  const formatoFecha = texto => {
+    const t = String(texto).replace(/[-. ]/g, '/').replace(/[^\d/]/g, '')
+      .replace(/^(\d)\//, '0$1/').replace(/^(\d\d\/)(\d)\//, (m, dia, mes) => `${dia}0${mes}/`);
+    const d = t.replace(/\//g, '').slice(0, 8);
+    const barra = t.endsWith('/') && (d.length === 2 || d.length === 4) ? '/' : '';
+    return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/') + barra;
+  };
+  /* Devuelve aaaa-mm-dd, o null si no es un día que exista. */
+  const leerFecha = texto => {
+    const m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(formatoFecha(texto));
+    const iso = m && `${m[3]}-${m[2]}-${m[1]}`;
+    return iso && fechaReal(iso) ? iso : null;
+  };
   const fechaLocal = ts => {
     const d = new Date(ts);
     return `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
@@ -235,8 +251,8 @@
     const L = [];
     const cuando = ts => {
       const d = diaEnfermedad(f.inicio, ts);
-      const [, m, dia] = fechaLocal(ts).split('-');
-      return `${d >= 1 ? 'D' + d + ' ' : ''}${dia}/${m} ${horaLocal(ts)}`;
+      const fecha = fechaDMA(fechaLocal(ts));
+      return `${d >= 1 ? 'D' + d + ' ' : ''}${fecha} ${horaLocal(ts)}`;
     };
     L.push('Vigía Dengue: resumen para el médico' + (estado.ejemplo ? ' (DATOS DE EJEMPLO)' : ''));
     const quien = [!sinNombre && (f.nombre || 'sin nombre'), f.edad != null && f.edad + ' años', f.peso && f.peso + ' kg', f.talla && f.talla + ' m'].filter(Boolean).join(', ');
@@ -247,7 +263,7 @@
     L.push('Medicamentos: ' + (f.medicamentos || 'no anotados'));
     if (f.exposicion) L.push('Preguntas de leptospirosis: ' + lineaLepto(f.exposicion));
     const dia = diaEnfermedad(f.inicio, ahora);
-    if (dia >= 1) L.push(`Inicio de síntomas: ${f.inicio} (hoy es el día ${dia})`);
+    if (dia >= 1) L.push(`Inicio de síntomas: ${fechaDMA(f.inicio)} (hoy es el día ${dia})`);
     L.push('');
     L.push('Señales de alarma: ' + (estado.alarmas.length ? '' : lineaControl(estadoControl(estado, ahora))));
     porFecha(estado.alarmas).forEach(a => L.push(`- ${cuando(a.ts)}: ${nombreSigno(a.signo)}`));
@@ -552,7 +568,7 @@
     return { pas: a, pad: b, presion: Math.round((a + b) / 2), petequias: n, positiva: n >= TORNIQUETE.positivaDesde };
   }
 
-  const api = { SIGNOS, COLORES_ORINA, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, prioridad, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
+  const api = { SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, prioridad, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

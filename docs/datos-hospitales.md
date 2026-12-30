@@ -2,6 +2,23 @@
 
 Revisado el 30/12/2026.
 
+## Qué hay en la app (30/12/2026, staging)
+
+Pantalla «Hospitales y teléfonos» (Ayuda e información). La lista va dentro de la app, así que sirve sin internet.
+
+- **Qué incluye:** 276 establecimientos: hospitales generales del Minsa, de gobiernos regionales y de EsSalud, y los que el tablero de camas de dengue del Minsa muestra con UVICLIN (89). No incluye clínicas privadas ni hospitales de una sola especialidad.
+- **Qué no promete:** no dice que haya emergencia, camas ni atención en ese momento.
+- **Dado de baja:** de los 90 UVICLIN del tablero, el 2100 (E.S. Castilla, Piura) figura como «BAJA DEFINITIVA» en el registro y no se muestra.
+- **Huecos:** 12 sin teléfono y 7 sin punto en el mapa (estos no salen en «los más cercanos»).
+- **Sin probar:** nadie ha llamado a los teléfonos.
+
+### Cómo actualizarla
+
+1. Bajar el CSV del mes de RENIPRESS (datos abiertos, licencia ODC-BY).
+2. Leer del tablero del Minsa los códigos con UVICLIN y guardarlos en `data/uviclin-AAAA-MM-DD.csv`.
+3. `node herramientas/hospitales.js <registro.csv> <fecha del registro> data/uviclin-AAAA-MM-DD.csv`
+4. `node herramientas/version.js && node --test pruebas/*.test.js`
+
 ## Qué existe
 
 | Dato | Fuente | Límite |
@@ -12,9 +29,9 @@ Revisado el 30/12/2026.
 
 ## Camino
 
-1. Cruzar la lista de UVICLIN del tablero con RENIPRESS para sacar teléfono, dirección y coordenadas.
+1. Cruzar la lista de UVICLIN del tablero con RENIPRESS para sacar teléfono, dirección y coordenadas. **Hecho** (30/12/2026).
 2. Pedir al Minsa la lista oficial por acceso a la información pública (Ley 27806; la entidad tiene 10 días hábiles). EsSalud tiene sus propias unidades: se le pide aparte.
-3. Mostrar en la app la lista por región, con su fecha, sin prometer camas.
+3. Mostrar en la app la lista por región, con su fecha, sin prometer camas. **Hecho** en staging.
 
 ## Borrador del pedido
 

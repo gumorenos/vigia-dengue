@@ -4,7 +4,7 @@
   'use strict';
   const L = raiz.Logica;
   const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const fechaCorta = ts => { const [, m, d] = L.fechaLocal(ts).split('-'); return `${d}/${m}`; };
+  const fechaCorta = ts => L.fechaDMA(L.fechaLocal(ts));
   const cuando = ts => (L.fechaLocal(ts) === L.fechaLocal(Date.now()) ? 'hoy' : fechaCorta(ts)) + ' ' + L.horaLocal(ts);
 
   /* Color de los trazos de los gráficos, sobre fondo blanco. */
@@ -185,7 +185,7 @@
     const ultimos = (lista, k) => L.porFecha(lista).filter(x => hay(x[k])).slice(-2).reverse();
     const cajaLab = (titulo, k, formato) => {
       const [u, antes] = ultimos(p.lab, k);
-      return u ? { titulo, valor: formato(u[k]), detalle: [cuandoPdf(u.ts), antes && `antes ${formato(antes[k])}`].filter(Boolean).join(' · ') }
+      return u ? { titulo, valor: formato(u[k]), detalle: [fechaCorta(u.ts), antes && `antes ${formato(antes[k])}`].filter(Boolean).join(' · ') }
         : { titulo, valor: 'Sin anotar', detalle: '' };
     };
     const [temp] = ultimos(p.registros, 'temp');
@@ -263,7 +263,7 @@
       ejemplo: !!p.ejemplo,
       datos: [
         `Edad: ${raya(f.edad, ' años')} · Peso: ${raya(f.peso, ' kg')} · Talla: ${raya(f.talla, ' m')} · Teléfono: ${raya(f.telefono)}`,
-        `Inicio de síntomas: ${inicio ? f.inicio.split('-').reverse().join('/') : '______'}`,
+        `Inicio de síntomas: ${inicio ? L.fechaDMA(f.inicio) : '______'}`,
         `Antecedentes: ${L.antecedentes(f).join(', ') || '______'}`,
         `Medicamentos: ${raya(f.medicamentos)}`
       ],
@@ -287,5 +287,28 @@
     return `<div class="lista">${items.length ? items.map(x => `<div class="renglon"><span><strong>${esc(x.t)}</strong><small>${cuando(x.ts)}</small>${aviso ? aviso(x) : ''}</span>${accion ? accion(x) : ''}</div>`).join('') : '<p class="nota vacio">Nada todavía.</p>'}</div>`;
   }
 
-  raiz.Vistas = { esc, fechaCorta, cuando, curva, graficos, tablaCartilla, anotaciones, modeloHoja };
+  /* ---------- Lista de hospitales ---------- */
+  /* Una fila de Hospitales.lista: 0 departamento, 1 provincia, 2 distrito,
+     3 nombre, 4 es hospital, 5 institución, 6 dirección, 7 teléfono,
+     8 latitud, 9 longitud, 10 con unidad de dengue (UVICLIN). */
+  const INSTITUCIONES = { M: 'Minsa', R: 'Gobierno Regional', E: 'EsSalud' };
+  const telefonoTexto = t => /^9\d{8}$/.test(t) ? t.replace(/(\d{3})(\d{3})/, '$1 $2 ')
+    : t.startsWith('01') ? `(01) ${t.slice(2, 5)} ${t.slice(5)}` : `(${t.slice(0, 3)}) ${t.slice(3, 6)} ${t.slice(6)}`;
+  const km = (lat, lon, x) => Math.hypot((x[8] - lat) * 111, (x[9] - lon) * 111 * Math.cos(lat * Math.PI / 180));
+  /* Los más cercanos en línea recta. Los que no tienen punto en el mapa no entran. */
+  const masCercanos = (lista, lat, lon, cuantos = 8) => lista.filter(x => x[8])
+    .map(x => ({ x, km: km(lat, lon, x) })).sort((a, b) => a.km - b.km).slice(0, cuantos);
+  const enMapa = x => x[8] ? `https://www.google.com/maps/search/?api=1&query=${x[8]},${x[9]}`
+    : 'https://www.google.com/maps/search/' + encodeURIComponent(`${x[3]}, ${x[2]}, ${x[0]}, Perú`);
+  function lugar(x, fechaTablero, distancia) {
+    const lejos = distancia == null ? '' : distancia < 1 ? ' · a menos de 1 km' : ` · a ${Math.round(distancia)} km`;
+    return `<article class="lugar"><h3>${esc(x[3])}</h3>
+      <p class="nota">${[INSTITUCIONES[x[5]], esc(x[2])].filter(Boolean).join(' · ')}${lejos}</p>
+      ${x[6] ? `<p class="nota">${esc(x[6])}</p>` : ''}
+      ${x[10] ? `<p class="uviclin">Unidad de dengue (UVICLIN), según el Minsa al ${fechaTablero}</p>` : ''}
+      <div class="acciones">${x[7] ? `<a class="boton principal" href="tel:${x[7]}">Llamar ${telefonoTexto(x[7])}</a>` : '<p class="nota">Sin teléfono en el registro.</p>'}
+      <a class="boton" href="${enMapa(x)}" target="_blank" rel="noopener noreferrer">Ver en el mapa</a></div></article>`;
+  }
+
+  raiz.Vistas = { esc, telefonoTexto, masCercanos, lugar, fechaCorta, cuando, curva, graficos, tablaCartilla, anotaciones, modeloHoja };
 })(window);

@@ -152,7 +152,7 @@
       agregar(l, 'TGO', l.tgo, 'U/L'); agregar(l, 'TGP', l.tgp, 'U/L'); agregar(l, 'NS1', l.ns1); agregar(l, 'IgM', l.igm); agregar(l, 'PCR', l.pcr); agregar(l, 'Leptospirosis', l.lepto);
     }
     for (const a of p.alarmas) agregar(a, 'Signo de alarma', L.nombreSigno(a.signo));
-    for (const x of L.porFecha(datos)) filas.push([L.fechaLocal(x.ts), L.horaLocal(x.ts), L.diaEnfermedad(p.ficha.inicio, x.ts) ?? '', x.dato, x.valor, x.unidad]);
+    for (const x of L.porFecha(datos)) filas.push([L.fechaDMA(L.fechaLocal(x.ts)), L.horaLocal(x.ts), L.diaEnfermedad(p.ficha.inicio, x.ts) ?? '', x.dato, x.valor, x.unidad]);
     const celda = v => {
       let t = String(v);
       if (/^[=+\-@\t\r]/.test(t) && typeof v !== 'number') t = "'" + t;

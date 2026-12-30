@@ -33,7 +33,7 @@ Estado al 30/12/2026.
 
 ### Hospitales
 
-- Lista de unidades de dengue (UVICLIN) con teléfono y dirección: ver [datos de hospitales](datos-hospitales.md).
+- Lista de hospitales y UVICLIN: hecha en staging (ver [datos de hospitales](datos-hospitales.md)). Falta probar los teléfonos, actualizarla cada mes y decidir si va a producción.
 
 ### Sin construir
 

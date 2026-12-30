@@ -84,7 +84,7 @@ test('hoja de cálculo: una fila por dato y sin fórmulas', () => {
   const p = D.paciente({ ficha: { ...L.vacio().ficha, inicio: '2027-01-05' }, registros: [{ id: 'r', ts: ahora, temp: 38.2 }] });
   const filas = D.csv(p).trim().split('\r\n');
   assert.strictEqual(filas.length, 2);
-  assert.strictEqual(filas[1], '2027-01-05,15:00,1,Temperatura,38.2,°C');
+  assert.strictEqual(filas[1], '05/01/2027,15:00,1,Temperatura,38.2,°C');
 });
 
 test('calendario: un aviso diario por hora, sin nombre ni datos', () => {

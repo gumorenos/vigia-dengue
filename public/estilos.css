@@ -340,6 +340,22 @@ textarea.linea { resize: none; overflow: hidden; }
 input[type="date"], input[type="time"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; display: block; max-width: 100%; text-align: left; }
 input::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
 @media (max-width: 429px) { .entrada .dos.horas { grid-template-columns: minmax(0, 1fr); } .entrada .dos.horas > label:first-child { border-right: 0; } }
+/* Fecha: caja para escribirla y, al lado, el calendario del celular. */
+.fecha { display: grid; grid-template-columns: minmax(0, 1fr) 56px; align-items: end; gap: 10px; margin: 0 -20px; padding: 0 20px 10px; border-bottom: 2px solid var(--tinta); }
+.entrada .fecha > label:not(.casilla):not(.ficha):not(.grande):not(.boton) { margin: 0; padding: 8px 0 0; border: 0; }
+.calendario { position: relative; display: flex; align-items: center; justify-content: center; min-height: 50px; background: var(--claro); }
+.calendario:focus-within { outline: 3px solid var(--verde); }
+.calendario .icono { width: 28px; height: 28px; }
+.calendario input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
+.calendario input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+/* Lista de hospitales: una franja por lugar. */
+.lugar { margin: 0 -20px; padding: 16px 20px 18px; border-top: 3px solid var(--tinta); }
+.lugar h3 { margin: 0 0 4px; font-size: 1.25rem; }
+.lugar p { margin: 0 0 4px; }
+.lugar .uviclin { font-weight: 800; color: var(--verde); }
+.lugar .acciones { display: grid; gap: 2px; margin: 12px -20px -18px; }
+.lugar .acciones .boton { margin: 0; }
+.lugar .acciones .nota { padding: 0 20px 6px; }
 /* Hoy: en celulares bajos el título ocupa menos, para que los botones suban. */
 @media (max-height: 760px) { .hoy h1 { font-size: 4rem; } }
 .nota-cuidado { display: none; }

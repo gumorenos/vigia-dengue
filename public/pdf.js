@@ -162,14 +162,16 @@
         };
         parrafo(t('Registro por día', true), MARGEN, y + 9, primera, 9);
         m.dias.forEach((d, i) => {
-          if (FASES[m.fases[i]]) caja(x(i), y, otra, 28, FASES[m.fases[i]]);
-          centrado(d, i, y + 3, 9, true);
-          if (m.fases[i]) centrado(m.fases[i], i, y + 15, 7.5, false, GRIS);
+          if (FASES[m.fases[i]]) caja(x(i), y, otra, 37, FASES[m.fases[i]]);
+          const [numero, fecha] = d.split(' · ');
+          centrado(numero, i, y + 2, 9, true);
+          centrado(fecha, i, y + 13, 8, false);
+          if (m.fases[i]) centrado(m.fases[i], i, y + 24, 7.5, false, GRIS);
         });
-        y += 28;
+        y += 37;
         raya(y, NEGRO, 1.5);
       };
-      asegurar(28 + 15 + RENGLON + 4);
+      asegurar(37 + 15 + RENGLON + 4);
       cabecera();
       for (const [titulo, filas] of m.grupos) {
         if (asegurar(15 + RENGLON + 4)) cabecera();
