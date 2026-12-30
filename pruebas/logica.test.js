@@ -41,6 +41,8 @@ test('grupos de riesgo y medicamentos de la cartilla', () => {
   assert.deepStrictEqual(L.motivosRiesgo({ edad: 30 }), []);
   assert.deepStrictEqual(L.medicamentosAEvitar('Ibuprofeno 400, ácido acetilsalicílico'), ['aspirina', 'ibuprofeno']);
   assert.deepStrictEqual(L.medicamentosAEvitar('paracetamol'), []);
+  assert.deepStrictEqual(L.medicamentosAEvitar('Apronax, Voltaren, Advil, ketorolaco y meloxicam'), ['ibuprofeno', 'naproxeno', 'diclofenaco', 'ketorolaco', 'meloxicam']);
+  assert.deepStrictEqual(L.motivosRiesgo({ obesidad: true, riesgoSocial: true, otro: 'ninguno' }), ['obesidad', 'vive solo, lejos o sin transporte']);
 });
 
 test('sin control no se afirma que no hay signos', () => {

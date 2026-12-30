@@ -27,7 +27,7 @@
     'Tu médico te invitó a compartir. Primero anota lo básico; después te pedirá permiso.': 'Your doctor invited you to share. First enter the basics; then you will be asked for permission.',
     'Empezar': 'Start', 'Ver un ejemplo': 'See an example', 'Tengo una copia de seguridad': 'I have a backup',
     'No diagnostica. Tus datos se quedan en este celular.': 'It does not diagnose. Your data stays on this phone.',
-    'Con dolor de barriga muy fuerte, vómitos que no paran, sangrado, mucho sueño, desmayo o falta de aire, acude al hospital.': 'With severe belly pain, nonstop vomiting, bleeding, unusual sleepiness, fainting or shortness of breath, go to hospital.',
+    'Con dolor de barriga fuerte, vómitos que no paran, sangrado, mucho sueño o irritabilidad, mareo o desmayo, falta de aire, muy poca orina o manos o pies fríos, acude al hospital.': 'With strong belly pain, nonstop vomiting, bleeding, unusual sleepiness or irritability, dizziness or fainting, shortness of breath, very little urine or cold hands or feet, go to hospital.',
     // Hoy
     'Falta la fecha en que empezaron los síntomas.': 'The date symptoms started is missing.', 'Completar la ficha': 'Complete the profile',
     'La cartilla llega hasta el día 10. Coordina con tu médico.': 'The chart covers up to day 10. Talk to your doctor.',
@@ -46,7 +46,7 @@
     'Con fiebre': 'Fever', 'Sin fiebre': 'No fever', 'Sin medir': 'Not measured',
     'Falta el peso en la ficha para calcular el flujo urinario.': 'Add weight to the profile to calculate urine flow.',
     'Líquidos de hoy': 'Fluids today', 'Llegaste a la meta que indicó tu médico.': 'You reached the goal your doctor set.', '+ 1 vaso': '+ 1 glass',
-    'Seguimiento sin fiebre': 'Fever-free follow-up', 'Conviene que te vea un médico': 'You should see a doctor', 'Revisa tus medicamentos hoy': 'Check your medicines today',
+    'Revisa tus medicamentos hoy': 'Check your medicines today',
     'Consulta antes de tomar metamizol': 'Ask before taking metamizole',
     'Anotaste metamizol (dipirona). Con dengue, el inyectable está contraindicado y las pastillas solo se toman con evaluación médica.': 'You logged metamizole (dipyrone). With dengue, injections are contraindicated and pills only after a medical evaluation.',
     'Cuidados en casa': 'Home care', 'Toma líquidos según la indicación médica.': 'Drink fluids as your doctor advised.', 'Haz reposo.': 'Rest.', 'Paracetamol solo si tu médico lo indicó.': 'Paracetamol only if your doctor advised it.',
@@ -54,6 +54,21 @@
     'No tomes metamizol (dipirona) sin que te evalúe un médico.': 'Do not take metamizole (dipyrone) without a medical evaluation.',
     'Orina al menos cada 6 horas; si no, consulta.': 'Urinate at least every 6 hours; if not, seek advice.', 'Acude a tus controles programados.': 'Attend your scheduled check-ups.',
     'Si aparecen signos de alarma, acude de inmediato al hospital.': 'If warning signs appear, go to hospital immediately.',
+    'Ve a un establecimiento de salud': 'Go to a health facility',
+    'Con dengue hay que evitar antiinflamatorios y corticoides.': 'With dengue, avoid anti-inflammatories and corticosteroids.',
+    'Más de 6 horas sin orinar es motivo de consulta. Consulta a tu médico o acude al hospital.': 'More than 6 hours without urinating needs attention. Contact your doctor or go to hospital.',
+    'Todavía no anotaste ninguna orina': 'You have not logged any urine yet', 'Si llevas más de 6 horas sin orinar, consulta a tu médico o acude al hospital.': 'If you have not urinated in over 6 hours, contact your doctor or go to hospital.',
+    'La fase crítica puede empezar cuando la fiebre baja. No cae en días fijos.': 'The critical phase can start when the fever goes down. It does not fall on fixed days.',
+    'La fase crítica se relaciona con la desaparición de la fiebre y no ocurre necesariamente en días fijos.': 'The critical phase is linked to the fever going away and does not necessarily happen on fixed days.',
+    'Pueden aparecer después. Si te sientes peor, revisa otra vez o acude al hospital.': 'They can appear later. If you feel worse, check again or go to hospital.',
+    'Si aparece alguno o te sientes peor, anótalo aquí y acude al hospital.': 'If one appears or you feel worse, log it here and go to hospital.', 'Estas preguntas no revisan todo: hay signos que solo ve un médico.': 'These questions do not check everything: some signs only a doctor can see.',
+    'Bórralo solo si no tienes el signo. Si dudas, acude al hospital.': 'Delete it only if you do not have the sign. If in doubt, go to hospital.',
+    'Marca si tienes fiebre: Sí o No.': 'Mark whether you have a fever: Yes or No.',
+    'Antecedentes (marca los que tengas)': 'Conditions (mark those you have)', 'Obesidad': 'Obesity', 'Vive solo, lejos o sin transporte': 'Lives alone, far away or without transport',
+    'La app no reconoce todas las marcas. Muéstrale a tu médico todo lo que tomas.': 'The app does not recognise every brand. Show your doctor everything you take.',
+    'Cuéntaselo pronto a tu médico o acude a un establecimiento de salud.': 'Tell your doctor soon or go to a health facility.',
+    'Evita los antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) y los corticoides (prednisona, dexametasona).': 'Avoid anti-inflammatories (aspirin, ibuprofen, naproxen, diclofenac, ketorolac, meloxicam) and corticosteroids (prednisone, dexamethasone).',
+    'Evita los antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) y los corticoides (prednisona, dexametasona). Metamizol solo si un médico te evalúa. No te automediques.': 'Avoid anti-inflammatories (aspirin, ibuprofen, naproxen, diclofenac, ketorolac, meloxicam) and corticosteroids (prednisone, dexamethasone). Metamizole only if a doctor evaluates you. Do not self-medicate.',
     // Anotar
     '¿Tienes fiebre?': 'Do you have a fever?', 'Pulso': 'Pulse', 'por minuto': 'per minute', 'Presión máxima': 'Top pressure', 'Presión mínima': 'Bottom pressure', 'Llenado capilar (segundos)': 'Capillary refill (seconds)',
     'Anota solo lo que tengas.': 'Enter only what you have.', 'Hora: ahora. Cambiar': 'Time: now. Change', 'Fecha y hora': 'Date and time',
@@ -139,7 +154,7 @@
     'No se pudo escuchar. Usa el micrófono del teclado o escribe.': 'Could not hear. Use the keyboard microphone or type.', 'No se pudo escuchar. Escribe o usa el teclado.': 'Could not hear. Type or use the keyboard.',
     // Alarmas
     'Dolor abdominal intenso': 'Severe abdominal pain', 'Vómitos persistentes': 'Persistent vomiting', 'Sangrado': 'Bleeding', 'Somnolencia o irritabilidad': 'Sleepiness or irritability', 'Mareo o desmayo': 'Dizziness or fainting', 'Dificultad respiratoria': 'Difficulty breathing', 'Orina muy escasa': 'Very little urine', 'Extremidades frías': 'Cold hands or feet',
-    '¿Tienes dolor de barriga muy fuerte?': 'Do you have very bad belly pain?', '¿Vomitas una y otra vez?': 'Are you vomiting again and again?', '¿Has tenido algún sangrado?': 'Have you had any bleeding?', '¿Tienes mucho sueño o estás muy irritable?': 'Are you very sleepy or very irritable?', '¿Te has mareado o desmayado?': 'Have you felt dizzy or fainted?', '¿Te cuesta respirar?': 'Is it hard to breathe?', '¿Estás orinando muy poco?': 'Are you urinating very little?', '¿Tienes las manos o los pies fríos?': 'Are your hands or feet cold?',
+    '¿Tienes dolor de barriga fuerte o que no se pasa?': 'Do you have belly pain that is strong or does not go away?', '¿Vomitas una y otra vez?': 'Are you vomiting again and again?', '¿Has tenido algún sangrado?': 'Have you had any bleeding?', '¿Tienes mucho sueño, estás muy decaído, inquieto o irritable?': 'Are you very sleepy, very weak, restless or irritable?', '¿Te has mareado o desmayado?': 'Have you felt dizzy or fainted?', '¿Te cuesta respirar?': 'Is it hard to breathe?', '¿Estás orinando muy poco?': 'Are you urinating very little?', '¿Tienes las manos o los pies fríos?': 'Are your hands or feet cold?',
     'No estoy seguro': 'Not sure', 'Volver a la pregunta anterior': 'Previous question', 'Salir sin guardar': 'Exit without saving', 'Con un solo Sí, la app te indica ir al hospital sin esperar al final.': 'With a single Yes, the app tells you to go to hospital without waiting for the end.',
     'Si el botón no llama, marca 106 en tu teléfono. Es gratuito.': 'If the button does not call, dial 106 on your phone. It is free.',
     'Acude ahora al hospital': 'Go to hospital now', 'Mostrar resumen al médico': 'Show summary to the doctor', 'Lo marqué por error': 'I marked it by mistake',
@@ -155,7 +170,7 @@
 
   const CAMPOS = { 'la temperatura': 'the temperature', 'el pulso': 'the pulse', 'el llenado capilar': 'capillary refill', 'la presión máxima': 'the top pressure', 'la presión mínima': 'the bottom pressure', 'el volumen': 'the volume', 'las horas': 'the hours', 'la cantidad': 'the amount', 'el hematocrito': 'hematocrit', 'los leucocitos': 'white cells', 'las plaquetas': 'platelets', 'la TGO': 'AST', 'la TGP': 'ALT', 'la edad': 'age', 'el peso': 'weight', 'la meta de líquidos': 'the fluid goal', 'los días': 'the days' };
   const LEPTO = { 'contacto con agua estancada o barro': 'contact with standing water or mud', 'roedores cerca': 'rodents nearby', 'dolor en piernas o espalda baja': 'leg or lower back pain', 'ojos rojos': 'red eyes' };
-  const RIESGO = { 'diabetes': 'diabetes', 'hipertensión': 'high blood pressure', 'embarazo': 'pregnancy', 'gestante': 'pregnancy' };
+  const RIESGO = { 'diabetes': 'diabetes', 'hipertensión': 'high blood pressure', 'embarazo': 'pregnancy', 'gestante': 'pregnancy', 'obesidad': 'obesity', 'vive solo, lejos o sin transporte': 'living alone, far away or without transport', 'menos de 1 año': 'under 1 year old', '65 años o más': '65 or older', 'otro antecedente': 'another condition' };
   const DIAS = { domingo: 'Sunday', lunes: 'Monday', martes: 'Tuesday', 'miércoles': 'Wednesday', jueves: 'Thursday', viernes: 'Friday', 'sábado': 'Saturday' };
   const MESES = { enero: 'January', febrero: 'February', marzo: 'March', abril: 'April', mayo: 'May', junio: 'June', julio: 'July', agosto: 'August', setiembre: 'September', septiembre: 'September', octubre: 'October', noviembre: 'November', diciembre: 'December' };
   const lista = (t, mapa) => t.split(/(, )/).map(x => x === ', ' ? x : (mapa && mapa[x]) || frase(x)).join('');
@@ -177,21 +192,20 @@
     [/^(.+) · hoy ([\d.,\s]+) mL(?: de ([\d.,\s]+))?$/, (m, quien, a, b) => `${frase(quien)} · today ${a} mL${b ? ` of ${b}` : ''}`],
     [/^(.+) tiene un signo de alarma anotado$/, (m, n) => `${n} has a warning sign logged`],
     [/^Van (\d+) h desde la última orina anotada$/, (m, h) => `${h} h since the last urine entry`],
-    [/^Anotaste (.+)\. Consulta aunque no tengas signos de alarma\.$/, (m, r) => `You logged ${lista(r, RIESGO)}. See a doctor even without warning signs.`],
-    [/^Anotaste (.+)\. Tu cartilla dice evitarlo con dengue\. Consulta hoy a tu médico\.$/, (m, r) => `You logged ${r}. Your card says to avoid it with dengue. Contact your doctor today.`],
+    [/^Anotaste (.+)\. Con eso, te deben ver y vigilar en un establecimiento de salud, aunque no tengas signos de alarma\.$/, (m, r) => `You logged ${r.split(/, (?!lejos)/).map(x => RIESGO[x] || frase(x)).join(', ')}. With that, you should be seen and monitored at a health facility, even without warning signs.`],
+    [/^Anotaste (.+)\. Con dengue hay que evitar antiinflamatorios y corticoides\. Consulta hoy a tu médico\.$/, (m, r) => `You logged ${r}. With dengue, anti-inflammatories and corticosteroids must be avoided. Contact your doctor today.`],
+    [/^Pasaron (\d+) h entre una orina y otra$/, (m, h) => `${h} h passed between two urine entries`],
+    [/^(.+)\. También cuenta si te duele al tocar la barriga\.$/, (m, s) => `${frase(s)}. It also counts if your belly hurts when touched.`],
+    [/^(.+)\. De cualquier tipo: encías, nariz, moretones en la piel, sangrado vaginal o menstruación muy abundante\.$/, (m, s) => `${frase(s)}. Any kind: gums, nose, bruises on the skin, vaginal bleeding or a very heavy period.`],
     [/^A las (\d\d:\d\d) respondiste No a los 8 signos de alarma de la cartilla\.$/, (m, h) => `At ${h} you answered No to the card's 8 warning signs.`],
     [/^A las (\d\d:\d\d) respondiste No a los 8 signos de alarma\.$/, (m, h) => `At ${h} you answered No to all 8 warning signs.`],
     [/^Tienes dudas sobre: (.+)\. Consulta a tu médico o acude al hospital\.$/, (m, t) => `You are unsure about: ${signos(t)}. Contact your doctor or go to hospital.`],
     [/^No estás seguro sobre: (.+)\.$/, (m, t) => `You are not sure about: ${signos(t)}.`],
     [/^Signos anotados: (.+)\.$/, (m, t) => `Signs logged: ${signos(t)}.`],
-    [/^Hace más de un día que no anotas si hay fiebre\. Anótalo para seguir la cuenta\.$/, () => 'You have not logged fever for over a day. Log it to keep the count.'],
-    [/^Según lo anotado, van 48 horas o más sin fiebre \(desde el (\S+) a las (\S+)\)\. Coordina con tu médico antes de dejar el control\.$/, (m, f, h) => `As logged, 48 hours or more without fever (since ${f} at ${h}). Talk to your doctor before stopping follow-up.`],
-    [/^Según lo anotado, van (\d+) de 48 horas sin fiebre \(desde el (\S+) a las (\S+)\)\. Anota al menos una vez al día\.$/, (m, n, f, h) => `As logged, ${n} of 48 hours without fever (since ${f} at ${h}). Log at least once a day.`],
     [/^La vez anterior fue (.+)\.$/, (m, c) => `Last time was ${frase(c)}.`],
     [/^Pregunta (\d+) de (\d+)$|^· pregunta (\d+) de (\d+)$/i, (m, a, b, c, d) => `· question ${a || c} of ${b || d}`],
     [/^Signo anotado (.+)$/, (m, c) => `Sign logged ${frase(c)}`],
     [/^A las (\d\d:\d\d) respondiste (.+)$/, (m, h, r) => `At ${h} you answered ${r}`],
-    [/^(.+)\. De cualquier tipo, por ejemplo de encías o nariz\.$/, (m, s) => `${frase(s)}. Any kind, for example from gums or nose.`],
     [/^Paciente: (.+)\. Cambiar$/, (m, n) => `Patient: ${frase(n)}. Change`],
     [/^(.+) \(ejemplo\)$/, (m, n) => `${frase(n)} (sample)`],
     [/^(\d+) pacientes$/, (m, n) => `${n} patients`],

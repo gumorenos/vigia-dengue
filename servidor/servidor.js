@@ -228,7 +228,7 @@ function sembrar(almacen, ahora) {
   caso('Rosa (inventada)', p => { p.alarmas = [{ id: D.nuevoId(), ts: ahora - 2 * H, signo: 'sangrado' }]; });
   caso('Julio (inventado)', () => {});
   caso('Carmen (inventada)', p => {
-    p.ficha.dm = false; p.ficha.hta = false; p.ficha.gestante = false; p.ficha.otro = ''; p.ficha.edad = 34;
+    p.ficha.dm = false; p.ficha.hta = false; p.ficha.gestante = false; p.ficha.obesidad = false; p.ficha.riesgoSocial = false; p.ficha.otro = ''; p.ficha.edad = 34;
     p.registros = [{ id: D.nuevoId(), ts: ahora - 2 * H, temp: 36.8, fiebre: 'no' }];
     p.orina = [{ id: D.nuevoId(), ts: ahora - 2 * H, ml: 300, horas: 4, color: 'Amarillo claro' }];
     p.alarmas = [];

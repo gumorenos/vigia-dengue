@@ -5,10 +5,10 @@
   'use strict';
 
   const SIGNOS = [
-    { id: 'abdomen', nombre: 'Dolor abdominal intenso', pregunta: '¿Tienes dolor de barriga muy fuerte?' },
+    { id: 'abdomen', nombre: 'Dolor abdominal intenso', pregunta: '¿Tienes dolor de barriga fuerte o que no se pasa?', ayuda: 'También cuenta si te duele al tocar la barriga.' },
     { id: 'vomitos', nombre: 'Vómitos persistentes', pregunta: '¿Vomitas una y otra vez?' },
-    { id: 'sangrado', nombre: 'Sangrado', pregunta: '¿Has tenido algún sangrado?', ayuda: 'De cualquier tipo, por ejemplo de encías o nariz.' },
-    { id: 'sueno', nombre: 'Somnolencia o irritabilidad', pregunta: '¿Tienes mucho sueño o estás muy irritable?' },
+    { id: 'sangrado', nombre: 'Sangrado', pregunta: '¿Has tenido algún sangrado?', ayuda: 'De cualquier tipo: encías, nariz, moretones en la piel, sangrado vaginal o menstruación muy abundante.' },
+    { id: 'sueno', nombre: 'Somnolencia o irritabilidad', pregunta: '¿Tienes mucho sueño, estás muy decaído, inquieto o irritable?' },
     { id: 'mareo', nombre: 'Mareo o desmayo', pregunta: '¿Te has mareado o desmayado?' },
     { id: 'respirar', nombre: 'Dificultad respiratoria', pregunta: '¿Te cuesta respirar?' },
     { id: 'orina', nombre: 'Orina muy escasa', pregunta: '¿Estás orinando muy poco?' },
@@ -74,18 +74,38 @@
     if (f.dm) m.push('diabetes');
     if (f.hta) m.push('hipertensión');
     if (f.gestante) m.push('embarazo');
+    if (f.obesidad) m.push('obesidad');
+    if (f.riesgoSocial) m.push('vive solo, lejos o sin transporte');
     if (typeof f.edad === 'number' && f.edad >= 65) m.push('65 años o más');
     if (typeof f.edad === 'number' && f.edad < 1) m.push('menos de 1 año');
-    if (String(f.otro || '').trim()) m.push('otro antecedente');
+    if (hayOtro(f.otro)) m.push('otro antecedente');
     return m;
   }
 
-  /* Solo los que la cartilla pide evitar. */
+  /* "Ninguno" o "no" en el campo libre no cuenta como antecedente. */
+  function hayOtro(texto) {
+    const t = String(texto || '').trim();
+    return !!t && !/^(no|ninguno|ninguna|nada|-)\.?$/i.test(t);
+  }
+
+  function antecedentes(ficha) {
+    const f = ficha || {};
+    return [f.dm && 'diabetes', f.hta && 'hipertensión', f.gestante && 'gestante', f.obesidad && 'obesidad',
+      f.riesgoSocial && 'vive solo, lejos o sin transporte', f.otro].filter(Boolean);
+  }
+
+  /* La cartilla pide evitar los antiinflamatorios (AINE) y los corticoides. La
+     lista de nombres y marcas no es completa. */
   function medicamentosAEvitar(texto) {
     const t = sinTildes(texto);
     const lista = [
-      ['aspirina', /aspirin|acetilsalicil/], ['ibuprofeno', /ibuprofen/], ['naproxeno', /naproxen/],
-      ['diclofenaco', /diclofenac/], ['prednisona', /prednison/], ['dexametasona', /dexametason/]
+      ['aspirina', /aspirin|acetilsalicil|ecotrin/], ['ibuprofeno', /ibuprofen|\badvil|\bmotrin/], ['naproxeno', /naproxen|apronax|\baleve/],
+      ['diclofenaco', /diclofenac|voltaren|cataflam/], ['ketorolaco', /ketorolac|toradol/], ['ketoprofeno', /ketoprofen/],
+      ['meloxicam', /meloxicam|\bmobic/], ['piroxicam', /piroxicam|feldene/], ['indometacina', /indometacin/],
+      ['ácido mefenámico', /mefenamic|ponstan/], ['nimesulida', /nimesulid/], ['aceclofenaco', /aceclofenac/],
+      ['celecoxib', /celecoxib|celebrex/], ['etoricoxib', /etoricoxib|arcoxia/],
+      ['prednisona', /prednison/], ['prednisolona', /prednisolon/], ['dexametasona', /dexametason/],
+      ['betametasona', /betametason/], ['hidrocortisona', /hidrocortison/], ['deflazacort', /deflazacort/]
     ];
     return lista.filter(([, re]) => re.test(t)).map(([n]) => n);
   }
@@ -150,34 +170,23 @@
     return horas >= 6 ? { horas, ts: ult.ts } : null;
   }
 
-  /* Horas sin fiebre según lo anotado, desde la última vez que hubo fiebre.
-     Solo cuenta de anotación a anotación: si pasa más de un día sin anotar,
-     la cuenta empieza de nuevo. */
-  function sinFiebre(estado, ahora) {
-    const lista = porFecha(estado.registros).filter(r => r.fiebre === 'si' || r.fiebre === 'no');
-    const iFiebre = lista.map(r => r.fiebre).lastIndexOf('si');
-    if (iFiebre < 0 || iFiebre === lista.length - 1) return null;
-    const racha = lista.slice(iFiebre + 1);
-    let inicio = racha[0].ts;
-    for (let i = 1; i < racha.length; i++) if (racha[i].ts - racha[i - 1].ts > 24 * HORA) inicio = racha[i].ts;
-    const ultima = racha[racha.length - 1].ts;
-    const horas = Math.floor((ultima - inicio) / HORA);
-    if (ahora - ultima > 24 * HORA) return { tipo: 'desactualizado', desde: inicio, ultima, horas };
-    return { tipo: horas >= 48 ? 'cumplido' : 'en_curso', desde: inicio, ultima, horas };
+  /* Además del atraso, avisa si nunca se anotó orina y si la última anotada llegó
+     después de más de 6 horas. */
+  function avisoOrina(estado, ahora) {
+    const lista = porFecha(estado.orina);
+    const ult = lista[lista.length - 1];
+    if (!ult) return { tipo: 'sin_anotar' };
+    const atraso = orinaPendiente(estado, ahora);
+    if (atraso) return { tipo: 'atraso', horas: atraso.horas };
+    const ant = lista[lista.length - 2];
+    const horas = ult.horas ?? (ant ? Math.floor((ult.ts - ant.ts) / HORA) : null);
+    return horas > 6 ? { tipo: 'hueco', horas } : null;
   }
 
   function liquidosDelDia(estado, ahora) {
     const total = delDia(estado.liquidos, ahora).reduce((s, x) => s + x.ml, 0);
     const meta = (estado.ficha || {}).metaLiquidos || null;
     return { total, meta, cumplida: meta != null && total >= meta };
-  }
-
-  function lineaSinFiebre(s) {
-    if (!s) return '';
-    const desde = `desde el ${fechaLocal(s.desde).slice(8)}/${fechaLocal(s.desde).slice(5, 7)} a las ${horaLocal(s.desde)}`;
-    if (s.tipo === 'desactualizado') return 'Hace más de un día que no anotas si hay fiebre. Anótalo para seguir la cuenta.';
-    if (s.tipo === 'cumplido') return `Según lo anotado, van 48 horas o más sin fiebre (${desde}). Coordina con tu médico antes de dejar el control.`;
-    return `Según lo anotado, van ${s.horas} de 48 horas sin fiebre (${desde}). Anota al menos una vez al día.`;
   }
 
   function lineaControl(control) {
@@ -205,14 +214,12 @@
     L.push('Vigía Dengue: resumen para el médico' + (estado.ejemplo ? ' (DATOS DE EJEMPLO)' : ''));
     L.push(`Paciente: ${f.nombre || 'sin nombre'}${f.edad != null ? ', ' + f.edad + ' años' : ''}${f.peso ? ', ' + f.peso + ' kg' : ''}${f.talla ? ', ' + f.talla + ' m' : ''}`);
     if (f.telefono) L.push('Teléfono: ' + f.telefono);
-    const ant = [f.dm && 'diabetes', f.hta && 'hipertensión', f.gestante && 'gestante', f.otro].filter(Boolean);
+    const ant = antecedentes(f);
     L.push('Antecedentes: ' + (ant.join(', ') || 'no anotados'));
     L.push('Medicamentos: ' + (f.medicamentos || 'no anotados'));
     if (f.exposicion) L.push('Preguntas de leptospirosis: ' + lineaLepto(f.exposicion));
     const dia = diaEnfermedad(f.inicio, ahora);
     if (dia) L.push(`Inicio de síntomas: ${f.inicio} (hoy es el día ${dia})`);
-    const sf = sinFiebre(estado, ahora);
-    if (sf && sf.tipo !== 'desactualizado') L.push(`Sin fiebre según lo anotado: ${sf.horas} h`);
     L.push('');
     L.push('Signos de alarma: ' + (estado.alarmas.length ? '' : lineaControl(estadoControl(estado, ahora))));
     porFecha(estado.alarmas).forEach(a => L.push(`- ${cuando(a.ts)}: ${nombreSigno(a.signo)}`));
@@ -263,7 +270,7 @@
     const ori = (ts, ml, horas, color) => ({ id: id(), ts, ml, horas, color });
     return {
       ejemplo: true,
-      ficha: { nombre: 'Paciente de ejemplo', edad: 34, telefono: '', peso: 68, talla: 1.65, dm: false, hta: false, gestante: false, otro: '', medicamentos: 'Paracetamol', inicio: fechaLocal(en(4, 12)), metaLiquidos: 2500 },
+      ficha: { nombre: 'Paciente de ejemplo', edad: 34, telefono: '', peso: 68, talla: 1.65, dm: false, hta: false, gestante: false, obesidad: false, riesgoSocial: false, otro: '', medicamentos: 'Paracetamol', inicio: fechaLocal(en(4, 12)), metaLiquidos: 2500 },
       registros: [
         reg(en(4, 18), 'si', 39.1, 96, 2, 116, 76), reg(en(3, 9), 'si', 38.8, 92, 2, 114, 74),
         reg(en(2, 9), 'si', 38.6, 90, 2, 112, 74), reg(en(1, 9), 'si', 38.2, 88, 2, 110, 72),
@@ -281,7 +288,7 @@
   }
 
   function vacio() {
-    return { ejemplo: false, ficha: { nombre: '', edad: null, telefono: '', peso: null, talla: null, dm: false, hta: false, gestante: false, otro: '', medicamentos: '', inicio: '', metaLiquidos: null }, registros: [], orina: [], lab: [], liquidos: [], controles: [], alarmas: [] };
+    return { ejemplo: false, ficha: { nombre: '', edad: null, telefono: '', peso: null, talla: null, dm: false, hta: false, gestante: false, obesidad: false, riesgoSocial: false, otro: '', medicamentos: '', inicio: '', metaLiquidos: null }, registros: [], orina: [], lab: [], liquidos: [], controles: [], alarmas: [] };
   }
 
   /* ---------- Para el panel del médico ----------
@@ -297,7 +304,9 @@
     const control = estadoControl(estado, ahora);
     if (control.tipo === 'dudas') sumar(2, 'Tiene dudas sobre signos de alarma');
     if (estadoFiebre(estado, ahora).tipo === 'bajo') sumar(2, 'La fiebre bajó hoy');
-    if (orinaPendiente(estado, ahora)) sumar(2, 'Sin orina anotada en 6 h o más');
+    const orina = avisoOrina(estado, ahora);
+    if (orina && orina.tipo === 'atraso') sumar(2, 'Sin orina anotada en 6 h o más');
+    if (orina && orina.tipo === 'hueco') sumar(2, 'Más de 6 h entre una orina y otra');
     if (mencionaMetamizol(f.medicamentos)) sumar(2, 'Anotó metamizol');
     const meds = medicamentosAEvitar(f.medicamentos);
     if (meds.length) sumar(2, 'Anotó ' + meds.join(', '));
@@ -409,7 +418,7 @@
     return { pas: a, pad: b, presion: Math.round((a + b) / 2), petequias: n, positiva: n >= TORNIQUETE.positivaDesde };
   }
 
-  const api = { SIGNOS, COLORES_ORINA, fechaLocal, horaLocal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, medicamentosAEvitar, porFecha, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, sinFiebre, lineaSinFiebre, liquidosDelDia, textoOrina, prioridad, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
+  const api = { SIGNOS, COLORES_ORINA, fechaLocal, horaLocal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, liquidosDelDia, textoOrina, prioridad, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

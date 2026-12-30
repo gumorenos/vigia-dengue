@@ -44,8 +44,8 @@
       <p class="nota">Los gráficos solo muestran lo anotado. No indican si un valor es normal.</p>`;
   }
 
-  /* La curva de temperatura sobre los 10 días de la cartilla, con sus fases.
-     No marca ningún límite: solo lo anotado. */
+  /* La curva de temperatura sobre los 10 días de la cartilla. No marca fases por
+     día ni ningún límite: solo lo anotado. */
   function curva(p, ahora) {
     const f = p.ficha, hoy = L.diaEnfermedad(f.inicio, ahora);
     if (hoy == null) return '';
@@ -57,10 +57,8 @@
     }).filter(q => q.d >= 1 && q.d <= 10);
     const bajo = Math.min(36.5, ...puntos.map(q => q.v)) - 0.3, alto = Math.max(39.5, ...puntos.map(q => q.v)) + 0.3;
     const y = v => 36 + (alto - v) / (alto - bajo) * 90;
-    const banda = (a, b, color) => `<rect x="${x(a) - paso / 2 + 1}" y="6" width="${(b - a + 1) * paso - 2}" height="${H - 30}" rx="14" fill="${color}"/>`;
     const grados = v => `${v.toFixed(1)}°`;
-    let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperatura por día de enfermedad">${banda(5, 6, '#f9dfc0')}${banda(8, 10, '#ddebdd')}
-      <text class="fase" x="${x(1) - 10}" y="22">Fiebre</text><text class="fase critica" x="${x(5.5)}" y="22" text-anchor="middle">Crítica</text><text class="fase recupera" x="${x(9)}" y="22" text-anchor="middle">Recuperación</text>`;
+    let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperatura por día de enfermedad">`;
     if (puntos.length) {
       const u = puntos[puntos.length - 1], primero = puntos[0];
       let d = `M${primero.x},${y(primero.v)}`;
@@ -105,7 +103,7 @@
       ${fila('Hematocrito (%)', Lb, val('hto'))}${fila('Leucocitos', Lb, val('leu'))}${fila('Plaquetas', Lb, val('plt'))}
       ${fila('TGO / TGP', Lb, x => x.tgo != null || x.tgp != null ? `${x.tgo ?? '?'} / ${x.tgp ?? '?'}` : '')}
       ${fila('NS1', Lb, val('ns1'))}${fila('IgM', Lb, val('igm'))}${fila('PCR', Lb, val('pcr'))}${fila('Leptospirosis', Lb, val('lepto'))}
-      </table></div>`;
+      </table></div><p class="nota nota-fases">La fase crítica se relaciona con la desaparición de la fiebre y no ocurre necesariamente en días fijos.</p>`;
   }
 
   function anotaciones(p, accion) {

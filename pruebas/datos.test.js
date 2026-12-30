@@ -8,30 +8,18 @@ const HORA = 3600000;
 const hace = h => ahora - h * HORA;
 const con = extra => ({ ...L.vacio(), ...extra });
 
-test('sin fiebre: cuenta de anotación a anotación y cumple a las 48 h', () => {
-  const e = con({ registros: [{ ts: hace(50), fiebre: 'si' }, { ts: hace(49), fiebre: 'no' }, { ts: hace(30), fiebre: 'no' }, { ts: hace(12), fiebre: 'no' }] });
-  assert.deepStrictEqual([L.sinFiebre(e, ahora).tipo, L.sinFiebre(e, ahora).horas], ['en_curso', 37]);
-  e.registros.push({ ts: hace(1), fiebre: 'no' });
-  assert.strictEqual(L.sinFiebre(e, ahora).tipo, 'cumplido');
-});
-
-test('sin fiebre: un día sin anotar reinicia la cuenta y no se da por cumplido', () => {
-  const e = con({ registros: [{ ts: hace(100), fiebre: 'si' }, { ts: hace(90), fiebre: 'no' }, { ts: hace(1), fiebre: 'no' }] });
-  assert.deepStrictEqual([L.sinFiebre(e, ahora).tipo, L.sinFiebre(e, ahora).horas], ['en_curso', 0]);
-});
-
-test('sin fiebre: la cuenta no avanza sola, y la fiebre nueva la anula', () => {
-  const e = con({ registros: [{ ts: hace(80), fiebre: 'si' }, { ts: hace(70), fiebre: 'no' }] });
-  assert.strictEqual(L.sinFiebre(e, ahora).tipo, 'desactualizado');
-  e.registros.push({ ts: hace(1), fiebre: 'si' });
-  assert.strictEqual(L.sinFiebre(e, ahora), null);
-  assert.strictEqual(L.sinFiebre(con({ registros: [{ ts: hace(2), fiebre: 'no' }] }), ahora), null);
-});
-
 test('orina: aviso desde las 6 horas, medida o no', () => {
   assert.strictEqual(L.orinaPendiente(con({ orina: [{ ts: hace(5.9), ml: null }] }), ahora), null);
   assert.strictEqual(L.orinaPendiente(con({ orina: [{ ts: hace(7), ml: 100 }] }), ahora).horas, 7);
   assert.strictEqual(L.orinaPendiente(L.vacio(), ahora), null);
+});
+
+test('orina: avisa si nunca se anotó o si llegó después de más de 6 horas', () => {
+  assert.strictEqual(L.avisoOrina(L.vacio(), ahora).tipo, 'sin_anotar');
+  assert.deepStrictEqual(L.avisoOrina(con({ orina: [{ ts: hace(1), ml: 100, horas: 10 }] }), ahora), { tipo: 'hueco', horas: 10 });
+  assert.deepStrictEqual(L.avisoOrina(con({ orina: [{ ts: hace(11), ml: null }, { ts: hace(1), ml: null, horas: null }] }), ahora), { tipo: 'hueco', horas: 10 });
+  assert.strictEqual(L.avisoOrina(con({ orina: [{ ts: hace(1), ml: 100, horas: 6 }] }), ahora), null);
+  assert.strictEqual(L.avisoOrina(con({ orina: [{ ts: hace(7), ml: 100, horas: 3 }] }), ahora).tipo, 'atraso');
 });
 
 test('orina sin medir no da flujo cero', () => {

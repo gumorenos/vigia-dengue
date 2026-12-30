@@ -62,9 +62,6 @@ details.bloque p { margin-top: 8px; }
 
 /* Hoy: curva de los 10 días, acción principal y anotar */
 .curva { display: block; margin: 2px -4px; border-radius: var(--radio); text-decoration: none; }
-.curva text.fase { font: 650 12px var(--letra); fill: var(--suave); }
-.curva text.critica { fill: var(--naranja-fuerte); }
-.curva text.recupera { fill: #2f5c42; }
 .curva text.valor-curva { font: 750 13px var(--letra); fill: var(--naranja-fuerte); }
 .curva text.ultimo { font-size: 19px; fill: var(--accion); }
 .curva text.dia { font: 500 12px var(--letra); fill: var(--suave); }

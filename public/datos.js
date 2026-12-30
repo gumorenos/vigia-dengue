@@ -51,7 +51,7 @@
       tocado: p.tocado === true,
       ficha: {
         nombre: texto(f.nombre, 80), edad: num(f.edad), telefono: texto(f.telefono, 30), peso: num(f.peso), talla: num(f.talla),
-        dm: f.dm === true, hta: f.hta === true, gestante: f.gestante === true,
+        dm: f.dm === true, hta: f.hta === true, gestante: f.gestante === true, obesidad: f.obesidad === true, riesgoSocial: f.riesgoSocial === true,
         otro: texto(f.otro), medicamentos: texto(f.medicamentos, 500),
         inicio: /^\d{4}-\d{2}-\d{2}$/.test(f.inicio || '') ? f.inicio : '',
         metaLiquidos: num(f.metaLiquidos) || null

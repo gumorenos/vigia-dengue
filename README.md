@@ -20,7 +20,6 @@ Fase 1:
 - Recordatorios en el calendario del celular (archivo `.ics` o Google Calendar). No hay recordatorios por mensaje: necesitan un servidor.
 - Contador de líquidos; la meta solo la pone el médico, la app no propone ninguna.
 - Avisos sobre metamizol y sobre 6 horas sin orina anotada.
-- Seguimiento de 48 horas sin fiebre.
 - Varios pacientes para quien cuida.
 - Enviar o compartir el resumen (WhatsApp) y copiarlo.
 - Cartilla de una hoja A4 para imprimir o guardar en PDF.
@@ -102,13 +101,15 @@ node --test pruebas/*.test.js
 
 ## Pendiente de validación médica
 
-- Aviso para consultar aunque no haya signos de alarma (diabetes, hipertensión, embarazo, menos de 1 año, 65 años o más). Fuentes: NTS 211 del Minsa (2024) y guía de la OPS.
+- Aviso para ir a un establecimiento de salud aunque no haya signos de alarma (diabetes, hipertensión, embarazo, obesidad, vivir solo o lejos o sin transporte, menos de 1 año, 65 años o más). Fuentes: NTS 211 del Minsa (2024) y guía de la OPS.
 - Flujo urinario de referencia: la cartilla usa 1 a 1,5 mL/kg/h en adultos y la NTS 211 usa 0,5 a 1.
 - Signos que la norma suma y la cartilla no trae: acumulación de líquidos, hígado agrandado y hematocrito que sube.
 - Qué hacer cuando el paciente responde "No estoy seguro".
 - Fase del día 7, que la cartilla no muestra.
-- Aviso de 6 horas sin orina anotada (NTS 211).
-- Regla de las 48 horas sin fiebre: se cuenta entre anotaciones de "sin fiebre" y se reinicia si pasa más de un día sin anotar.
+- Avisos de orina: 6 horas sin anotar, más de 6 horas entre dos orinas y ninguna anotada (NTS 211).
+- Se quitaron el contador de 48 horas sin fiebre (no sabía si se tomaban antipiréticos) y las fases por día en la curva.
+- Lista de antiinflamatorios y corticoides que la app reconoce (incompleta).
+- Redacción de las preguntas de alarma (dolor abdominal, sangrado, somnolencia).
 - Textos sobre metamizol (NTS 211).
 - Prueba del torniquete (guía del CDC).
 - Preguntas de leptospirosis y orden de gravedad del panel.
