@@ -33,7 +33,7 @@
     'Con una sola, ve al hospital. No esperes a que confirmen que es dengue.': 'With even one, go to hospital, without waiting for dengue to be confirmed.',
     'Mejor toma suero oral, la cantidad que te diga tu médico. Si tienes azúcar alta (diabetes), presión alta, mal del corazón o de los riñones, o estás embarazada, pregunta antes qué y cuánto tomar. Descansa y anota cada vez que orines.': 'Prefer oral rehydration salts, in the amount your doctor advises. If you have diabetes, high blood pressure, heart or kidney disease, or are pregnant, ask first what to drink and how much. Rest and log every time you urinate.',
     'Vacía o tapa los baldes y tanques con agua. Cambia seguido el agua de floreros y animales. El enfermo y su familia deben usar mosquitero y repelente, de día y de noche, desde que crean que es dengue, para no contagiar a otros.': "Empty or cover buckets and tanks with water. Change the water in vases and pet bowls often. The sick person and family should use a mosquito net and repellent, day and night, as soon as they think it is dengue.",
-    'Hospitales cerca (mapa y rutas)': 'Hospitals nearby (map and routes)',
+    'Con señal de alarma: hospitales cerca': 'With a warning sign: hospitals nearby',
     'Camas de dengue que reporta el Minsa': 'Dengue beds reported by the Health Ministry',
     '. Las cifras pueden no estar al día. No esperes ni dejes de ir por lo que digan.': '. The figures may be out of date. Do not wait, or stay away, because of what they say.',
     'Es suero oral (sales para rehidratar)': 'These are oral rehydration salts',
@@ -191,7 +191,7 @@
     'El código no existe o ya venció. Pide uno nuevo a tu médico.': 'The code does not exist or has expired. Ask your doctor for a new one.', 'Demasiados intentos. Espera unos minutos.': 'Too many attempts. Wait a few minutes.',
     'No hay conexión con el consultorio. Inténtalo de nuevo.': 'No connection to the clinic. Try again.', 'El consultorio no respondió bien.': 'The clinic did not respond properly.', 'Falta aceptar.': 'You need to agree first.',
     // Información y leptospirosis
-    'Dónde atenderte': 'Where to get care', 'Centros de salud cerca': 'Health centres nearby', 'Hospitales cerca': 'Hospitals nearby', 'Llamar al SAMU 106': 'Call SAMU ambulance 106', 'Orientación: Línea 113 del Minsa': 'Advice: Health Ministry line 113',
+    'Dónde atenderte': 'Where to get care', 'Sin señal de alarma: centros de salud cerca': 'No warning sign: health centres nearby', 'Llamar al SAMU 106': 'Call SAMU ambulance 106', 'Orientación: Línea 113 del Minsa': 'Advice: Health Ministry line 113',
     'Los mapas se abren en Google Maps, que usa tu ubicación. La app no la guarda ni la envía.': 'Maps open in Google Maps, which uses your location. The app does not store or send it.',
     'Para saber': 'Good to know', 'Cómo avanza el dengue': "How dengue develops", 'Primero hay fiebre. Cuando baja la fiebre vienen los días de más peligro. Después viene la recuperación. Que baje la fiebre no quiere decir que ya pasó: es cuando más hay que cuidarse.': "First there is fever. When the fever drops come the most dangerous days. Then you recover. A lower fever does not mean it is over.",
     'Señales de alarma': 'Warning signs', 'Con uno solo, acude al hospital.': 'With even one, go to hospital.', 'Líquidos y reposo': 'Fluids and rest', 'Toma líquidos según te indique tu médico, descansa y anota cada vez que orines.': 'Drink fluids as your doctor says, rest and log every time you urinate.',

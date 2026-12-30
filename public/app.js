@@ -210,7 +210,7 @@
   /* ---------- Centros e información ---------- */
   const mapa = q => 'https://www.google.com/maps/search/' + encodeURIComponent(q);
   const AFUERA = 'target="_blank" rel="noopener noreferrer"';
-  const hospitalesCerca = () => `<a class="boton" href="${mapa('hospital con emergencia cerca de mí')}" ${AFUERA}>Hospitales cerca (mapa y rutas)</a>`;
+  const hospitalesCerca = (clase = '') => `<a class="boton${clase}" href="${mapa('hospital con emergencia cerca de mí')}" ${AFUERA}>Con señal de alarma: hospitales cerca</a>`;
   /* Tablero público del Minsa. La app no copia sus cifras: pueden no estar al día. */
   const TABLERO_CAMAS = 'https://app.powerbi.com/view?r=eyJrIjoiODhjODhjN2ItMTFlYy00M2VjLWE2ZDAtNjAzODc1MzMwMmE1IiwidCI6Ijc5MDVjMWZjLTkzM2MtNDUyYS04YjgzLWIyZTU2NDU1ZDE2YSIsImMiOjl9';
   const camasMinsa = () => `<p class="nota"><a href="${TABLERO_CAMAS}" ${AFUERA}>Camas de dengue que reporta el Minsa</a>. Las cifras pueden no estar al día. No esperes ni dejes de ir por lo que digan.</p>`;
@@ -219,8 +219,8 @@
     const tema = (titulo, cuerpo) => `<details class="bloque"><summary>${titulo}</summary>${cuerpo}</details>`;
     return `<header class="titular">${atras()}<h1>Ayuda e información</h1></header>
       <h2>Dónde atenderte</h2>
-      <a class="boton principal" href="${mapa('centro de salud cerca de mí')}" target="_blank" rel="noopener noreferrer">Centros de salud cerca</a>
-      ${hospitalesCerca()}
+      ${hospitalesCerca(' principal')}
+      <a class="boton" href="${mapa('centro de salud cerca de mí')}" ${AFUERA}>Sin señal de alarma: centros de salud cerca</a>
       <a class="boton" href="tel:106">Llamar al SAMU 106</a>
       <a class="boton" href="tel:113">Orientación: Línea 113 del Minsa</a>
       <p class="nota">Los mapas se abren en Google Maps, que usa tu ubicación. La app no la guarda ni la envía.</p>

@@ -115,6 +115,7 @@ node --test pruebas/*.test.js
 - Prueba del torniquete (guía del CDC).
 - Textos sobre suero oral, paños y ropa ligera, mosquitero, y el aviso de los días 3 a 7 (sección M de [la hoja de reglas](docs/reglas-revision-medica.md)).
 - Preguntas de leptospirosis y orden de gravedad del panel.
+- Que los botones de mapa manden al hospital con señal de alarma y al centro de salud sin ella.
 
 ## Camas de dengue
 
