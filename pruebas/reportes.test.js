@@ -1,0 +1,75 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { DatabaseSync } = require('node:sqlite');
+const R = require('../public/reporte.js');
+const D = require('../public/datos.js');
+const L = require('../public/logica.js');
+
+const AHORA = new Date(2026, 11, 30, 12).getTime();
+const CLAVE = 'clave-de-prueba-123456';
+
+/* La base D1 de Cloudflare, imitada con SQLite en memoria. */
+function baseDePrueba() {
+  const db = new DatabaseSync(':memory:');
+  let usos = 0;
+  return {
+    get usos() { return usos; },
+    prepare(sql) {
+      let args = [];
+      const consulta = {
+        bind(...a) { args = a; return consulta; },
+        async run() { usos++; db.prepare(sql).run(...args); return {}; },
+        async all() { usos++; return { results: db.prepare(sql).all(...args) }; }
+      };
+      return consulta;
+    }
+  };
+}
+const encendida = () => ({ REPORTES_ANONIMOS: 'on', REPORTES_CLAVE: CLAVE, DB: baseDePrueba() });
+const post = cuerpo => new Request('https://x/api/reportes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo) });
+const leer = clave => new Request('https://x/api/reportes/resumen', { headers: clave ? { Authorization: 'Bearer ' + clave } : {} });
+const bueno = { departamento: 'Piura', distrito: 'Castilla', semana: '2026-S52', edad: '18-59', dia: '4', alarma: false };
+
+test('el reporte anónimo viene apagado', async () => {
+  const { recibir, resumen } = await import('../servidor/reportes.mjs');
+  assert.strictEqual(R.ACTIVO, false);
+  for (const env of [{}, { REPORTES_ANONIMOS: 'on' }, { DB: baseDePrueba() }]) {
+    assert.strictEqual((await recibir(post(bueno), env, AHORA)).status, 404);
+    assert.strictEqual((await resumen(leer(CLAVE), env)).status, 404);
+    if (env.DB) assert.strictEqual(env.DB.usos, 0);
+  }
+});
+
+test('lo que sale del celular no lleva nombre, DNI ni teléfono', () => {
+  const p = D.paciente();
+  Object.assign(p.ficha, { nombre: 'Persona Inventada', dni: '00000000', telefono: '900000000', edad: 30, inicio: '2026-12-27' });
+  const d = R.armar(p, { departamento: 'Piura', distrito: '  cástilla ' }, AHORA);
+  assert.deepStrictEqual(d, { departamento: 'Piura', distrito: 'CASTILLA', semana: '2026-S52', edad: '18-59', dia: String(L.diaEnfermedad('2026-12-27', AHORA)), alarma: false });
+});
+
+test('semana epidemiológica de domingo a sábado', () => {
+  assert.strictEqual(R.semana(new Date(2027, 0, 2, 23).getTime()), '2026-S52');
+  assert.strictEqual(R.semana(new Date(2027, 0, 3, 1).getTime()), '2027-S01');
+});
+
+test('solo acepta reportes válidos y descarta campos de más', async () => {
+  const { recibir, validar } = await import('../servidor/reportes.mjs');
+  const env = encendida();
+  assert.strictEqual((await recibir(post({ ...bueno, nombre: 'Persona Inventada' }), env, AHORA)).status, 201);
+  assert.deepStrictEqual(validar({ ...bueno, nombre: 'x' }, AHORA), ['Piura', 'CASTILLA', '2026-S52', '18-59', '4', 0]);
+  for (const malo of [null, {}, { ...bueno, departamento: 'Otro' }, { ...bueno, distrito: '<b>' }, { ...bueno, semana: '2020-S01' }, { ...bueno, dia: '40' }, { ...bueno, alarma: 'sí' }, 'no es json']) {
+    assert.strictEqual((await recibir(post(malo), env, AHORA)).status, 400);
+  }
+});
+
+test('el resumen pide clave y esconde grupos de menos de 5', async () => {
+  const { recibir, resumen } = await import('../servidor/reportes.mjs');
+  const env = encendida();
+  for (let i = 0; i < 6; i++) await recibir(post({ ...bueno, alarma: i < 2 }), env, AHORA);
+  for (let i = 0; i < 4; i++) await recibir(post({ ...bueno, distrito: 'Catacaos' }), env, AHORA);
+  assert.strictEqual((await resumen(leer(), env)).status, 401);
+  assert.strictEqual((await resumen(leer('otra-clave-cualquiera'), env)).status, 401);
+  assert.strictEqual((await resumen(leer('corta'), { ...env, REPORTES_CLAVE: 'corta' })).status, 401);
+  const x = await (await resumen(leer(CLAVE), env)).json();
+  assert.deepStrictEqual(x.filas, [{ semana: '2026-S52', departamento: 'Piura', distrito: 'CASTILLA', casos: 6, alarmas: null }]);
+});

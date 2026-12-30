@@ -92,6 +92,7 @@ node --test pruebas/*.test.js
 | `public/app.js` | Pantallas del paciente |
 | `public/vistas.js` | Gráficos, cartilla y anotaciones (paciente y médico) |
 | `public/compartir.js` | Comunicación con el servidor |
+| `public/reporte.js`, `public/reportes.html`, `functions/`, `servidor/reportes.mjs` | Reporte anónimo por distrito, **apagado** ([cómo encenderlo](docs/reportes-anonimos.md)) |
 | `public/medico.html`, `public/medico.js` | Panel del médico |
 | `public/idioma.js` | Traducción al inglés |
 | `public/vendor/qrcode.js` | Generador de códigos QR (`qrcode-generator` 2.0.4, licencia MIT) |
@@ -112,7 +113,16 @@ node --test pruebas/*.test.js
 - Redacción de las preguntas de alarma (dolor abdominal, sangrado, somnolencia).
 - Textos sobre metamizol (NTS 211).
 - Prueba del torniquete (guía del CDC).
+- Textos sobre suero oral, paños y ropa ligera, mosquitero, y el aviso de los días 3 a 7 (sección M de [la hoja de reglas](docs/reglas-revision-medica.md)).
 - Preguntas de leptospirosis y orden de gravedad del panel.
+
+## Camas de dengue
+
+La app no guarda ni copia cifras de camas. Enlaza el tablero público «Tablero de camas dengue» del Minsa (fuente RENOXI-CAMAS; visto el 30/12/2026), que da camas por región y establecimiento, sin teléfonos y sin una vía para que otra app lea los datos. No encontramos una fuente oficial de camas en tiempo real.
+
+## Autor
+
+Vigía Dengue es un proyecto gratuito para la comunidad, hecho por Gustavo MS.
 
 ## Antes de usarlo con personas
 

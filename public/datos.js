@@ -32,7 +32,7 @@
       const r = sinVacios({ hto: num(x.hto), leu: num(x.leu), plt: num(x.plt), tgo: num(x.tgo), tgp: num(x.tgp), ns1: uno(x.ns1, RESULTADOS), igm: uno(x.igm, RESULTADOS), pcr: uno(x.pcr, RESULTADOS), lepto: uno(x.lepto, LEPTO) });
       return Object.keys(r).length ? r : null;
     },
-    liquidos: x => num(x.ml) ? { ml: x.ml } : null,
+    liquidos: x => num(x.ml) ? { ml: x.ml, ...(x.sro === true ? { sro: true } : {}) } : null,
     controles: x => {
       const r = {};
       for (const s of L.SIGNOS) if (x.respuestas && RESPUESTAS.includes(x.respuestas[s.id])) r[s.id] = x.respuestas[s.id];
@@ -141,7 +141,7 @@
       agregar(o, 'Orina', o.ml == null ? 'Sin medir' : o.ml, o.ml == null ? '' : 'mL');
       agregar(o, 'Horas desde la orina anterior', o.horas, 'h'); agregar(o, 'Flujo urinario', L.flujoUrinario(o.ml, p.ficha.peso, o.horas), 'mL/kg/h'); agregar(o, 'Color de orina', o.color);
     }
-    for (const x of p.liquidos) agregar(x, 'Líquido tomado', x.ml, 'mL');
+    for (const x of p.liquidos) agregar(x, x.sro ? 'Suero oral tomado' : 'Líquido tomado', x.ml, 'mL');
     for (const l of p.lab) {
       agregar(l, 'Hematocrito', l.hto, '%'); agregar(l, 'Leucocitos', l.leu, '/mm3'); agregar(l, 'Plaquetas', l.plt, '/mm3');
       agregar(l, 'TGO', l.tgo, 'U/L'); agregar(l, 'TGP', l.tgp, 'U/L'); agregar(l, 'NS1', l.ns1); agregar(l, 'IgM', l.igm); agregar(l, 'PCR', l.pcr); agregar(l, 'Leptospirosis', l.lepto);

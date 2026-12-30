@@ -9,6 +9,10 @@ Lo que falta antes de usar Vigía Dengue con personas. Ninguno de estos puntos e
 - Revisar las 4 preguntas de leptospirosis y el texto que las acompaña.
 - Revisar la traducción al inglés.
 
+## Reporte anónimo (apagado)
+
+Antes de encenderlo faltan la protección contra envíos falsos o repetidos, la lista oficial de distritos y la revisión de la Ley 29733. Ver [reportes-anonimos.md](reportes-anonimos.md).
+
 ## Revisión regulatoria
 
 - Consultar a DIGEMID si la app cuenta como dispositivo médico.

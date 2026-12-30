@@ -114,7 +114,7 @@
       }),
       ...p.registros.map(r => ({ ...r, l: 'registros', t: [r.fiebre && (r.fiebre === 'si' ? 'con fiebre' : 'sin fiebre'), r.temp != null && `${r.temp} °C`, r.pulso != null && `pulso ${r.pulso}`, r.llenado != null && `llenado ${r.llenado} s`, r.pas != null && `PA ${r.pas}/${r.pad}`].filter(Boolean).join(', ') })),
       ...p.orina.map(o => ({ ...o, l: 'orina', t: `Orina: ${L.textoOrina(o)}` })),
-      ...p.liquidos.map(x => ({ ...x, l: 'liquidos', t: `Líquido: ${x.ml} mL` })),
+      ...p.liquidos.map(x => ({ ...x, l: 'liquidos', t: `Líquido: ${x.ml} mL${x.sro ? ' · suero oral' : ''}` })),
       ...p.lab.map(l => ({ ...l, l: 'lab', t: 'Análisis: ' + textoLab(l) }))
     ].sort((a, b) => b.ts - a.ts);
   }

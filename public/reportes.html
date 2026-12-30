@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vigía Dengue: reportes por distrito</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<main id="app">
+  <header class="titular"><h1>Reportes por distrito</h1></header>
+  <p class="nota">Conteos de reportes voluntarios y anónimos. No son casos confirmados ni reemplazan la vigilancia oficial.</p>
+  <form id="f-clave" class="entrada" novalidate>
+    <label for="clave">Clave<input id="clave" type="password" autocomplete="off"></label>
+    <button class="principal">Ver</button>
+  </form>
+  <p id="aviso" class="nota" role="status"></p>
+  <div id="resultado"></div>
+</main>
+<script src="reportes.js"></script>
+</body>
+</html>

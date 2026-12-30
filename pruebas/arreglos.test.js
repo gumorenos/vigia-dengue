@@ -80,7 +80,7 @@ test('dictado: decimales, unidades y cantidades sin duplicar', () => {
   assert.deepEqual(etiquetas('oriné 300'), ['Orina 300 mL']);
   assert.deepEqual(etiquetas('oriné 5 ml'), ['Orina 5 mL']);
   assert.deepEqual(etiquetas('200 ml de orina'), ['Orina 200 mL']);
-  assert.deepEqual(etiquetas('tomé 2 vasos, 200 ml de suero'), ['Líquido 400 mL', 'Líquido 200 mL']);
+  assert.deepEqual(etiquetas('tomé 2 vasos, 200 ml de suero'), ['Líquido 400 mL', 'Suero oral 200 mL']);
 });
 
 test('dictado: menciona los signos que antes se perdían', () => {

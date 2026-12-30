@@ -5,6 +5,7 @@
   const D = window.Datos;
   const V = window.Vistas;
   const C = window.Compartir;
+  const R = window.Reporte;
   const I = window.Idioma;
   const CLAVE_INVITACION = 'vigia-dengue:invitacion';
   const { esc, fechaCorta, cuando } = V;
@@ -12,6 +13,7 @@
   const CLAVE_ANTERIOR = 'vigia-dengue:v1';
   const CLAVE_BORRADOR = 'vigia-dengue:borrador';
   const CLAVE_COPIA = 'vigia-dengue:ultima-copia';
+  const CLAVE_REPORTE = 'vigia-dengue:reporte';
   const app = document.getElementById('app');
   const capa = document.getElementById('capa');
   const hoja = document.getElementById('impresion');
@@ -195,24 +197,71 @@
   });
 
   /* ---------- Centros e información ---------- */
+  const mapa = q => 'https://www.google.com/maps/search/' + encodeURIComponent(q);
+  const AFUERA = 'target="_blank" rel="noopener noreferrer"';
+  const hospitalesCerca = () => `<a class="boton" href="${mapa('hospital con emergencia cerca de mí')}" ${AFUERA}>Hospitales cerca (mapa y rutas)</a>`;
+  /* Tablero público del Minsa. La app no copia sus cifras: pueden no estar al día. */
+  const TABLERO_CAMAS = 'https://app.powerbi.com/view?r=eyJrIjoiODhjODhjN2ItMTFlYy00M2VjLWE2ZDAtNjAzODc1MzMwMmE1IiwidCI6Ijc5MDVjMWZjLTkzM2MtNDUyYS04YjgzLWIyZTU2NDU1ZDE2YSIsImMiOjl9';
+  const camasMinsa = () => `<p class="nota"><a href="${TABLERO_CAMAS}" ${AFUERA}>Camas de dengue que reporta el Minsa</a>. Las cifras pueden no estar al día. No esperes ni dejes de ir por lo que digan.</p>`;
+
   function vistaInformacion() {
-    const mapa = q => 'https://www.google.com/maps/search/' + encodeURIComponent(q);
     const tema = (titulo, cuerpo) => `<details class="bloque"><summary>${titulo}</summary>${cuerpo}</details>`;
     return `${atras('Más')}<header class="titular"><h1>Ayuda e información</h1></header>
       <h2>Dónde atenderte</h2>
       <a class="boton principal" href="${mapa('centro de salud cerca de mí')}" target="_blank" rel="noopener noreferrer">Centros de salud cerca</a>
-      <a class="boton" href="${mapa('hospital con emergencia cerca de mí')}" target="_blank" rel="noopener noreferrer">Hospitales cerca</a>
+      ${hospitalesCerca()}
       <a class="boton" href="tel:106">Llamar al SAMU 106</a>
       <a class="boton" href="tel:113">Orientación: Línea 113 del Minsa</a>
       <p class="nota">Los mapas se abren en Google Maps, que usa tu ubicación. La app no la guarda ni la envía.</p>
+      ${camasMinsa()}
       <h2>Para saber</h2>
       ${tema('Las fases del dengue', '<p>Fiebre (primeros días), fase crítica (cuando la fiebre baja) y recuperación. Que la fiebre baje no quiere decir que ya pasó: es cuando más hay que vigilar.</p>')}
-      ${tema('Signos de alarma', `<ul>${L.SIGNOS.map(s => `<li>${s.nombre}</li>`).join('')}</ul><p>Con uno solo, acude al hospital.</p>`)}
-      ${tema('Líquidos y reposo', '<p>Toma líquidos según te indique tu médico, descansa y anota cada vez que orines.</p>')}
+      ${tema('Signos de alarma', `<ul>${L.SIGNOS.map(s => `<li>${s.nombre}</li>`).join('')}</ul><p>Con uno solo, acude al hospital, sin esperar a que confirmen que es dengue.</p>`)}
+      ${tema('Líquidos y reposo', '<p>Prefiere las sales de rehidratación oral (suero oral), en la cantidad que te indique tu médico. Si tienes diabetes, presión alta, enfermedad del corazón o de los riñones, o estás gestando, pregunta antes qué y cuánto tomar. Descansa y anota cada vez que orines.</p>')}
       ${tema('Medicamentos que no', '<p>Evita los antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) y los corticoides (prednisona, dexametasona). Metamizol solo si un médico te evalúa. No te automediques.</p>')}
-      ${tema('Que no piquen los mosquitos', '<p>Vacía o tapa los recipientes con agua, cambia a menudo la de floreros y bebederos, y usa mosquitero y repelente, también durante la enfermedad para no contagiar a otros.</p>')}
+      ${tema('Que no piquen los mosquitos', '<p>Vacía o tapa los recipientes con agua, cambia a menudo la de floreros y bebederos, y usa mosquitero, de día y de noche, y repelente, el enfermo y su familia. Hazlo desde que sospeches dengue, para no contagiar a otros.</p>')}
       ${tema('Leptospirosis', '<p>Se parece al dengue y se contagia por agua o barro con orina de animales, sobre todo roedores.</p><a class="boton" href="#lepto">Responder 4 preguntas</a>')}
       <p class="nota">Contenido pendiente de revisión médica.</p>`;
+  }
+
+  /* ---------- Reporte anónimo (apagado: ver reporte.js) ---------- */
+  let avisoReporte = '';
+  let lugarReporte = { departamento: '', distrito: '' };
+  function vistaReporte() {
+    if (!R.ACTIVO) return vistaMas();
+    const cabeza = `${atras('Más')}<header class="titular"><h1>Reporte anónimo</h1><p>Ayuda a ver dónde hay más dengue. Es opcional.</p></header>`;
+    if (estado.ejemplo) return `${cabeza}<div class="bloque"><p>Con los datos de ejemplo no se envía nada.</p></div>`;
+    const d = R.armar(estado, lugarReporte, Date.now());
+    if ((leer(CLAVE_REPORTE) || {})[estado.id] === d.semana) return `${cabeza}<div class="bloque"><p>Ya enviaste el reporte de ${esc(nombreDe(estado))} de esta semana.</p></div>`;
+    if (!d.edad || !d.dia) return `${cabeza}<div class="bloque ambar"><p>Faltan la edad o la fecha en que empezaron los síntomas.</p><a class="boton" href="#ficha">Completar la ficha</a></div>`;
+    return `${cabeza}<div class="bloque"><h3>Se envía solo esto</h3><ul>
+        <li>Departamento y distrito</li><li>Semana: ${d.semana}</li><li>Edad: ${d.edad} años</li><li>Día de enfermedad: ${d.dia}</li><li>Signo de alarma: ${d.alarma ? 'sí' : 'no'}</li></ul>
+        <p class="nota">No se envían tu nombre, DNI, teléfono ni ubicación. La app no guarda tu dirección de internet con el reporte.</p></div>
+      <form id="f-reporte" data-paciente="${estado.id}" class="entrada" novalidate>
+        ${lista('x-departamento', 'Departamento', R.DEPARTAMENTOS)}
+        <label for="x-distrito">Distrito<input id="x-distrito" name="x-distrito" autocomplete="off" maxlength="40"></label>
+        <p class="error" role="alert">${esc(avisoReporte)}</p><button class="principal">Enviar reporte anónimo</button></form>`;
+  }
+
+  async function enviarReporte(form) {
+    if (!R.ACTIVO || estado.ejemplo) return;
+    lugarReporte = { departamento: form.elements['x-departamento'].value, distrito: form.elements['x-distrito'].value };
+    const datos = R.armar(estado, lugarReporte, Date.now());
+    const error = form.querySelector('.error');
+    if (!datos.departamento || !datos.distrito) { error.textContent = 'Elige el departamento y escribe el distrito.'; return; }
+    const id = estado.id, enviar = form.querySelector('button.principal');
+    enviar.disabled = true;
+    try {
+      await C.pedir('POST', 'api/reportes', datos);
+      escribir(CLAVE_REPORTE, { ...(leer(CLAVE_REPORTE) || {}), [id]: datos.semana });
+      avisoReporte = '';
+      limpiarBorrador(id + ':f-reporte');
+      brindis('Reporte enviado. Gracias.');
+      if (vistaActual() === 'reporte') pintarEnSitio();
+    } catch (e) {
+      enviar.disabled = false;
+      error.textContent = e.sinRed ? 'No hay conexión. Inténtalo de nuevo.' : 'No se pudo enviar el reporte.';
+    }
   }
 
   function vistaLepto() {
@@ -321,12 +370,15 @@
     if (riesgo.length) h += `<div class="bloque ambar"><h3>Ve a un establecimiento de salud</h3><p>Anotaste ${esc(riesgo.join(', '))}. Con eso, te deben ver y vigilar en un establecimiento de salud, aunque no tengas signos de alarma.</p><p class="nota">Pendiente de validación médica. Fuente: NTS 211 del Minsa y guía de la OPS.</p></div>`;
 
     h += V.curva(estado, ahora);
-    if (dia != null) h += `<p class="nota">La fase crítica puede empezar cuando la fiebre baja. No cae en días fijos.</p>`;
+    /* Días 3 a 7: el aviso va junto al botón de revisar y reemplaza la nota de la curva. */
+    const vigilar = !alarma && dia >= 3 && dia <= 7;
+    if (dia != null && !vigilar) h += `<p class="nota">La fase crítica puede empezar cuando la fiebre baja. No cae en días fijos.</p>`;
 
     h += s.control.tipo === 'dudas' ? `<div class="bloque ambar"><p>${esc(L.lineaControl(s.control))}</p></div>`
       : `<p class="control">${esc(L.lineaControl(s.control))}</p>`;
     if (revisado) h += `<p class="nota">Pueden aparecer después. Si te sientes peor, revisa otra vez o acude al hospital.</p>`;
     if (!alarma) h += acciones;
+    if (vigilar) h += `<div class="bloque ambar"><h3>Día ${dia}: vigila aunque se vaya la fiebre</h3><p>La fase crítica suele empezar cuando la fiebre baja, entre los días 3 y 7. Que desaparezca la fiebre no quiere decir que pasó el peligro.</p><p class="nota">Pendiente de validación médica. Fuente: NTS 211 del Minsa.</p></div>`;
 
     h += `<h2 class="solo-lector">Anotar</h2><div class="rondas">
       ${ronda('anotar-temp', 'temp', 'Temperatura', temp && (temp.temp != null ? `${temp.temp}°` : temp.fiebre === 'si' ? 'Con fiebre' : 'Sin fiebre'), temp && cuando(temp.ts))}
@@ -340,14 +392,20 @@
         ${liq.meta ? `<span class="barra" aria-hidden="true"><span style="width:${Math.min(100, liq.total / liq.meta * 100)}%"></span></span>` : ''}
         ${liq.cumplida ? '<small>Llegaste a la meta que indicó tu médico.</small>' : ''}</a>
       ${boton('vaso', '+ 1 vaso', '', 200)}</div>`;
+    const veces = orinasDeHoy();
+    if (veces) h += `<p class="nota">Orina anotada hoy: ${veces} ${veces === 1 ? 'vez' : 'veces'}.</p>`;
+    if (!(dia > 10)) h += `<p class="nota">Cuida a tu casa desde ya: mosquitero de día y de noche, repelente para ti y tu familia, y sin agua estancada.</p>`;
 
     if (estado.vinculo) h += `<a class="bloque vinculado" href="#compartir">Compartiendo con ${esc(estado.vinculo.consultorio)}${estado.vinculo.pendiente ? ' · hay cambios sin enviar' : ''}</a>`;
     h += `<details class="bloque"><summary>Cuidados en casa</summary><ul>
-      <li>Toma líquidos según la indicación médica.</li><li>Haz reposo.</li><li>Paracetamol solo si tu médico lo indicó.</li>
-      <li>Evita los antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) y los corticoides (prednisona, dexametasona).</li><li>No tomes metamizol (dipirona) sin que te evalúe un médico.</li><li>Orina al menos cada 6 horas; si no, consulta.</li><li>Acude a tus controles programados.</li></ul>
-      <p class="nota">Si aparecen signos de alarma, acude de inmediato al hospital.</p></details>`;
+      <li>Prefiere las sales de rehidratación oral (suero oral), en la cantidad que te indique tu médico.</li><li>Si tienes diabetes, presión alta, enfermedad del corazón o de los riñones, o estás gestando, pregunta antes qué y cuánto tomar.</li><li>Haz reposo.</li><li>Paracetamol solo si tu médico lo indicó.</li><li>Para la fiebre ayudan también los paños de agua tibia y la ropa ligera.</li>
+      <li>Evita los antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) y los corticoides (prednisona, dexametasona).</li><li>No tomes metamizol (dipirona) sin que te evalúe un médico.</li><li>Orina al menos cada 6 horas; si no, consulta.</li><li>Usa mosquitero, de día y de noche, y repelente; también tu familia.</li><li>Acude a tus controles programados.</li></ul>
+      <p class="nota">Con un solo signo de alarma, acude de inmediato al hospital, sin esperar a que confirmen que es dengue.</p><p class="nota">Pendiente de validación médica.</p></details>`;
     return h;
   }
+
+  /* Las veces que orinó hoy, según lo anotado. Un "0 mL" no cuenta. */
+  const orinasDeHoy = () => estado.orina.filter(o => o.ml !== 0 && L.fechaLocal(o.ts) === L.fechaLocal(Date.now())).length;
 
   /* Lo que se anota menos seguido. */
   function vistaAnotarOtros() {
@@ -406,8 +464,9 @@
 
   function vistaAnotarOrina() {
     const { ant, horas: sugeridas } = horasHasta(Date.now());
+    const veces = orinasDeHoy();
     return entrada('Orina', 'f-orina',
-      `${grande('o-ml', 'Cuánto', 'mL', 'inputmode="numeric"')}
+      `${veces ? `<p class="nota">Orina anotada hoy: ${veces} ${veces === 1 ? 'vez' : 'veces'}.</p>` : ''}${grande('o-ml', 'Cuánto', 'mL', 'inputmode="numeric"')}
        <div class="rapidas">${[100, 200, 300, 400].map(v => boton('poner', `${v}`, '', 'o-ml:' + v)).join('')}</div>
        <label class="casilla" for="o-sinmedir"><input type="checkbox" id="o-sinmedir" name="o-sinmedir">Orinó, pero no medí cuánto</label>
        ${grande('o-horas', 'Horas desde la vez anterior', 'h', `inputmode="decimal" value="${sugeridas}"`)}
@@ -417,18 +476,23 @@
        <p class="nota">Con tu peso se calcula el flujo: mL ÷ (kg × horas).</p>`);
   }
 
+  /* Marca "es suero oral" mientras se está en la pantalla de líquidos. */
+  let sueroDe = null;
+  const conSuero = datos => sueroDe === estado.id ? { ...datos, sro: true } : datos;
   function vistaAnotarLiquido() {
     const liq = L.liquidosDelDia(estado, Date.now());
     const hoyL = L.porFecha(estado.liquidos).filter(x => L.fechaLocal(x.ts) === L.fechaLocal(Date.now())).reverse();
     return `${barraAlta('Líquidos', 'Volver')}
       <p class="nota de-quien">${esc(nombreDe(estado))} · hoy ${miles(liq.total)} mL${liq.meta ? ` de ${miles(liq.meta)}` : ''}</p>
+      <label class="casilla" for="q-sro"><input type="checkbox" id="q-sro"${sueroDe === estado.id ? ' checked' : ''}>Es suero oral (sales de rehidratación)</label>
       <div class="rejilla tres">${[['½ vaso', 100], ['1 vaso', 200], ['Botella', 500]].map(([t, v]) => boton('vaso', `${t}<small>${v} mL</small>`, 'apilado alto', v)).join('')}</div>
-      <p class="nota">Un toque lo anota.</p>
+      <p class="nota">Un toque lo anota. Prefiere el suero oral. Si tienes diabetes, presión alta, problemas del corazón o los riñones, o estás gestando, pregunta antes a tu médico.</p>
+      <p class="nota">Pendiente de validación médica.</p>
       <form id="f-liq" data-paciente="${estado.id}" class="entrada" novalidate>
         ${grande('q-ml', 'Otra cantidad', 'mL', 'inputmode="numeric"')}${cuandoCampo('q')}
         <p class="error" role="alert"></p><button>Guardar</button></form>
       <h2>Anotado hoy</h2>
-      <div class="lista">${hoyL.length ? hoyL.map(x => `<div class="renglon"><span><strong>${x.ml} mL</strong><small>${L.horaLocal(x.ts)}</small></span>${boton('borrar', 'Borrar', 'enlace', 'liquidos:' + x.id)}</div>`).join('') : '<p class="nota vacio">Nada todavía.</p>'}</div>`;
+      <div class="lista">${hoyL.length ? hoyL.map(x => `<div class="renglon"><span><strong>${x.ml} mL</strong><small>${L.horaLocal(x.ts)}${x.sro ? ' · suero oral' : ''}</small></span>${boton('borrar', 'Borrar', 'enlace', 'liquidos:' + x.id)}</div>`).join('') : '<p class="nota vacio">Nada todavía.</p>'}</div>`;
   }
 
   function vistaAnotarLab() {
@@ -477,6 +541,7 @@
       <div class="lista">
         ${estado.vinculo || hayServidor ? enlaceFila('compartir', 'Compartir con mi médico', estado.vinculo ? 'Compartiendo con ' + esc(estado.vinculo.consultorio) : 'Con tu permiso') : ''}
         ${enlaceFila('informacion', 'Ayuda e información', 'Centros de salud, SAMU y consejos')}
+        ${R.ACTIVO ? enlaceFila('reporte', 'Reporte anónimo', 'Para ver dónde hay más dengue') : ''}
         ${enlaceFila('lepto', 'Preguntas de leptospirosis', estado.ficha.exposicion ? 'Respondidas' : '4 preguntas')}
         ${enlaceFila('ficha', 'Ficha del paciente', esc(nombreDe(estado)) + (f.peso ? ` · ${f.peso} kg` : ''))}
         ${enlaceFila('pacientes', 'Pacientes', libro.pacientes.length === 1 ? 'Cuidar a otra persona' : `${libro.pacientes.length} pacientes`)}
@@ -486,7 +551,8 @@
         ${enlaceFila('privacidad', 'Tus datos', 'Se quedan en este celular')}
       </div>
       <div class="segmentos" role="group" aria-label="Idioma / Language" data-sin-traducir>${[['es', 'Español'], ['en', 'English']].map(([k, t]) => `<button type="button" data-accion="idioma" data-valor="${k}" lang="${k}" aria-pressed="${I.actual() === k}">${t}</button>`).join('')}</div>
-      ${I.actual() === 'en' ? '<p class="nota" data-sin-traducir>The summary for your doctor, the printed chart and reminders stay in Spanish. This translation is pending review.</p>' : ''}`;
+      ${I.actual() === 'en' ? '<p class="nota" data-sin-traducir>The summary for your doctor, the printed chart and reminders stay in Spanish. This translation is pending review.</p>' : ''}
+      <p class="nota autoria">Vigía Dengue es un proyecto gratuito para la comunidad, hecho por Gustavo MS.</p>`;
   }
 
   const inicioChips = valor => {
@@ -578,7 +644,7 @@
 
   function vistaPrivacidad() {
     return `${atras('Más')}<header class="titular"><h1>Tus datos</h1></header>
-      <div class="bloque"><p>Todo se guarda en este celular, sin cuentas.</p><p>Salen del celular solo si tú los envías, compartes, imprimes, copias o aceptas compartirlos con tu médico.</p></div>
+      <div class="bloque"><p>Todo se guarda en este celular, sin cuentas.</p><p>Salen del celular solo si tú los envías, compartes, imprimes, copias o aceptas compartirlos con tu médico.</p>${R.ACTIVO ? '<p>El reporte anónimo solo se envía cuando tocas «Enviar», y no lleva tu nombre.</p>' : ''}</div>
       <p class="nota">Vigía Dengue registra y avisa. No diagnostica ni reemplaza al médico.</p>
       ${boton('borrar-todo', 'Borrar todos los datos', 'peligro')}`;
   }
@@ -643,10 +709,11 @@
     const a = L.porFecha(estado.alarmas);
     if (!a.length) return cerrar();
     pantallaActual = pantallaAlarma;
-    abrir('alarma', `<p><strong>${esc(nombreDe(estado))}</strong></p><h1>Acude ahora al hospital</h1><p>Anotaste un signo de alarma. No esperes al próximo control.</p>${guarda ? '' : `<p><strong>${NO_GUARDADO}</strong></p>`}
+    abrir('alarma', `<p><strong>${esc(nombreDe(estado))}</strong></p><h1>Acude ahora al hospital</h1><p>Anotaste un signo de alarma. No esperes al próximo control ni a que confirmen que es dengue.</p>${guarda ? '' : `<p><strong>${NO_GUARDADO}</strong></p>`}
       <div class="tarjeta">${a.map(x => `<p><span class="nota">Signo anotado ${cuando(x.ts)}</span><br><strong>${L.nombreSigno(x.signo)}</strong></p>`).join('')}</div>
       ${porConfirmar === 'error-alarma' ? '<p><strong>Bórralo solo si no tienes el signo. Si dudas, acude al hospital.</strong></p>' : ''}
-      <div class="columna">${llamar}${boton('ver-resumen', 'Mostrar resumen al médico')}${boton('error-alarma', 'Lo marqué por error')}${boton('salir', 'Cerrar', 'enlace')}</div>
+      <div class="columna">${llamar}${hospitalesCerca()}${boton('ver-resumen', 'Mostrar resumen al médico')}${boton('error-alarma', 'Lo marqué por error')}${boton('salir', 'Cerrar', 'enlace')}</div>
+      ${camasMinsa()}
       ${avisoMedico()}${estado.vinculo ? '<p class="nota">Compartir no avisa a nadie al instante.</p>' : ''}`);
   }
 
@@ -654,7 +721,7 @@
     const estadoC = L.estadoControl(estado, Date.now());
     if (estadoC.tipo === 'dudas') {
       abrir('alarma', `<h1>Si tienes dudas, no esperes</h1><p>No estás seguro sobre: ${estadoC.dudas.join(', ').toLowerCase()}.</p><p>Llama a tu médico ahora o acude al hospital.</p>
-        <div class="columna">${llamar}${boton('ver-resumen', 'Mostrar resumen al médico')}${boton('salir', 'Cerrar', 'enlace')}</div>
+        <div class="columna">${llamar}${hospitalesCerca()}${boton('ver-resumen', 'Mostrar resumen al médico')}${boton('salir', 'Cerrar', 'enlace')}</div>
         ${avisoMedico()}`);
     } else {
       abrir('', `<h1>${guarda ? 'Anotado' : 'No se guardó'}</h1>${guarda ? '' : `<p class="error">${NO_GUARDADO}</p>`}<p>A las ${L.horaLocal(c.ts)} respondiste No a los 8 signos de alarma de la cartilla.</p><p>Si aparece alguno o te sientes peor, anótalo aquí y acude al hospital.</p><p class="nota">Estas preguntas no revisan todo: hay signos que solo ve un médico.</p>${boton('salir', 'Volver', 'principal')}${avisoMedico()}`);
@@ -672,7 +739,7 @@
   const VISTAS = {
     hoy: vistaHoy, resumen: vistaResumen, mas: vistaMas,
     'anotar-otros': vistaAnotarOtros, 'anotar-temp': vistaAnotarTemp, 'anotar-pulso': vistaAnotarPulso, 'anotar-orina': vistaAnotarOrina, 'anotar-liquido': vistaAnotarLiquido, 'anotar-lab': vistaAnotarLab,
-    compartir: vistaCompartir, informacion: vistaInformacion, lepto: vistaLepto, dictar: vistaDictar, empezar: vistaEmpezar, ficha: vistaFicha, pacientes: vistaPacientes, recordatorios: vistaRecordatorios, copia: vistaCopia, instalar: vistaInstalar, privacidad: vistaPrivacidad
+    compartir: vistaCompartir, informacion: vistaInformacion, lepto: vistaLepto, reporte: vistaReporte, dictar: vistaDictar, empezar: vistaEmpezar, ficha: vistaFicha, pacientes: vistaPacientes, recordatorios: vistaRecordatorios, copia: vistaCopia, instalar: vistaInstalar, privacidad: vistaPrivacidad
   };
   const PRINCIPALES = ['hoy', 'resumen', 'mas'];
   const vistaActual = () => VISTAS[location.hash.slice(1)] ? location.hash.slice(1) : 'hoy';
@@ -823,7 +890,7 @@
     'f-liq'(f) {
       const ml = leerNumero(f, 'q-ml', 'la cantidad', 10, 3000, true);
       if (ml === null) throw new Error('Anota la cantidad.');
-      anotar('liquidos', { id: nuevoId(), ts: momento(f, 'q'), ml }, `${ml} mL anotados`);
+      anotar('liquidos', conSuero({ id: nuevoId(), ts: momento(f, 'q'), ml }), `${ml} mL anotados`);
     },
     'f-lab'(f) {
       const r = soloConDatos({
@@ -925,6 +992,7 @@
     try {
       if (form.id === 'f-recordar') return recordar(form);
       if (form.id === 'f-codigo') return revisarCodigo(form);
+      if (form.id === 'f-reporte') return enviarReporte(form);
       if (form.id === 'f-dictar') {
         textoDictado = form.elements['t-dictado'].value.trim();
         if (!textoDictado) throw new Error('Escribe o di algo primero.');
@@ -969,6 +1037,7 @@
     anotarBorrador(e.target);
     if (e.target.id === 'o-cuando') ajustarHorasOrina();
     if (e.target.id === 'r-nombre') { conNombre = e.target.checked ? estado.id : null; return pintarEnSitio(); }
+    if (e.target.id === 'q-sro') { sueroDe = e.target.checked ? estado.id : null; return; }
     if (e.target.id !== 'c-archivo' || !e.target.files[0]) return;
     const archivo = e.target.files[0];
     try {
@@ -1090,7 +1159,11 @@
       try { Object.keys(localStorage).filter(k => k.startsWith('vigia-dengue:')).forEach(k => localStorage.removeItem(k)); } catch (e) { guarda = false; }
       elegirActivo(); ir('hoy');
     },
-    vaso(v) { anotar('liquidos', { id: nuevoId(), ts: Date.now(), ml: Number(v) }, `${v} mL anotados`); pintarEnSitio(); },
+    vaso(v) {
+      const d = { id: nuevoId(), ts: Date.now(), ml: Number(v) };
+      /* La casilla solo vale en la pantalla de líquidos, donde se ve. */
+      anotar('liquidos', vistaActual() === 'anotar-liquido' ? conSuero(d) : d, `${v} mL anotados`); pintarEnSitio();
+    },
     imprimir() { prepararHoja(); window.print(); },
     async compartir() {
       try { await navigator.share({ title: 'Resumen Vigía Dengue', text: L.resumenTexto(estado, Date.now(), opcionesResumen()) }); }
@@ -1151,6 +1224,7 @@
     tomarInvitacion();
     if (['compartir', 'mas'].includes(vistaActual())) revisarServidor();
     if (vistaActual() !== 'dictar') { dictado = null; textoDictado = ''; }
+    if (vistaActual() !== 'anotar-liquido') sueroDe = null;
     if (vistaActual() !== 'compartir') { consentimiento = null; avisoCompartir = ''; }
     if (!['copia', 'recordatorios'].includes(vistaActual())) avisoMas = '';
     /* El aviso de "Deshacer" no debe tapar la pantalla de anotar otra cosa. */

@@ -268,12 +268,13 @@
       const dias = new Map();
       for (const x of liq) {
         const k = fechaLocal(x.ts);
-        dias.set(k, { ts: x.ts, ml: (dias.get(k) || { ml: 0 }).ml + x.ml });
+        const antes = dias.get(k) || { ml: 0, sro: 0 };
+        dias.set(k, { ts: x.ts, ml: antes.ml + x.ml, sro: antes.sro + (x.sro ? x.ml : 0) });
       }
       L.push('', 'Líquidos tomados por día' + (f.metaLiquidos ? ` (meta indicada: ${f.metaLiquidos} mL)` : ''));
       for (const [k, v] of dias) {
         const d = diaEnfermedad(f.inicio, v.ts);
-        L.push(`- ${d >= 1 ? 'D' + d + ' ' : ''}${k.slice(8)}/${k.slice(5, 7)}: ${v.ml} mL`);
+        L.push(`- ${d >= 1 ? 'D' + d + ' ' : ''}${k.slice(8)}/${k.slice(5, 7)}: ${v.ml} mL${v.sro ? ` (${v.sro} mL de suero oral)` : ''}`);
       }
     }
     bloque('Laboratorio', estado.lab, l => [
@@ -493,7 +494,10 @@
           else if (ml <= 3000) { orinas.push(orina(ml)); orinaAqui = true; }
           else omitido = true;
         } else if (enDuda || bebidaDudosa || !(verbo === 'bebe' || nombraBebida || unidad === 'vaso' || unidad === 'botella') || ml < 1 || ml > 5000) omitido = true;
-        else liquidos.push({ lista: 'liquidos', datos: { ml }, etiqueta: `Líquido ${ml} mL` });
+        else {
+          const sro = /^\s*(?:de )?suero\b/.test(despues) || /\bsuero(?: oral)?(?: como| unos)?\s*$/.test(antes);
+          liquidos.push({ lista: 'liquidos', datos: sro ? { ml, sro: true } : { ml }, etiqueta: sro ? `Suero oral ${ml} mL` : `Líquido ${ml} mL` });
+        }
       }
 
       /* "Oriné 300", sin unidad. */

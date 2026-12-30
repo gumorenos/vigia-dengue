@@ -81,9 +81,9 @@ Nombres que la app reconoce hoy: aspirina (ácido acetilsalicílico, Ecotrin), i
 
 Esto es lo que lee el paciente:
 
-> Toma líquidos según la indicación médica. Haz reposo. Paracetamol solo si tu médico lo indicó. Evita los antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) y los corticoides (prednisona, dexametasona). No tomes metamizol (dipirona) sin que te evalúe un médico. Orina al menos cada 6 horas; si no, consulta. Acude a tus controles programados. Si aparecen signos de alarma, acude de inmediato al hospital.
+> Prefiere las sales de rehidratación oral (suero oral), en la cantidad que te indique tu médico. Si tienes diabetes, presión alta, enfermedad del corazón o de los riñones, o estás gestando, pregunta antes qué y cuánto tomar. Haz reposo. Paracetamol solo si tu médico lo indicó. Para la fiebre ayudan también los paños de agua tibia y la ropa ligera. Evita los antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) y los corticoides (prednisona, dexametasona). No tomes metamizol (dipirona) sin que te evalúe un médico. Orina al menos cada 6 horas; si no, consulta. Usa mosquitero, de día y de noche, y repelente; también tu familia. Acude a tus controles programados. Con un solo signo de alarma, acude de inmediato al hospital, sin esperar a que confirmen que es dengue.
 
-Fuente: cartilla, más NTS 211 en lo del metamizol y las 6 horas.
+Fuente: cartilla, más NTS 211 en lo del metamizol y las 6 horas. El suero oral, los paños, la ropa ligera y el mosquitero vienen de comentarios generales de un médico y están pendientes de validación.
 
 ☐ De acuerdo ☐ Cambiar:
 
@@ -138,6 +138,18 @@ La cartilla solo pregunta «¿Puedo tener leptospirosis?». Las cuatro preguntas
 | K4. Riesgo | Diabetes, hipertensión, gestante, otro | Más amplio: embarazo, menor de 1 año o mayor de 65, obesidad mórbida, otras enfermedades y riesgo social, incluida la pobreza extrema o el abandono | Avisa con cualquier obesidad, desde los 65 años, y no pregunta por pobreza ni abandono |  |
 | K5. Fases | Por días: D1 a D4, D5 y D6, D8 a D10; aclara que la crítica no cae en días fijos | Febril 2 a 7 días; la crítica empieza al bajar la fiebre, con más frecuencia hacia el día 4 o 5 (entre el 3 y el 7) | Usa los rótulos de la cartilla en la tabla |  |
 | K6. Metamizol | No lo menciona | Inyectable contraindicado; oral solo con evaluación médica | Avisa |  |
+
+## M. Textos agregados a partir de comentarios generales de un médico
+
+No fue una revisión regla por regla. Falta validarlos.
+
+| Cuándo | Qué dice o hace la app | Su decisión |
+| --- | --- | --- |
+| M1. Días 3 a 7 sin alarma | «La fase crítica suele empezar cuando la fiebre baja, entre los días 3 y 7. Que desaparezca la fiebre no quiere decir que pasó el peligro.» | ☐ De acuerdo ☐ Cambiar |
+| M2. Líquidos | Sugiere el suero oral, permite marcarlo y lo separa en el resumen. No propone cantidades. | ☐ De acuerdo ☐ Cambiar |
+| M3. Orina | Muestra cuántas veces anotó orina en el día, sin calificarlo. | ☐ De acuerdo ☐ Cambiar |
+| M4. Signo de alarma | «No esperes al próximo control ni a que confirmen que es dengue.» Ofrece llamar al 106, buscar hospitales en el mapa y ver las camas de dengue que reporta el Minsa, con aviso de que pueden no estar al día. | ☐ De acuerdo ☐ Cambiar |
+| M5. Prevención, hasta el día 10 | «Mosquitero de día y de noche, repelente para ti y tu familia, y sin agua estancada.» | ☐ De acuerdo ☐ Cambiar |
 
 ## L. Lo que no está comprobado
 
