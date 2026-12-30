@@ -203,9 +203,9 @@
 
   /* Un enlace demasiado largo no abre. Al recortar van primero las alarmas, lo
      último de cada dato y lo de hoy, y después lo más reciente. */
-  function enlaceWhatsApp(estado, ahora) {
+  function enlaceWhatsApp(estado, ahora, opciones) {
     const url = t => 'https://wa.me/?text=' + encodeURIComponent(t);
-    const completo = L.resumenTexto(estado, ahora);
+    const completo = L.resumenTexto(estado, ahora, opciones);
     if (url(completo).length <= 6000) return { url: url(completo), recortado: false };
     const unidades = [];
     for (const k of ['registros', 'orina', 'lab']) for (const x of estado[k]) unidades.push({ k, ts: x.ts, filas: [x] });
@@ -224,7 +224,7 @@
     const armar = n => {
       const parte = { ...estado, registros: [], orina: [], lab: [], liquidos: [] };
       for (const u of orden.slice(0, n)) parte[u.k].push(...u.filas);
-      const lineas = L.resumenTexto(parte, ahora).split('\n');
+      const lineas = L.resumenTexto(parte, ahora, opciones).split('\n');
       lineas.splice(1, 0, '(Resumen recortado: faltan las anotaciones más antiguas.)');
       return url(lineas.join('\n'));
     };

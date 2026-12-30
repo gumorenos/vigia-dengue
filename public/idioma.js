@@ -81,8 +81,10 @@
     // Resumen
     'Para mostrar o enviar a tu médico': 'To show or send to your doctor', 'Para mostrar o enviar a tu médico (datos de ejemplo)': 'To show or send to your doctor (sample data)',
     'Enviar por WhatsApp': 'Send by WhatsApp', 'PDF': 'PDF', 'Copiar': 'Copy', 'Compartir': 'Share',
-    'Lleva datos de salud: tú eliges a quién enviarlo.': 'It contains health data: you choose who gets it.',
-    'Lleva datos de salud: tú eliges a quién enviarlo. Por largo, el de WhatsApp no incluye las anotaciones más antiguas.': 'It contains health data: you choose who gets it. Because of its length, the WhatsApp version leaves out the oldest entries.',
+    'Lleva datos de salud: tú eliges a quién enviarlo. El PDF sí lleva el nombre.': 'It contains health data: you choose who gets it. The PDF does include the name.',
+    'Lleva datos de salud: tú eliges a quién enviarlo. El PDF sí lleva el nombre. Por largo, el de WhatsApp no incluye las anotaciones más antiguas.': 'It contains health data: you choose who gets it. The PDF does include the name. Because of its length, the WhatsApp version leaves out the oldest entries.',
+    'Incluir nombre y teléfono': 'Include name and phone', 'Anotaciones fuera de los días 1 a 10': 'Entries outside days 1 to 10',
+    'Sin fecha de inicio de síntomas: estas anotaciones no tienen día': 'No symptom start date: these entries have no day',
     'Qué ver': 'What to see', 'Gráficos': 'Charts', 'Cartilla': 'Chart', 'Todo': 'All', 'Cartilla por días': 'Day-by-day chart', 'Desliza la tabla para ver los 10 días.': 'Swipe the table to see all 10 days.',
     'Por confirmar con un médico': 'To be confirmed with a doctor', 'Flujo urinario de referencia.': 'Reference urine flow.',
     'La cartilla usa 1 a 1,5 mL/kg/h en adultos. La NTS 211 del Minsa usa 0,5 a 1. La app muestra el número sin calificarlo.': 'The card uses 1 to 1.5 mL/kg/h for adults. NTS 211 uses 0.5 to 1. The app shows the number without judging it.',
@@ -180,10 +182,19 @@
   const minus = t => t.charAt(0).toLowerCase() + t.slice(1);
   const signos = t => t.split(', ').map(x => minus(frase(x.charAt(0).toUpperCase() + x.slice(1)))).join(', ');
 
+  /* Nombres de medicamentos que la app reconoce (ver logica.js). */
+  const MEDICINAS = { 'aspirina': 'aspirin', 'ibuprofeno': 'ibuprofen', 'naproxeno': 'naproxen', 'diclofenaco': 'diclofenac', 'ketorolaco': 'ketorolac', 'ketoprofeno': 'ketoprofen',
+    'meloxicam': 'meloxicam', 'piroxicam': 'piroxicam', 'indometacina': 'indomethacin', 'ácido mefenámico': 'mefenamic acid', 'nimesulida': 'nimesulide', 'aceclofenaco': 'aceclofenac',
+    'celecoxib': 'celecoxib', 'etoricoxib': 'etoricoxib', 'prednisona': 'prednisone', 'prednisolona': 'prednisolone', 'dexametasona': 'dexamethasone', 'betametasona': 'betamethasone',
+    'hidrocortisona': 'hydrocortisone', 'deflazacort': 'deflazacort' };
+  const mayus = t => t.charAt(0).toUpperCase() + t.slice(1);
+  const LAB = [[/plaquetas/g, 'platelets'], [/leucocitos/g, 'white cells'], [/Hto /g, 'Hct '], [/TGO /g, 'AST '], [/TGP /g, 'ALT '], [/PCR /g, 'PCR '], [/leptospirosis: Sí/g, 'leptospirosis: yes'],
+    [/Positivo/g, 'positive'], [/Negativo/g, 'negative'], [/No hecho/g, 'not done'], [/Por evaluar/g, 'to be evaluated'], [/Descartada/g, 'ruled out'], [/Sin evaluar/g, 'not evaluated']];
+
   /* Frases con datos dentro. El orden importa: primero las más precisas. */
   const PATRONES = [
     [/^Paciente de ejemplo · (.+)$/, (m, r) => `Sample patient · ${r}`],
-    [/^(.+)\. No se anota solo\.$/, (m, t) => `${frase(t)}. It is not saved automatically.`],
+    [/^(.+)\. No se anota solo\.$/, (m, t) => `${mayus(signos(t))}. It is not saved automatically.`],
     [/^Día (\d+)$/, (m, n) => `Day ${n}`],
     [/^(?:Fase (\w+|\S+) · )?(domingo|lunes|martes|miércoles|jueves|viernes|sábado) (\d+) de (\w+)$/, (m, fase, d, n, mes) => `${fase ? `${frase(fase.charAt(0).toUpperCase() + fase.slice(1))} phase · ` : ''}${DIAS[d]}, ${MESES[mes]} ${n}`],
     [/^hoy (\d\d:\d\d)$/, (m, h) => `today ${h}`],
@@ -196,7 +207,7 @@
     [/^(.+) tiene un signo de alarma anotado$/, (m, n) => `${n} has a warning sign logged`],
     [/^Van (\d+) h desde la última orina anotada$/, (m, h) => `${h} h since the last urine entry`],
     [/^Anotaste (.+)\. Con eso, te deben ver y vigilar en un establecimiento de salud, aunque no tengas signos de alarma\.$/, (m, r) => `You logged ${r.split(/, (?!lejos)/).map(x => RIESGO[x] || frase(x)).join(', ')}. With that, you should be seen and monitored at a health facility, even without warning signs.`],
-    [/^Anotaste (.+)\. Con dengue hay que evitar antiinflamatorios y corticoides\. Consulta hoy a tu médico\.$/, (m, r) => `You logged ${r}. With dengue, anti-inflammatories and corticosteroids must be avoided. Contact your doctor today.`],
+    [/^Anotaste (.+)\. Con dengue hay que evitar antiinflamatorios y corticoides\. Consulta hoy a tu médico\.$/, (m, r) => `You logged ${lista(r, MEDICINAS)}. With dengue, anti-inflammatories and corticosteroids must be avoided. Contact your doctor today.`],
     [/^Pasaron ([\d.]+) h entre una orina y otra$/, (m, h) => `${h} h passed between two urine entries`],
     [/^(.+)\. También cuenta si te duele al tocar la barriga\.$/, (m, s) => `${frase(s)}. It also counts if your belly hurts when touched.`],
     [/^(.+)\. De cualquier tipo: encías, nariz, moretones en la piel, sangrado vaginal o menstruación muy abundante\.$/, (m, s) => `${frase(s)}. Any kind: gums, nose, bruises on the skin, vaginal bleeding or a very heavy period.`],
@@ -206,7 +217,7 @@
     [/^No estás seguro sobre: (.+)\.$/, (m, t) => `You are not sure about: ${signos(t)}.`],
     [/^Signos anotados: (.+)\.$/, (m, t) => `Signs logged: ${signos(t)}.`],
     [/^La vez anterior fue (.+)\.$/, (m, c) => `Last time was ${frase(c)}.`],
-    [/^Pregunta (\d+) de (\d+)$|^· pregunta (\d+) de (\d+)$/i, (m, a, b, c, d) => `· question ${a || c} of ${b || d}`],
+    [/^· pregunta (\d+) de (\d+)$/i, (m, a, b) => `· question ${a} of ${b}`],
     [/^Signo anotado (.+)$/, (m, c) => `Sign logged ${frase(c)}`],
     [/^A las (\d\d:\d\d) respondiste (.+)$/, (m, h, r) => `At ${h} you answered ${r}`],
     [/^Paciente: (.+)\. Cambiar$/, (m, n) => `Patient: ${frase(n)}. Change`],
@@ -243,7 +254,7 @@
     [/^(\d+ mL) en (\S+ h)$/, (m, v, h) => `${v} in ${h}`],
     [/^Alarma: (.+)$/, (m, s) => `Alarm: ${frase(s)}`],
     [/^Preguntas de alarma: (.+)$/, (m, t) => `Warning-sign questions: ${({ 'con un Sí': 'one Yes', 'con dudas': 'unsure', 'No a los 8 signos': 'No to all 8', 'incompleto': 'incomplete' })[t] || t}`],
-    [/^Análisis: (.*)$/, (m, t) => `Lab: ${t.replace('plaquetas', 'platelets').replace('leucocitos', 'white cells').replace('Hto ', 'Hct ').replace(/Positivo/g, 'positive').replace(/Negativo/g, 'negative').replace(/No hecho/g, 'not done').replace('Por evaluar', 'to be evaluated').replace('Descartada', 'ruled out').replace('Sin evaluar', 'not evaluated')}`],
+    [/^Análisis: (.*)$/, (m, t) => `Lab: ${LAB.reduce((r, [de, a]) => r.replace(de, a), t)}`],
     [/^((?:con fiebre|sin fiebre|[\d.]+ °C|pulso \d+|llenado \S+ s|PA \d+\/\d+)(?:, (?:con fiebre|sin fiebre|[\d.]+ °C|pulso \d+|llenado \S+ s|PA \d+\/\d+))*)$/, (m, t) => t.replace('con fiebre', 'fever').replace('sin fiebre', 'no fever').replace('pulso', 'pulse').replace('llenado', 'refill').replace('PA ', 'BP ')],
     [/^(Sí|No) (\d\d:\d\d)$/, (m, r, h) => `${r === 'Sí' ? 'Yes' : 'No'} ${h}`],
     [/^(Temperatura|Plaquetas|Hematocrito) por día de enfermedad$/, (m, t) => `${frase(t)} by day of illness`],

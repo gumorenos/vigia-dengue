@@ -108,3 +108,13 @@ test('el ejemplo no tiene registros en el futuro, ni de madrugada', () => {
   const e = L.ejemplo(temprano);
   for (const x of [...e.registros, ...e.orina, ...e.lab]) assert.ok(x.ts <= temprano);
 });
+
+test('el resumen puede salir sin nombre ni teléfono', () => {
+  const e = L.ejemplo(ahora);
+  e.ficha.nombre = 'Ana Prueba';
+  e.ficha.telefono = '900000001';
+  assert.match(L.resumenTexto(e, ahora), /Ana Prueba/);
+  const sin = L.resumenTexto(e, ahora, { sinNombre: true });
+  assert.doesNotMatch(sin, /Ana Prueba|900000001/);
+  assert.match(sin, /hoy es el día 5/);
+});

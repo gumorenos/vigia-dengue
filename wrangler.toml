@@ -1,5 +1,5 @@
 # Cloudflare Pages: entorno de staging. Solo se publica la carpeta public/.
-# No hay comando de compilación ni funciones.
+# El comando de compilación solo corre las pruebas; si fallan, no se publica.
 name = "vigia-dengue-staging"
 pages_build_output_dir = "public"
 compatibility_date = "2026-12-01"

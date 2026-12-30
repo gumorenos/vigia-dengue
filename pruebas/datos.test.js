@@ -109,3 +109,11 @@ test('WhatsApp: un resumen largo se recorta y conserva las alarmas y lo último'
   assert.match(t, /pulso 299/);
   assert.doesNotMatch(t, /pulso 100\b/);
 });
+
+test('WhatsApp: sin nombre no viajan el nombre ni el teléfono en la dirección', () => {
+  const e = { ...L.vacio(), alarmas: [{ ts: hace(2), signo: 'sangrado' }] };
+  e.ficha = { ...e.ficha, nombre: 'Ana Prueba', telefono: '900000001' };
+  const t = decodeURIComponent(D.enlaceWhatsApp(e, ahora, { sinNombre: true }).url);
+  assert.doesNotMatch(t, /Ana Prueba|900000001/);
+  assert.match(t, /sangrado/i);
+});

@@ -191,7 +191,7 @@
   let hayServidor = null;
   const revisarServidor = () => C.hayServidor().then(r => {
     hayServidor = r;
-    if (capa.hidden && vistaActual() === 'compartir') pintarEnSitio();
+    if (capa.hidden && ['compartir', 'mas'].includes(vistaActual())) pintarEnSitio();
   });
 
   /* ---------- Centros e información ---------- */
@@ -385,17 +385,33 @@
        <p class="nota">Anota solo lo que tengas.</p>${cuandoCampo('v')}`);
   }
 
+  /* Horas entre la orina anterior y la hora que se está anotando. Se redondea
+     hacia arriba, para que 6 h y unos minutos no queden en 6. */
+  function horasHasta(ts) {
+    const ant = ultimo(estado.orina, o => o.ml !== 0 && o.ts < ts);
+    const horas = ant ? Math.ceil((ts - ant.ts) / 360000) / 10 : null;
+    return horas >= 0.25 && horas <= 24 ? { ant, horas } : { ant: null, horas: '' };
+  }
+  /* Si se cambia la hora, la sugerencia se recalcula. Lo escrito no se toca. */
+  function ajustarHorasOrina() {
+    const form = app.querySelector('#f-orina');
+    if (!form) return;
+    const caja = form.elements['o-horas'], nota = form.querySelector('#o-anterior');
+    const elegida = new Date(form.elements['o-cuando'].value || Date.now()).getTime();
+    const { ant, horas } = horasHasta(elegida);
+    const escrito = 'o-horas' in (borrador[claveBorrador(form)] || {});
+    if (!escrito) caja.value = horas;
+    nota.textContent = ant ? `La vez anterior fue ${cuando(ant.ts)}.` : '';
+  }
+
   function vistaAnotarOrina() {
-    const ant = ultimo(estado.orina, o => o.ml !== 0);
-    /* Hacia arriba, para que 6 h y unos minutos no queden en 6. */
-    const horas = ant ? Math.ceil((Date.now() - ant.ts) / 360000) / 10 : null;
-    const sugeridas = horas >= 0.25 && horas <= 24 ? horas : '';
+    const { ant, horas: sugeridas } = horasHasta(Date.now());
     return entrada('Orina', 'f-orina',
       `${grande('o-ml', 'Cuánto', 'mL', 'inputmode="numeric"')}
        <div class="rapidas">${[100, 200, 300, 400].map(v => boton('poner', `${v}`, '', 'o-ml:' + v)).join('')}</div>
        <label class="casilla" for="o-sinmedir"><input type="checkbox" id="o-sinmedir" name="o-sinmedir">Orinó, pero no medí cuánto</label>
        ${grande('o-horas', 'Horas desde la vez anterior', 'h', `inputmode="decimal" value="${sugeridas}"`)}
-       ${sugeridas ? `<p class="nota">La vez anterior fue ${cuando(ant.ts)}.</p>` : ''}
+       <p class="nota" id="o-anterior">${ant ? `La vez anterior fue ${cuando(ant.ts)}.` : ''}</p>
        <fieldset><legend>Color</legend>${fichas('o-color', L.COLORES_ORINA.map((c, i) => [c, `<i class="muestra m${i}"></i>${c}`]))}</fieldset>
        ${cuandoCampo('o')}
        <p class="nota">Con tu peso se calcula el flujo: mL ÷ (kg × horas).</p>`);
@@ -434,13 +450,17 @@
     x => porConfirmar === `borrar${x.l}:${x.id}` && L.esDeAlarma(estado, x.l, x.id) ? '<b class="alerta" role="alert">Bórralo solo si no tienes el signo. Si dudas, acude al hospital.</b>' : '');
 
   /* ---------- Resumen para el médico ---------- */
+  /* El texto que se envía va sin nombre ni teléfono, salvo que se marquen. */
+  let conNombre = null;
+  const opcionesResumen = () => ({ sinNombre: conNombre !== estado.id });
   function vistaResumen() {
-    const wa = D.enlaceWhatsApp(estado, Date.now());
+    const wa = D.enlaceWhatsApp(estado, Date.now(), opcionesResumen());
     const pestanas = { graficos: ['Gráficos', graficos], cartilla: ['Cartilla', () => tablaCartilla() + '<p class="nota">Desliza la tabla para ver los 10 días.</p>'], todo: ['Todo', anotaciones] };
     return `<header class="titular"><h1>Resumen</h1><p>Para mostrar o enviar a tu médico${estado.ejemplo ? ' (datos de ejemplo)' : ''}</p></header>
+      <label class="casilla" for="r-nombre"><input type="checkbox" id="r-nombre"${conNombre === estado.id ? ' checked' : ''}>Incluir nombre y teléfono</label>
       <a class="boton principal" href="${esc(wa.url)}" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
       <div class="acciones">${boton('imprimir', 'PDF')}${boton('copiar', 'Copiar')}${navigator.share ? boton('compartir', 'Compartir') : ''}</div>
-      <p class="nota">Lleva datos de salud: tú eliges a quién enviarlo.${wa.recortado ? ' Por largo, el de WhatsApp no incluye las anotaciones más antiguas.' : ''}</p>
+      <p class="nota">Lleva datos de salud: tú eliges a quién enviarlo. El PDF sí lleva el nombre.${wa.recortado ? ' Por largo, el de WhatsApp no incluye las anotaciones más antiguas.' : ''}</p>
       <p class="nota" id="copiado" aria-live="polite"></p><textarea id="resumen-texto" rows="10" readonly hidden aria-label="Resumen"></textarea>
       <div class="segmentos" role="group" aria-label="Qué ver">${Object.entries(pestanas).map(([k, [t]]) => `<button type="button" data-accion="pestana" data-valor="${k}" aria-pressed="${k === pestanaResumen}">${t}</button>`).join('')}</div>
       ${pestanas[pestanaResumen][1]()}
@@ -455,7 +475,7 @@
     const copiaAnterior = leer(CLAVE_COPIA);
     return `<header class="titular"><h1>Más</h1></header>
       <div class="lista">
-        ${enlaceFila('compartir', 'Compartir con mi médico', estado.vinculo ? 'Compartiendo con ' + esc(estado.vinculo.consultorio) : 'Con tu permiso')}
+        ${estado.vinculo || hayServidor ? enlaceFila('compartir', 'Compartir con mi médico', estado.vinculo ? 'Compartiendo con ' + esc(estado.vinculo.consultorio) : 'Con tu permiso') : ''}
         ${enlaceFila('informacion', 'Ayuda e información', 'Centros de salud, SAMU y consejos')}
         ${enlaceFila('lepto', 'Preguntas de leptospirosis', estado.ficha.exposicion ? 'Respondidas' : '4 preguntas')}
         ${enlaceFila('ficha', 'Ficha del paciente', esc(nombreDe(estado)) + (f.peso ? ` · ${f.peso} kg` : ''))}
@@ -666,11 +686,12 @@
       return;
     }
     const principal = PRINCIPALES.includes(v);
-    const marca = principal ? `<div class="marca"><a class="quien" href="#pacientes" aria-label="Paciente: ${esc(nombreDe(estado))}. Cambiar">${esc(nombreDe(estado))}<span aria-hidden="true">▾</span></a><span>${v === 'hoy' ? fechaHoy() : 'Vigía Dengue'}</span></div>
+    const marca = principal ? `<div class="marca"><a class="quien" href="#pacientes" aria-label="Paciente: ${esc(nombreDe(estado))}. Cambiar"><span class="nombre">${esc(nombreDe(estado))}</span><span aria-hidden="true">▾</span></a><span>${v === 'hoy' ? fechaHoy() : 'Vigía Dengue'}</span></div>
       ${avisoMedico()}${estado.ejemplo ? `<div class="ejemplo"><span>Datos de ejemplo</span>${boton('borrar-paciente', 'Quitar el ejemplo', 'enlace', estado.id)}</div>` : ''}` : '';
     app.innerHTML = `${marca}${problemas}${VISTAS[v]()}
       ${principal ? `<nav aria-label="Secciones">${[['hoy', 'Hoy', 'sol'], ['resumen', 'Resumen', 'hoja'], ['mas', 'Más', 'puntos']].map(([k, t, d]) => `<a href="#${k}"${k === v ? ' aria-current="page"' : ''}>${icono(d)}${t}</a>`).join('')}</nav>` : ''}`;
     ponerBorrador();
+    ajustarHorasOrina();
     ponerRegla();
     const t = app.querySelector('.desliza');
     const dia = L.diaEnfermedad(estado.ficha.inicio, Date.now());
@@ -946,6 +967,8 @@
   });
   app.addEventListener('change', async e => {
     anotarBorrador(e.target);
+    if (e.target.id === 'o-cuando') ajustarHorasOrina();
+    if (e.target.id === 'r-nombre') { conNombre = e.target.checked ? estado.id : null; return pintarEnSitio(); }
     if (e.target.id !== 'c-archivo' || !e.target.files[0]) return;
     const archivo = e.target.files[0];
     try {
@@ -1070,7 +1093,7 @@
     vaso(v) { anotar('liquidos', { id: nuevoId(), ts: Date.now(), ml: Number(v) }, `${v} mL anotados`); pintarEnSitio(); },
     imprimir() { prepararHoja(); window.print(); },
     async compartir() {
-      try { await navigator.share({ title: 'Resumen Vigía Dengue', text: L.resumenTexto(estado, Date.now()) }); }
+      try { await navigator.share({ title: 'Resumen Vigía Dengue', text: L.resumenTexto(estado, Date.now(), opcionesResumen()) }); }
       catch (e) { if (e.name !== 'AbortError') document.getElementById('copiado').textContent = 'No se pudo compartir. Usa Copiar resumen.'; }
     },
     'guardar-copia'() {
@@ -1086,7 +1109,7 @@
       pedidoInstalar = null; p.prompt(); await p.userChoice; pintarEnSitio();
     },
     async copiar() {
-      const texto = L.resumenTexto(estado, Date.now());
+      const texto = L.resumenTexto(estado, Date.now(), opcionesResumen());
       const aviso = document.getElementById('copiado');
       try { await navigator.clipboard.writeText(texto); aviso.textContent = 'Resumen copiado. Pégalo en un mensaje para tu médico.'; }
       catch (e) {
@@ -1126,7 +1149,7 @@
     if (!history.state) { pasos++; history.replaceState({ pasos }, ''); }
     porConfirmar = null;
     tomarInvitacion();
-    if (vistaActual() === 'compartir') revisarServidor();
+    if (['compartir', 'mas'].includes(vistaActual())) revisarServidor();
     if (vistaActual() !== 'dictar') { dictado = null; textoDictado = ''; }
     if (vistaActual() !== 'compartir') { consentimiento = null; avisoCompartir = ''; }
     if (!['copia', 'recordatorios'].includes(vistaActual())) avisoMas = '';
@@ -1163,7 +1186,7 @@
   guardarLibro();
   tomarInvitacion();
   pintar();
-  if (vistaActual() === 'compartir') revisarServidor();
+  if (['compartir', 'mas'].includes(vistaActual())) revisarServidor();
   enviarPendientes();
   window.addEventListener('online', () => { enviarPendientes(); if (vistaActual() === 'compartir') revisarServidor(); });
 

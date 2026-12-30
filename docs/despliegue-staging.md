@@ -2,7 +2,7 @@
 
 La rama `staging` publica las pruebas. La rama `main` lleva el código de producción.
 
-El repositorio ya trae lo necesario: `wrangler.toml` (nombre del proyecto y carpeta `public/`) y `public/_headers` (cabeceras de seguridad y petición a los buscadores de no indexar). No hay comando de compilación.
+El repositorio ya trae lo necesario: `wrangler.toml` (nombre del proyecto y carpeta `public/`) y `public/_headers` (cabeceras de seguridad y petición a los buscadores de no indexar). El comando de compilación no genera nada: corre las pruebas (`node --test pruebas/*.test.js`, con la versión de Node de `.node-version`) y, si alguna falla, no se publica.
 
 ## Conectarlo una vez
 
@@ -11,7 +11,7 @@ El repositorio ya trae lo necesario: `wrangler.toml` (nombre del proyecto y carp
 3. Completa:
    - Project name: `vigia-dengue-staging` (debe coincidir con `wrangler.toml`)
    - Production branch: `staging`
-   - Build command: vacío
+   - Build command: `node --test pruebas/*.test.js`
    - Build output directory: `public`
 4. **Save and Deploy**.
 
@@ -23,7 +23,7 @@ Cada vez que se sube algo a `staging`, Cloudflare vuelve a publicar solo. Cloudf
 
 ## Producción
 
-Un segundo proyecto de Pages, `vigia-dengue`, sobre el mismo repositorio: rama de producción `main`, sin comando de compilación y carpeta de salida `public`. `wrangler.toml` conserva el nombre del proyecto de staging.
+Un segundo proyecto de Pages, `vigia-dengue`, sobre el mismo repositorio: rama de producción `main`, el mismo comando de compilación y carpeta de salida `public`. `wrangler.toml` conserva el nombre del proyecto de staging.
 
 Para publicar un cambio: probarlo en `staging` y después llevar esos mismos commits a `main`.
 

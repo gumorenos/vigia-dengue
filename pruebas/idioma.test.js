@@ -15,3 +15,10 @@ test('traduce frases con datos', () => {
 test('deja igual lo que no conoce, como los nombres', () => {
   assert.strictEqual(I.traducir('Ana Prueba'), 'Ana Prueba');
 });
+
+test('traduce signos, análisis y medicamentos dentro de frases', () => {
+  assert.strictEqual(I.traducir('Dolor abdominal intenso, Vómitos persistentes. No se anota solo.'), 'Severe abdominal pain, persistent vomiting. It is not saved automatically.');
+  assert.strictEqual(I.traducir('Análisis: TGO 80, TGP 60, leptospirosis: Sí'), 'Lab: AST 80, ALT 60, leptospirosis: yes');
+  assert.match(I.traducir('Anotaste ibuprofeno, dexametasona. Con dengue hay que evitar antiinflamatorios y corticoides. Consulta hoy a tu médico.'), /^You logged ibuprofen, dexamethasone\./);
+  assert.strictEqual(I.traducir('Pregunta 1 de 8'), 'Question 1 of 8');
+});

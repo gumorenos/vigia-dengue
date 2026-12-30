@@ -224,7 +224,10 @@
   const textoOrina = o => o.ml == null ? 'orinó, sin medir' : `${o.ml} mL${o.horas != null ? ` en ${o.horas} h` : ''}`;
 
   /* Texto plano para enviar o leer al médico. */
-  function resumenTexto(estado, ahora) {
+  /* Con `sinNombre` no salen el nombre ni el teléfono: es lo que se envía por
+     mensaje, salvo que la persona marque que los quiere incluir. */
+  function resumenTexto(estado, ahora, opciones) {
+    const sinNombre = !!(opciones && opciones.sinNombre);
     const f = estado.ficha || {};
     const L = [];
     const cuando = ts => {
@@ -233,8 +236,9 @@
       return `${d ? 'D' + d + ' ' : ''}${dia}/${m} ${horaLocal(ts)}`;
     };
     L.push('Vigía Dengue: resumen para el médico' + (estado.ejemplo ? ' (DATOS DE EJEMPLO)' : ''));
-    L.push(`Paciente: ${f.nombre || 'sin nombre'}${f.edad != null ? ', ' + f.edad + ' años' : ''}${f.peso ? ', ' + f.peso + ' kg' : ''}${f.talla ? ', ' + f.talla + ' m' : ''}`);
-    if (f.telefono) L.push('Teléfono: ' + f.telefono);
+    const quien = [!sinNombre && (f.nombre || 'sin nombre'), f.edad != null && f.edad + ' años', f.peso && f.peso + ' kg', f.talla && f.talla + ' m'].filter(Boolean).join(', ');
+    L.push('Paciente: ' + (quien || 'nombre no incluido'));
+    if (f.telefono && !sinNombre) L.push('Teléfono: ' + f.telefono);
     const ant = antecedentes(f);
     L.push('Antecedentes: ' + (ant.join(', ') || 'no anotados'));
     L.push('Medicamentos: ' + (f.medicamentos || 'no anotados'));
