@@ -11,7 +11,13 @@
     // General
     'Hoy': 'Today', 'Resumen': 'Summary', 'Más': 'More', 'Secciones': 'Sections', 'Volver': 'Back', 'Cancelar': 'Cancel', 'Guardar': 'Save', 'Borrar': 'Delete', 'Cerrar': 'Close', 'Listo': 'Done', 'Sí': 'Yes', 'No': 'No',
     'Toca otra vez para confirmar': 'Tap again to confirm', 'Deshacer': 'Undo', 'Anotado': 'Saved', 'Anotar': 'Add', 'Sin datos': 'No data', 'Sin dato': 'No data',
-    'En pruebas, sin revisión médica. No usar con pacientes reales.': 'Test version, not medically reviewed. Do not use with real patients.',
+    'No está validada por un médico ni lo reemplaza. Con signos de alarma, ve a un establecimiento de salud o llama al': 'Not validated by a doctor and does not replace one. With warning signs, go to a health facility or call',
+    'Hoy.': 'Today.', 'Tienes fiebre.': 'You have a fever.', 'La fiebre bajó.': 'The fever went down.', 'Sin fiebre hoy.': 'No fever today.', 'Acude al hospital.': 'Go to hospital.',
+    'No es el final: ahora toca vigilar más de cerca.': 'It is not over: now watch more closely.',
+    'hoy': 'today', 'Fiebre': 'Fever', 'Crítica': 'Critical', 'Recuperación': 'Recovery', 'Anota la temperatura para ver la curva.': 'Log your temperature to see the curve.',
+    'Pulso, análisis': 'Pulse, labs', 'Varios datos en una frase': 'Several entries in one sentence',
+    'Desliza para ajustar': 'Swipe to adjust', 'Escribir el número': 'Type the number',
+    'Líquidos de hoy:': "Today's fluids:", 'Salir sin guardar': 'Exit without saving', 'Compartir no avisa a nadie al instante.': 'Sharing does not alert anyone instantly.',
     'Datos de ejemplo': 'Sample data', 'Quitar el ejemplo': 'Remove sample', 'Paciente de ejemplo': 'Sample patient',
     'Este navegador no está guardando los datos.': 'This browser is not saving your data.',
     'No se pudieron leer unos datos guardados antes. Quedaron apartados en este navegador.': 'Some previously saved data could not be read. It was set aside in this browser.',
@@ -20,7 +26,7 @@
     'Anota en segundos, revisa los signos de alarma y muestra todo ordenado en tu control.': 'Log in seconds, check warning signs and show everything in order at your check-up.',
     'Tu médico te invitó a compartir. Primero anota lo básico; después te pedirá permiso.': 'Your doctor invited you to share. First enter the basics; then you will be asked for permission.',
     'Empezar': 'Start', 'Ver un ejemplo': 'See an example', 'Tengo una copia de seguridad': 'I have a backup',
-    'No diagnostica ni reemplaza al médico. Tus datos se quedan en este celular.': 'It does not diagnose or replace a doctor. Your data stays on this phone.',
+    'No diagnostica. Tus datos se quedan en este celular.': 'It does not diagnose. Your data stays on this phone.',
     'Con dolor de barriga muy fuerte, vómitos que no paran, sangrado, mucho sueño, desmayo o falta de aire, acude al hospital.': 'With severe belly pain, nonstop vomiting, bleeding, unusual sleepiness, fainting or shortness of breath, go to hospital.',
     // Hoy
     'Falta la fecha en que empezaron los síntomas.': 'The date symptoms started is missing.', 'Completar la ficha': 'Complete the profile',
@@ -129,7 +135,7 @@
     'Cuenta lo que quieres anotar': 'Say what you want to log', 'Temperatura 38 y medio, tomé dos vasos, oriné 300': 'Temperatura 38 y medio, tomé dos vasos, oriné 300', 'Por ahora solo entiende español.': 'For now it only understands Spanish.',
     'Hablar': 'Speak', 'La voz la reconoce tu navegador y puede enviarla a su proveedor. También puedes usar el micrófono del teclado.': 'Your browser recognizes your voice and may send it to its provider. You can also use the keyboard microphone.', 'Puedes usar el micrófono de tu teclado.': 'You can use your keyboard microphone.',
     'Revisar': 'Review', 'Esto entendí': 'This is what I understood', 'Guardar lo marcado': 'Save the checked items', 'Mencionaste un signo de alarma': 'You mentioned a warning sign', 'Sí, lo tengo': 'Yes, I have it',
-    'No entendí ningún dato. Prueba como en el ejemplo o usa las casillas de Hoy.': 'I did not understand any data. Try it like the example or use the boxes on Today.', 'Escribe o di algo primero.': 'Type or say something first.', 'Marca al menos uno.': 'Check at least one.',
+    'No entendí ningún dato. Prueba como en el ejemplo o usa los botones de Hoy.': 'I did not understand any data. Try it like the example or use the buttons on Today.', 'Escribe o di algo primero.': 'Type or say something first.', 'Marca al menos uno.': 'Check at least one.',
     'No se pudo escuchar. Usa el micrófono del teclado o escribe.': 'Could not hear. Use the keyboard microphone or type.', 'No se pudo escuchar. Escribe o usa el teclado.': 'Could not hear. Type or use the keyboard.',
     // Alarmas
     'Dolor abdominal intenso': 'Severe abdominal pain', 'Vómitos persistentes': 'Persistent vomiting', 'Sangrado': 'Bleeding', 'Somnolencia o irritabilidad': 'Sleepiness or irritability', 'Mareo o desmayo': 'Dizziness or fainting', 'Dificultad respiratoria': 'Difficulty breathing', 'Orina muy escasa': 'Very little urine', 'Extremidades frías': 'Cold hands or feet',
@@ -137,8 +143,6 @@
     'No estoy seguro': 'Not sure', 'Volver a la pregunta anterior': 'Previous question', 'Salir sin guardar': 'Exit without saving', 'Con un solo Sí, la app te indica ir al hospital sin esperar al final.': 'With a single Yes, the app tells you to go to hospital without waiting for the end.',
     'Si el botón no llama, marca 106 en tu teléfono. Es gratuito.': 'If the button does not call, dial 106 on your phone. It is free.',
     'Acude ahora al hospital': 'Go to hospital now', 'Mostrar resumen al médico': 'Show summary to the doctor', 'Lo marqué por error': 'I marked it by mistake',
-    'La app registra y avisa. No diagnostica ni reemplaza al médico.': 'The app records and warns. It does not diagnose or replace a doctor.',
-    'La app registra y avisa. No diagnostica ni reemplaza al médico. Compartir no avisa a nadie al instante.': 'The app records and warns. It does not diagnose or replace a doctor. Sharing does not alert anyone instantly.',
     'Si tienes dudas, no esperes': 'If in doubt, do not wait', 'Llama a tu médico ahora o acude al hospital.': 'Call your doctor now or go to hospital.',
     'Si aparece alguno, anótalo aquí y acude al hospital.': 'If any appears, log it here and go to hospital.', '¿Qué signo tienes?': 'Which sign do you have?', '¿Es otra cosa y te preocupa? Consulta a tu médico o acude al hospital.': 'Something else worrying you? Contact your doctor or go to hospital.',
     // Mensajes
@@ -227,6 +231,12 @@
     [/^(Sí|No) (\d\d:\d\d)$/, (m, r, h) => `${r === 'Sí' ? 'Yes' : 'No'} ${h}`],
     [/^(Temperatura|Plaquetas|Hematocrito) por día de enfermedad$/, (m, t) => `${frase(t)} by day of illness`],
     [/^Plaquetas \(\/mm³\)$/, () => 'Platelets (/mm³)'],
+    [/^Día (\d+)\.$/, (m, d) => `Day ${d}.`],
+    [/^Pregunta (\d+) de (\d+)$/, (m, a, b) => `Question ${a} of ${b}`],
+    [/^(domingo|lunes|martes|miércoles|jueves|viernes|sábado) (\d+) (ene|feb|mar|abr|may|jun|jul|ago|set|oct|nov|dic)$/, (m, d, n, mes) =>
+      `${{ domingo: 'Sun', lunes: 'Mon', martes: 'Tue', 'miércoles': 'Wed', jueves: 'Thu', viernes: 'Fri', 'sábado': 'Sat' }[d]}, ${{ ene: 'Jan', feb: 'Feb', mar: 'Mar', abr: 'Apr', may: 'May', jun: 'Jun', jul: 'Jul', ago: 'Aug', set: 'Sep', oct: 'Oct', nov: 'Nov', dic: 'Dec' }[mes]} ${n}`],
+    [/^(\d+\/\d+ · )?(\d+) lpm · (.+)$/, (m, a, n, c) => `${a || ''}${n} bpm · ${frase(c)}`],
+    [/^([\d.,\s]+) plaquetas · (.+)$/, (m, n, c) => `${n} platelets · ${frase(c)}`],
     [/^D(\d+), (.+?): (.+)$/, (m, d, c, v) => `D${d}, ${frase(c)}: ${v}`]
   ];
 

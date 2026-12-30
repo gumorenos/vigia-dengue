@@ -1,7 +1,7 @@
 /* Uso sin internet. Primero la red, para que un cambio en las reglas llegue
    apenas haya conexión; si no hay o demora, la copia guardada. */
-const VERSION = 'vigia-dengue-v3';
-const ARCHIVOS = ['./', 'estilos.css', 'idioma.js', 'logica.js', 'datos.js', 'vistas.js', 'compartir.js', 'app.js', 'manifest.webmanifest',
+const VERSION = 'vigia-dengue-v4';
+const ARCHIVOS = ['./', 'estilos.css', 'fuentes/bricolage.woff2', 'idioma.js', 'logica.js', 'datos.js', 'vistas.js', 'compartir.js', 'app.js', 'manifest.webmanifest',
   'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png', 'iconos/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

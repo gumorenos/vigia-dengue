@@ -22,13 +22,13 @@
     let g = `<svg viewBox="0 0 340 146" role="img" aria-label="${titulo} por día de enfermedad">`;
     for (let i = 0; i < 3; i++) {
       const v = min + margen / 2 + (max - min - margen) * i / 2;
-      g += `<line x1="46" x2="320" y1="${Y(v)}" y2="${Y(v)}" stroke="#d8dee9"/><text x="40" y="${Y(v) + 4}" text-anchor="end">${formato(v)}</text>`;
+      g += `<line x1="46" x2="320" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6dcc6"/><text x="40" y="${Y(v) + 4}" text-anchor="end">${formato(v)}</text>`;
     }
     for (let d = 1; d <= 10; d++) g += `<text x="${X(d + 0.5)}" y="142" text-anchor="middle">D${d}</text>`;
-    g += `<polyline points="${puntos.map(p => X(p.x) + ',' + Y(p.v)).join(' ')}" fill="none" stroke="#2a78d6" stroke-width="2"/>`;
+    g += `<polyline points="${puntos.map(p => X(p.x) + ',' + Y(p.v)).join(' ')}" fill="none" stroke="#e4701e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
     for (const p of puntos) {
       const txt = `D${p.dia}, ${cuando(p.ts)}: ${p.v.toLocaleString('es-PE')} ${unidad}`;
-      g += `<circle cx="${X(p.x)}" cy="${Y(p.v)}" r="4" fill="#2a78d6" stroke="#fff" stroke-width="2"/><circle class="toque" cx="${X(p.x)}" cy="${Y(p.v)}" r="13" tabindex="0" data-accion="punto" data-valor="${esc(txt)}"><title>${esc(txt)}</title></circle>`;
+      g += `<circle cx="${X(p.x)}" cy="${Y(p.v)}" r="4.5" fill="#e4701e" stroke="#fffdf8" stroke-width="2"/><circle class="toque" cx="${X(p.x)}" cy="${Y(p.v)}" r="13" tabindex="0" data-accion="punto" data-valor="${esc(txt)}"><title>${esc(txt)}</title></circle>`;
     }
     const u = puntos[puntos.length - 1];
     const baja = puntos.length > 1 && puntos[puntos.length - 2].v > u.v && Y(u.v) < 112;
@@ -42,6 +42,44 @@
       ${grafico(f, 'Plaquetas', '/mm³', p.lab, 'plt', v => Math.round(v / 1000) + ' mil')}
       ${grafico(f, 'Hematocrito', '%', p.lab, 'hto', v => v.toFixed(0))}
       <p class="nota">Los gráficos solo muestran lo anotado. No indican si un valor es normal.</p>`;
+  }
+
+  /* La curva de temperatura sobre los 10 días de la cartilla, con sus fases.
+     No marca ningún límite: solo lo anotado. */
+  function curva(p, ahora) {
+    const f = p.ficha, hoy = L.diaEnfermedad(f.inicio, ahora);
+    if (hoy == null) return '';
+    const W = 350, H = 170, paso = (W - 20) / 10;
+    const x = d => 10 + paso * (d - 0.5);
+    const puntos = L.porFecha(p.registros).filter(r => r.temp != null).map(r => {
+      const d = L.diaEnfermedad(f.inicio, r.ts), t = new Date(r.ts);
+      return { d, x: x(d) + ((t.getHours() + t.getMinutes() / 60) / 24 - 0.5) * paso * 0.8, v: r.temp };
+    }).filter(q => q.d >= 1 && q.d <= 10);
+    const bajo = Math.min(36.5, ...puntos.map(q => q.v)) - 0.3, alto = Math.max(39.5, ...puntos.map(q => q.v)) + 0.3;
+    const y = v => 36 + (alto - v) / (alto - bajo) * 90;
+    const banda = (a, b, color) => `<rect x="${x(a) - paso / 2 + 1}" y="6" width="${(b - a + 1) * paso - 2}" height="${H - 30}" rx="14" fill="${color}"/>`;
+    const grados = v => `${v.toFixed(1)}°`;
+    let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperatura por día de enfermedad">${banda(5, 6, '#f9dfc0')}${banda(8, 10, '#ddebdd')}
+      <text class="fase" x="${x(1) - 10}" y="22">Fiebre</text><text class="fase critica" x="${x(5.5)}" y="22" text-anchor="middle">Crítica</text><text class="fase recupera" x="${x(9)}" y="22" text-anchor="middle">Recuperación</text>`;
+    if (puntos.length) {
+      const u = puntos[puntos.length - 1], primero = puntos[0];
+      let d = `M${primero.x},${y(primero.v)}`;
+      for (let i = 1; i < puntos.length; i++) {
+        const a = puntos[i - 1], b = puntos[i], m = (a.x + b.x) / 2;
+        d += `C${m},${y(a.v)} ${m},${y(b.v)} ${b.x},${y(b.v)}`;
+      }
+      g += `<path d="${d}" fill="none" stroke="#e4701e" stroke-width="4" stroke-linecap="round"/>`;
+      g += puntos.slice(0, -1).map(q => `<circle cx="${q.x}" cy="${y(q.v)}" r="4" fill="#fbf6ec" stroke="#e4701e" stroke-width="2.5"/>`).join('');
+      g += `<line x1="${u.x}" x2="${u.x}" y1="${y(u.v) + 12}" y2="${H - 26}" stroke="#1c3a2c" stroke-width="1.5" stroke-dasharray="2 4"/>
+        <circle cx="${u.x}" cy="${y(u.v)}" r="10" fill="#1c3a2c"/><circle cx="${u.x}" cy="${y(u.v)}" r="3.5" fill="#fbf6ec"/>`;
+      const arriba = y(u.v) > 58;
+      g += `<text class="valor-curva ultimo" x="${Math.min(Math.max(u.x, 28), W - 28)}" y="${y(u.v) + (arriba ? -17 : 30)}" text-anchor="middle">${grados(u.v)}</text>`;
+      if (puntos.length > 1 && u.x - primero.x > 56) g += `<text class="valor-curva" x="${Math.max(primero.x, 18)}" y="${y(primero.v) - 11}" text-anchor="middle">${grados(primero.v)}</text>`;
+    } else {
+      g += `<text class="sin" x="${W / 2}" y="86" text-anchor="middle">Anota la temperatura para ver la curva.</text>`;
+    }
+    for (let n = 1; n <= 10; n++) g += `<text class="dia${n === hoy ? ' hoy-dia' : ''}" x="${x(n)}" y="${H - 6}" text-anchor="middle">${n}</text>`;
+    return `<a class="curva" href="#resumen">${g}</svg></a>`;
   }
 
   function tablaCartilla(p, paraImprimir) {
@@ -86,5 +124,5 @@
     return `<div class="lista">${items.length ? items.map(x => `<div class="renglon"><span><strong>${esc(x.t)}</strong><small>${cuando(x.ts)}</small></span>${accion ? accion(x) : ''}</div>`).join('') : '<p class="nota vacio">Nada todavía.</p>'}</div>`;
   }
 
-  raiz.Vistas = { esc, fechaCorta, cuando, graficos, tablaCartilla, anotaciones };
+  raiz.Vistas = { esc, fechaCorta, cuando, curva, graficos, tablaCartilla, anotaciones };
 })(window);

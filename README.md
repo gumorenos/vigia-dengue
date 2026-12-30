@@ -2,7 +2,9 @@
 
 App web para seguir en casa a un paciente con dengue, basada en una cartilla de seguimiento en papel. Pensada para celular, instalable y usable sin internet.
 
-**Versión en pruebas: no usar con pacientes reales.** No diagnostica ni reemplaza al médico, y varias reglas están pendientes de validación médica.
+**Sin validación médica.** No diagnostica ni reemplaza al médico, y varias reglas siguen pendientes de revisión. Con un signo de alarma, hay que acudir a un establecimiento de salud o llamar al 106. La app lo dice en la primera pantalla, en las secciones principales y en las pantallas de alarma; ese aviso no se quita mientras falte la validación.
+
+Letra: Bricolage Grotesque, licencia OFL ([public/fuentes/OFL.txt](public/fuentes/OFL.txt)).
 
 ## Qué hace
 

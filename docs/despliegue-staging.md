@@ -1,6 +1,6 @@
-# Desplegar en staging (Cloudflare Pages)
+# Desplegar en Cloudflare Pages
 
-La rama `staging` es la que se publica. `main` queda reservada y no se toca.
+La rama `staging` publica las pruebas. La rama `main` lleva el código de producción.
 
 El repositorio ya trae lo necesario: `wrangler.toml` (nombre del proyecto y carpeta `public/`) y `public/_headers` (cabeceras de seguridad y petición a los buscadores de no indexar). No hay comando de compilación.
 
@@ -21,8 +21,14 @@ La dirección queda en la pantalla del proyecto, normalmente `https://vigia-deng
 
 Cada vez que se sube algo a `staging`, Cloudflare vuelve a publicar solo. Cloudflare también genera vistas previas de otras ramas; se pueden apagar en la configuración del proyecto.
 
-## Qué se ve en staging
+## Producción
+
+Un segundo proyecto de Pages, `vigia-dengue`, sobre el mismo repositorio: rama de producción `main`, sin comando de compilación y carpeta de salida `public`. `wrangler.toml` conserva el nombre del proyecto de staging.
+
+Para publicar un cambio: probarlo en `staging` y después llevar esos mismos commits a `main`.
+
+## Qué se ve en staging y en producción
 
 - La app del paciente completa, con datos guardados en cada celular.
 - **No** funcionan el panel del médico ni «Compartir con mi médico»: necesitan el servidor de `servidor/`, que todavía no está listo para publicarse (ver [pendientes](pendientes.md)).
-- Cualquiera que tenga la dirección puede abrirla. Usar solo datos de ejemplo.
+- Cualquiera que tenga la dirección puede abrirla. Las reglas no tienen validación médica: ver [pendientes](pendientes.md).
