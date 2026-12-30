@@ -3,3 +3,14 @@
 name = "vigia-dengue-staging"
 pages_build_output_dir = "public"
 compatibility_date = "2026-12-01"
+
+# Reporte anónimo de PRUEBA, solo para staging. Este bloque no debe pasar a main:
+# pruebas/reportes.test.js detiene la publicación de producción si aparece.
+[vars]
+REPORTES_ANONIMOS = "on"
+REPORTES_PRUEBA = "on"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vigia-dengue-reportes-staging"
+database_id = "75d2b828-c09d-42b7-9d9e-8073befd6e34"

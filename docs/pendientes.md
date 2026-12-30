@@ -9,7 +9,7 @@ Estado al 30/12/2026.
 - Textos en palabras simples, navegación con un solo «Volver» y letra grande.
 - Aviso de versión nueva con fecha y atribución.
 - Cambios pedidos tras comentarios médicos: líquidos, prevención del zancudo, fase de peligro, un solo signo de alarma basta y automedicación.
-- Reporte anónimo por distrito: construido y **apagado** ([cómo encenderlo](reportes-anonimos.md)).
+- Reporte anónimo por distrito: **en prueba solo en staging**, apagado en producción ([detalle](reportes-anonimos.md)).
 - Diseño nuevo, gráfico de temperatura con los días 3 a 7 marcados y PDF creado por la app (en `staging`).
 
 ## Falta
@@ -39,7 +39,7 @@ Estado al 30/12/2026.
 
 - Modo noche.
 - Correo de contacto para errores (postergado).
-- Reporte anónimo: antispam, lista cerrada de distritos y revisión de la Ley 29733 antes de encenderlo.
+- Reporte anónimo: antispam, revisión de la Ley 29733 y quién lo lee, antes de encenderlo de verdad.
 - Servidor para datos reales: HTTPS, una cuenta por médico, registro de accesos, copias de la base y su costo.
 - Qué queda en el consultorio cuando el paciente deja de compartir.
 - Enlace con la historia clínica: la descarga actual es provisional.

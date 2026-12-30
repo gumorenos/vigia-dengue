@@ -337,31 +337,40 @@
       <p class="nota">Falta que un médico apruebe esta información.</p>`;
   }
 
-  /* ---------- Reporte anónimo (apagado: ver reporte.js) ---------- */
+  /* ---------- Reporte anónimo (solo en staging: ver reporte.js) ---------- */
   let avisoReporte = '';
   let lugarReporte = { departamento: '', distrito: '' };
   function vistaReporte() {
     if (!R.ACTIVO) return vistaMas();
-    const cabeza = `<header class="titular">${atras()}<h1>Reporte anónimo</h1><p>Ayuda a ver dónde hay más dengue. Es opcional.</p></header>`;
+    const cabeza = `<header class="titular">${atras()}<h1>Reporte anónimo</h1><p>Ayuda a ver dónde hay más dengue. Es opcional.</p></header>
+      ${R.PRUEBA ? '<div class="bloque ambar"><p><strong>Esto es una prueba.</strong></p><p>Usa datos inventados. Cualquiera con la dirección de esta página puede ver lo que llega.</p></div><a class="boton" href="reportes.html">Ver lo que llegó</a>' : ''}`;
     if (estado.ejemplo) return `${cabeza}<div class="bloque"><p>Con los datos de ejemplo no se envía nada.</p></div>`;
-    const d = R.armar(estado, lugarReporte, Date.now());
-    if ((leer(CLAVE_REPORTE) || {})[estado.id] === d.semana) return `${cabeza}<div class="bloque"><p>Ya enviaste el reporte de ${esc(nombreDe(estado))} de esta semana.</p></div>`;
+    const d = R.armar(estado, lugarReporte.distrito, Date.now());
+    /* En la prueba se puede enviar varias veces; de verdad, una por semana. */
+    if (!R.PRUEBA && (leer(CLAVE_REPORTE) || {})[estado.id] === d.semana) return `${cabeza}<div class="bloque"><p>Ya enviaste el reporte de ${esc(nombreDe(estado))} de esta semana.</p></div>`;
     if (!d.edad || !d.dia) return `${cabeza}<div class="bloque ambar"><p>Faltan la edad o la fecha en que empezaron los síntomas.</p><a class="boton" href="#ficha">Completar la ficha</a></div>`;
     return `${cabeza}<div class="bloque"><h3>Se envía solo esto</h3><ul>
         <li>Departamento y distrito</li><li>Semana: ${d.semana}</li><li>Edad: ${d.edad} años</li><li>Día de enfermedad: ${d.dia}</li><li>Signo de alarma: ${d.alarma ? 'sí' : 'no'}</li></ul>
         <p class="nota">No se envían tu nombre, DNI, teléfono ni ubicación. La app no guarda tu dirección de internet con el reporte.</p></div>
       <form id="f-reporte" data-paciente="${estado.id}" class="entrada" novalidate>
-        ${lista('x-departamento', 'Departamento', R.DEPARTAMENTOS)}
-        <label for="x-distrito">Distrito<input id="x-distrito" name="x-distrito" autocomplete="off" maxlength="40"></label>
+        ${campoLugar()}
         <p class="error" role="alert">${esc(avisoReporte)}</p><button class="principal">Enviar reporte anónimo</button></form>`;
+  }
+
+  /* El lugar se elige de la lista oficial: no hay texto libre. */
+  function campoLugar() {
+    const op = (valor, texto, elegido) => `<option value="${esc(valor)}"${valor === elegido ? ' selected' : ''} data-sin-traducir>${esc(texto)}</option>`;
+    const delDep = distritos().filter(x => x[1] === lugarReporte.departamento);
+    const provincias = unicos(delDep.map(x => x[2]));
+    return `<label for="x-departamento">Departamento<select id="x-departamento" name="x-departamento"><option value="">Elige</option>${unicos(distritos().map(x => x[1])).map(x => op(x, x, lugarReporte.departamento)).join('')}</select></label>
+      ${delDep.length ? `<label for="x-distrito">Distrito<select id="x-distrito" name="x-distrito"><option value="">Elige</option>${provincias.map(p => `<optgroup label="${esc(p)}" data-sin-traducir>${delDep.filter(x => x[2] === p).map(x => op(x[0], x[3], lugarReporte.distrito)).join('')}</optgroup>`).join('')}</select></label>` : ''}`;
   }
 
   async function enviarReporte(form) {
     if (!R.ACTIVO || estado.ejemplo) return;
-    lugarReporte = { departamento: form.elements['x-departamento'].value, distrito: form.elements['x-distrito'].value };
-    const datos = R.armar(estado, lugarReporte, Date.now());
+    const datos = R.armar(estado, lugarReporte.distrito, Date.now());
     const error = form.querySelector('.error');
-    if (!datos.departamento || !datos.distrito) { error.textContent = 'Elige el departamento y escribe el distrito.'; return; }
+    if (!datos.distrito) { error.textContent = 'Elige el departamento y el distrito.'; return; }
     const id = estado.id, enviar = form.querySelector('button.principal');
     enviar.disabled = true;
     try {
@@ -1206,6 +1215,8 @@
     anotarBorrador(e.target);
     if (e.target.matches('.calendario input')) return elegirFecha(e.target);
     if (e.target.id === 'o-fecha' || e.target.id === 'o-hora') ajustarHorasOrina();
+    if (e.target.id === 'x-departamento') { lugarReporte = { departamento: e.target.value, distrito: '' }; avisoReporte = ''; limpiarBorrador(estado.id + ':f-reporte'); return pintarEnSitio(); }
+    if (e.target.id === 'x-distrito') { lugarReporte.distrito = e.target.value; return; }
     if (e.target.id === 'h-departamento') { escribir(CLAVE_DEPARTAMENTO, e.target.value); ubicacion = null; provinciaElegida = distritoElegido = ''; return pintarEnSitio(); }
     if (e.target.id === 'h-provincia') { ubicacion = null; provinciaElegida = e.target.value; distritoElegido = ''; return pintarEnSitio(); }
     if (e.target.id === 'h-distrito') { ubicacion = null; distritoElegido = e.target.value; return pintarEnSitio(); }

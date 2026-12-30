@@ -208,6 +208,7 @@ th, td { border: solid var(--linea); border-width: 0 1px 1px 0; padding: 6px 8px
 tr > :first-child { position: sticky; left: 0; background: var(--fondo); font-weight: 800; padding-left: 20px; }
 .fuera ul { margin: 6px 0 0; padding-left: 18px; font-size: 0.875rem; }
 .fuera li > span:first-child { color: var(--suave); }
+table.reportes { width: 100%; } .reportes th, .reportes td { min-width: 0; white-space: normal; padding-inline: 4px; }
 th.febril { background: var(--claro); } th.critica { background: var(--amarillo); } th.recuperacion { background: #d7ecd6; }
 
 /* Navegación y aviso con "Deshacer" */

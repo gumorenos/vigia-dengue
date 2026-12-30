@@ -1,12 +1,13 @@
 /* Reporte anónimo para ver en qué distritos hay más dengue.
-   APAGADO: con ACTIVO en false la app no muestra la opción ni envía nada.
-   Cómo encenderlo: docs/reportes-anonimos.md */
+   Solo está encendido en la dirección de prueba (staging). En cualquier otra,
+   la app no muestra la opción ni envía nada. Más en docs/reportes-anonimos.md */
 (function (raiz) {
   'use strict';
   const L = typeof module !== 'undefined' && module.exports ? require('./logica.js') : raiz.Logica;
-  const ACTIVO = false;
+  const HOST_PRUEBA = 'vigia-dengue-staging.pages.dev';
+  const PRUEBA = !!raiz.location && raiz.location.hostname === HOST_PRUEBA;
+  const ACTIVO = PRUEBA;
 
-  const DEPARTAMENTOS = ['Amazonas', 'Áncash', 'Apurímac', 'Arequipa', 'Ayacucho', 'Cajamarca', 'Callao', 'Cusco', 'Huancavelica', 'Huánuco', 'Ica', 'Junín', 'La Libertad', 'Lambayeque', 'Lima', 'Loreto', 'Madre de Dios', 'Moquegua', 'Pasco', 'Piura', 'Puno', 'San Martín', 'Tacna', 'Tumbes', 'Ucayali'];
   const EDADES = ['0-4', '5-11', '12-17', '18-59', '60+'];
   const DIAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11+'];
 
@@ -20,19 +21,12 @@
     return `${miercoles.getUTCFullYear()}-S${String(n).padStart(2, '0')}`;
   }
 
-  /* Mayúsculas y sin tildes, para que un distrito escrito de dos formas cuente junto. */
-  function distritoLimpio(t) {
-    const d = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
-    return /^[A-Z][A-Z .'-]{2,39}$/.test(d) ? d : null;
-  }
-
   /* Lo único que sale del celular. Sin nombre, DNI, teléfono ni ubicación. */
-  function armar(paciente, lugar, ahora) {
+  function armar(paciente, codigoDistrito, ahora) {
     const f = paciente.ficha;
     const dia = L.diaEnfermedad(f.inicio, ahora);
     return {
-      departamento: DEPARTAMENTOS.includes(lugar.departamento) ? lugar.departamento : null,
-      distrito: distritoLimpio(lugar.distrito),
+      distrito: /^\d{6}$/.test(codigoDistrito) ? codigoDistrito : null,
       semana: semana(ahora),
       edad: rangoEdad(f.edad),
       dia: dia >= 1 ? (dia > 10 ? '11+' : String(dia)) : null,
@@ -40,7 +34,7 @@
     };
   }
 
-  const api = { ACTIVO, DEPARTAMENTOS, EDADES, DIAS, rangoEdad, semana, distritoLimpio, armar };
+  const api = { ACTIVO, PRUEBA, HOST_PRUEBA, EDADES, DIAS, rangoEdad, semana, armar };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Reporte = api;
 })(typeof window !== 'undefined' ? window : globalThis);
