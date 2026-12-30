@@ -20,13 +20,14 @@
   let invitacion = null; // { nombre, codigo, vence }
   let porConfirmar = null;
   let reloj = null, finReloj = 0;
+  let actualizado = 0; // última vez que respondió el consultorio
   let servidor = null; // false: esta dirección no tiene la parte del consultorio
 
   const pedir = (metodo, ruta, cuerpo) => C.pedir(metodo, 'api/medico/' + ruta, cuerpo, clave);
   async function cargar() {
     try {
       const r = await pedir('GET', 'pacientes');
-      pacientes = r.pacientes; consultorio = r.consultorio; aviso = '';
+      pacientes = r.pacientes; consultorio = r.consultorio; aviso = ''; actualizado = Date.now();
       return true;
     } catch (e) {
       if (e.estado === 401) { salir(); aviso = e.message; }
@@ -34,7 +35,12 @@
       return false;
     }
   }
-  function salir() { clave = ''; pacientes = null; invitacion = null; sesion(null); }
+  function salir() { clave = ''; pacientes = null; invitacion = null; actualizado = 0; sesion(null); }
+
+  /* Siempre se ve de cuándo es lo que está en pantalla. */
+  const frescura = () => aviso
+    ? `<p class="error" role="alert">${esc(aviso)} Lo que ves es de ${cuando(actualizado)} y puede estar desactualizado.</p>`
+    : `<p class="nota" id="actualizado">Actualizado ${cuando(actualizado)}</p>`;
 
   const partes = () => location.hash.slice(1).split('/');
   const ir = hash => { if (location.hash === '#' + hash) pintar(); else location.hash = hash; };
@@ -63,11 +69,11 @@
     if (historial) lista.sort((a, b) => b.p.cerrado - a.p.cerrado);
     else lista.sort((a, b) => b.s.nivel - a.s.nivel || (b.s.ultimo || 0) - (a.s.ultimo || 0));
     const fila = ({ p, s }) => `<a class="paciente renglon" href="#p=${esc(p.id)}">
-      <strong>${esc(p.nombre)}</strong><span class="sello n${s.nivel}">${historial ? 'Cerrado' : esc(s.etiqueta)}</span>
+      <strong>${esc(p.nombre)}</strong><span class="sello ${historial ? 'cerrado' : 'n' + s.nivel}">${historial ? 'Cerrado' : esc(s.etiqueta)}</span>
       <small>${esc(s.motivos.slice(0, 3).join(' · ') || 'Sin avisos')}</small>
       <small>${historial ? `Cerrado ${cuando(p.cerrado)}` : p.enviado ? `Último envío ${cuando(p.enviado)}` : `Alta ${cuando(p.creado)}`}</small></a>`;
     return `<header class="titular"><h1>${historial ? 'Historial' : 'Pacientes'}</h1><p>${esc(consultorio)}</p></header>
-      ${aviso ? `<p class="error" role="alert">${esc(aviso)}</p>` : ''}
+      ${frescura()}
       <div class="fila">${historial ? '<a class="boton" href="#">Volver a pacientes</a>' : '<a class="boton principal" href="#nuevo">Nuevo paciente</a>'}
         ${boton('actualizar', 'Actualizar')}${historial ? '' : '<a class="boton" href="#historial">Historial</a>'}</div>
       ${historial ? '' : '<p class="nota">Ordenados por lo que cada uno anotó. El orden está pendiente de validación médica y no reemplaza la evaluación.</p>'}
@@ -93,13 +99,20 @@
         <p class="error" role="alert"></p><button class="principal">Crear código</button></form>`}`;
   }
 
+  /* El código pudo usarlo otra persona de la casa: se avisa si el nombre no coincide. */
+  function otroNombre(p) {
+    const suyo = String((p.datos && p.datos.ficha.nombre) || '').trim();
+    return suyo && suyo.toLocaleLowerCase('es') !== p.nombre.trim().toLocaleLowerCase('es')
+      ? `<p class="error" role="alert">En el celular está anotado otro nombre: ${esc(suyo)}. Confirma que es la misma persona.</p>` : '';
+  }
+
   function vistaPaciente(p) {
     const s = situacion(p);
     const d = p.datos;
     const volver = `<a class="boton enlace" href="#${p.cerrado ? 'historial' : ''}">← ${p.cerrado ? 'Historial' : 'Pacientes'}</a>`;
     const cabeza = `${volver}<header class="titular"><h1>${esc(p.nombre)}</h1>
-      <p><span class="sello n${s.nivel}">${p.cerrado ? 'Cerrado' : esc(s.etiqueta)}</span></p></header>
-      ${aviso ? `<p class="error" role="alert">${esc(aviso)}</p>` : ''}`;
+      <p><span class="sello ${p.cerrado ? 'cerrado' : 'n' + s.nivel}">${p.cerrado ? 'Cerrado' : esc(s.etiqueta)}</span></p></header>
+      ${frescura()}${otroNombre(p)}`;
     const sinDatos = !d;
     let cuerpo = '';
     if (s.motivos.length) cuerpo += `<div class="bloque${s.nivel === 3 ? ' rojo' : s.nivel === 2 ? ' ambar' : ''}"><ul>${s.motivos.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>`;
@@ -108,7 +121,7 @@
       const tel = String(f.telefono || '').replace(/[^\d+]/g, '');
       const dato = (nombre, valor) => valor ? `<p><strong>${nombre}:</strong> ${esc(valor)}</p>` : '';
       cuerpo += `<div class="columnas"><div class="bloque"><h2>Ficha</h2>
-          ${dato('Edad', f.edad ? f.edad + ' años' : '')}${dato('Peso', f.peso ? f.peso + ' kg' : '')}
+          ${dato('Edad', f.edad != null ? f.edad + ' años' : '')}${dato('Peso', f.peso ? f.peso + ' kg' : '')}
           ${dato('Inicio de síntomas', f.inicio)}${dato('Riesgo', L.motivosRiesgo(f).join(', '))}
           ${dato('Medicamentos', f.medicamentos)}${dato('Leptospirosis', f.exposicion ? L.lineaLepto(f.exposicion) : '')}
           ${tel ? `<a class="boton" href="tel:${tel}">Llamar al ${esc(f.telefono)}</a>` : ''}</div>
@@ -185,8 +198,14 @@
     reloj() { pararReloj(); finReloj = Date.now() + L.TORNIQUETE.minutos * 60000; reloj = setInterval(tic, 500); tic(); },
     async copiar(id, el) {
       const p = pacientes.find(x => x.id === id);
-      try { await navigator.clipboard.writeText(L.resumenTexto(p.datos, Date.now())); el.textContent = 'Copiado'; }
-      catch (e) { el.textContent = 'No se pudo copiar'; }
+      const texto = L.resumenTexto(p.datos, Date.now());
+      try { await navigator.clipboard.writeText(texto); el.textContent = 'Copiado'; }
+      catch (e) {
+        const caja = document.createElement('textarea');
+        caja.readOnly = true; caja.rows = 12; caja.value = texto; caja.setAttribute('aria-label', 'Resumen para copiar');
+        el.closest('.fila').after(caja); caja.select();
+        el.textContent = 'Cópialo del cuadro';
+      }
     },
     historia(id) { descargarHistoria(pacientes.find(x => x.id === id)); },
     async codigo(id) {
@@ -212,19 +231,25 @@
 
   app.addEventListener('click', async e => {
     const el = e.target.closest('[data-accion]');
-    if (!el) return;
+    if (!el || el.disabled) return;
+    /* Un segundo toque mientras se envía no repite la acción. */
+    el.disabled = true;
     try { await ACCIONES[el.dataset.accion](el.dataset.valor, el); }
     catch (error) { aviso = error.message; pintar(); }
+    finally { el.disabled = false; }
   });
   app.addEventListener('submit', async e => {
     e.preventDefault();
     const f = e.target;
     const error = f.querySelector('.error');
     const v = n => f.elements[n].value.trim();
+    if (f.dataset.enviando) return;
+    f.dataset.enviando = '1';
     try {
       if (f.id === 'f-entrar') {
         clave = v('clave');
         if (clave.length < 16) { clave = ''; error.textContent = 'La clave tiene al menos 16 caracteres.'; return; }
+        if (!/^[A-Za-z0-9_.~+/=-]{16,200}$/.test(clave)) { clave = ''; error.textContent = 'La clave no es correcta.'; return; }
         if (await cargar()) sesion(clave); else clave = '';
         return pintar();
       }
@@ -242,6 +267,7 @@
         pararReloj(); await cargar(); return ir('p=' + f.dataset.paciente);
       }
     } catch (x) { if (error && error.isConnected) error.textContent = x.message; else { aviso = x.message; pintar(); } }
+    finally { delete f.dataset.enviando; }
   });
   app.addEventListener('input', e => {
     if (!['pas', 'pad'].includes(e.target.name)) return;
@@ -254,11 +280,16 @@
     if (partes()[1] !== 'torniquete') pararReloj();
     pintar(); window.scrollTo(0, 0);
   });
-  /* La lista se refresca sola mientras está a la vista. */
-  setInterval(async () => {
-    if (!clave || document.hidden || !['', 'historial'].includes(location.hash.slice(1))) return;
-    if (await cargar()) pintar();
-  }, 30000);
+  /* La lista y el detalle se refrescan solos mientras están a la vista, sin
+     pisar un formulario, un código en pantalla ni una confirmación a medias. */
+  async function refrescar() {
+    const [primero, segundo] = partes();
+    if (!clave || document.hidden || primero === 'nuevo' || segundo === 'torniquete' || invitacion || porConfirmar) return;
+    await cargar();
+    pintar();
+  }
+  setInterval(refrescar, 30000);
+  document.addEventListener('visibilitychange', refrescar);
 
   pintar();
   if (clave) cargar().then(pintar);

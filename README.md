@@ -75,7 +75,7 @@ Abre <http://127.0.0.1:8787> (paciente) y <http://127.0.0.1:8787/medico> (médic
 
 La rama `staging` está preparada para Cloudflare Pages; los pasos están en [docs/despliegue-staging.md](docs/despliegue-staging.md). Solo se publica la app del paciente: el panel del médico y el compartir necesitan el servidor.
 
-Al cambiar archivos de la app, sube el número de `VERSION` en `public/sw.js`.
+Al cambiar archivos de la app, corre `node herramientas/version.js`: actualiza la versión de `public/sw.js` y la fecha que ve la persona. Las pruebas fallan si se olvida.
 
 ## Probarlo
 

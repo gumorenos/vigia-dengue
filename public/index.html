@@ -13,11 +13,13 @@
 <link rel="stylesheet" href="estilos.css">
 </head>
 <body>
+<div id="nueva" class="nueva" role="status" hidden><span>Hay una versión nueva.</span><button type="button" class="principal" data-accion="actualizar">Actualizar</button></div>
 <div id="app"></div>
-<div id="capa" hidden></div>
+<div id="capa" role="dialog" aria-modal="true" aria-labelledby="capa-titulo" hidden></div>
 <div id="brindis" role="status" aria-live="polite"></div>
 <div id="impresion"></div>
 <noscript><p style="padding:16px">Esta página necesita JavaScript.</p></noscript>
+<script src="version.js"></script>
 <script src="idioma.js"></script>
 <script src="logica.js"></script>
 <script src="datos.js"></script>

@@ -114,3 +114,34 @@ test('prueba del torniquete', async () => {
   assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, CLAVE)).x.pacientes[0].torniquetes.length, 2);
   await s.cerrar();
 });
+
+test('un envío vacío no borra, y un paciente cerrado no recibe códigos ni pruebas', async () => {
+  const s = await levantar();
+  const a = (await s.pedir('POST', '/api/medico/pacientes', { nombre: 'Alta de prueba' }, CLAVE)).x;
+  assert.strictEqual((await s.pedir('POST', '/api/invitacion', { codigo: a.codigo })).x.nombre, 'Alta de prueba');
+  assert.strictEqual((await s.pedir('POST', '/api/vincular', { codigo: a.codigo, acepta: true })).estado, 400);
+  const v = (await s.pedir('POST', '/api/vincular', { codigo: a.codigo, acepta: true, datos })).x;
+  assert.ok(v.token, 'el envío sin datos no gastó el código');
+  for (const cuerpo of [{}, { datos: {} }, { datos: 'x' }]) assert.strictEqual((await s.pedir('PUT', '/api/mi', cuerpo, v.token)).estado, 400);
+  assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, CLAVE)).x.pacientes[0].datos.registros.length, 1);
+  await s.pedir('POST', `/api/medico/pacientes/${a.id}/cerrar`, null, CLAVE);
+  assert.strictEqual((await s.pedir('POST', `/api/medico/pacientes/${a.id}/codigo`, null, CLAVE)).estado, 409);
+  assert.strictEqual((await s.pedir('POST', `/api/medico/pacientes/${a.id}/torniquete`, { pas: 100, pad: 70, petequias: 1 }, CLAVE)).estado, 409);
+  await s.cerrar();
+});
+
+test('una dirección dañada no tumba el servidor y la clave debe poder enviarse', async () => {
+  const s = await levantar();
+  assert.strictEqual((await s.pedir('GET', '/%00.js')).estado, 400);
+  assert.strictEqual((await s.pedir('GET', '/')).estado, 200);
+  await s.cerrar();
+  assert.throws(() => crear({ claveMedico: 'clave con espacios y eñe' }), /sin espacios/);
+});
+
+test('los intentos errados en una puerta no cierran las otras', async () => {
+  const s = await levantar();
+  for (let i = 0; i < 21; i++) await s.pedir('PUT', '/api/mi', { datos }, 'llave-inventada-0123456789');
+  assert.strictEqual((await s.pedir('PUT', '/api/mi', { datos }, 'llave-inventada-0123456789')).estado, 429);
+  assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, CLAVE)).estado, 200);
+  await s.cerrar();
+});

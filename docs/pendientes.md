@@ -24,6 +24,10 @@ Antes de encenderlo faltan la protección contra envíos falsos o repetidos, la 
 - Definir con el médico: cuántos pacientes, criterios de entrada, qué se mide (por ejemplo, anotaciones por día y signos de alarma detectados) y quién atiende los avisos.
 - Dejar claro a cada participante que compartir no avisa a nadie al instante.
 
+## Qué queda en el consultorio al dejar de compartir
+
+Se borra lo que envió el paciente. Quedan el nombre con el que lo registraron y los resultados de la prueba del torniquete, porque son registros del consultorio. La pantalla de consentimiento lo dice. Con datos reales, confirmar el plazo y la forma de borrado al revisar la Ley 29733.
+
 ## Enlace con la historia clínica
 
 Hoy el panel solo descarga un archivo JSON con un formato provisional (`vigia-dengue-provisional-1`). Falta saber qué sistema usa el consultorio y qué formato acepta (por ejemplo HL7 FHIR) antes de integrar nada.

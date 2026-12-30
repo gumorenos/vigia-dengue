@@ -31,9 +31,12 @@
     return Date.UTC(a, m - 1, d) / 86400000;
   };
 
+  /* Una fecha que existe en el calendario: "2027-02-31" no vale. */
+  const fechaReal = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || '') && new Date(diaUTC(iso) * 86400000).toISOString().slice(0, 10) === iso;
+
   /* Día 1 = fecha de inicio de síntomas. */
   function diaEnfermedad(inicio, ts) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(inicio || '')) return null;
+    if (!fechaReal(inicio)) return null;
     return diaUTC(fechaLocal(ts)) - diaUTC(inicio) + 1;
   }
 
@@ -233,7 +236,7 @@
     const cuando = ts => {
       const d = diaEnfermedad(f.inicio, ts);
       const [, m, dia] = fechaLocal(ts).split('-');
-      return `${d ? 'D' + d + ' ' : ''}${dia}/${m} ${horaLocal(ts)}`;
+      return `${d >= 1 ? 'D' + d + ' ' : ''}${dia}/${m} ${horaLocal(ts)}`;
     };
     L.push('Vigía Dengue: resumen para el médico' + (estado.ejemplo ? ' (DATOS DE EJEMPLO)' : ''));
     const quien = [!sinNombre && (f.nombre || 'sin nombre'), f.edad != null && f.edad + ' años', f.peso && f.peso + ' kg', f.talla && f.talla + ' m'].filter(Boolean).join(', ');
@@ -244,7 +247,7 @@
     L.push('Medicamentos: ' + (f.medicamentos || 'no anotados'));
     if (f.exposicion) L.push('Preguntas de leptospirosis: ' + lineaLepto(f.exposicion));
     const dia = diaEnfermedad(f.inicio, ahora);
-    if (dia) L.push(`Inicio de síntomas: ${f.inicio} (hoy es el día ${dia})`);
+    if (dia >= 1) L.push(`Inicio de síntomas: ${f.inicio} (hoy es el día ${dia})`);
     L.push('');
     L.push('Signos de alarma: ' + (estado.alarmas.length ? '' : lineaControl(estadoControl(estado, ahora))));
     porFecha(estado.alarmas).forEach(a => L.push(`- ${cuando(a.ts)}: ${nombreSigno(a.signo)}`));
@@ -542,13 +545,14 @@
      validación con la norma peruana antes de usarse con pacientes. */
   const TORNIQUETE = { minutos: 5, espera: 2, positivaDesde: 10 };
   function torniquete(pas, pad, petequias) {
+    /* Un dato que falta no es un cero: daría una prueba negativa que nadie hizo. */
+    if ([pas, pad, petequias].some(v => (typeof v !== 'number' && typeof v !== 'string') || String(v).trim() === '')) return null;
     const a = Number(pas), b = Number(pad), n = Number(petequias);
-    if (pas === '' || pad === '' || petequias === '') return null;
     if (!(a >= 50 && a <= 260 && b >= 30 && b < a) || !(Number.isInteger(n) && n >= 0 && n <= 500)) return null;
     return { pas: a, pad: b, presion: Math.round((a + b) / 2), petequias: n, positiva: n >= TORNIQUETE.positivaDesde };
   }
 
-  const api = { SIGNOS, COLORES_ORINA, fechaLocal, horaLocal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, prioridad, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
+  const api = { SIGNOS, COLORES_ORINA, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, prioridad, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -24,7 +24,9 @@ const CABECERAS = {
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin 0/O ni 1/I
 const DIA = 86400000;
 const MAXIMO = 500000; // bytes por envío
-const CONSENTIMIENTO = 1; // versión del texto que acepta el paciente
+const CONSENTIMIENTO = 2; // versión del texto que acepta el paciente
+/* Lo que cabe en la cabecera Authorization: una clave fuera de esto nunca entraría. */
+const CLAVE_VALIDA = /^[A-Za-z0-9_.~+/=-]{16,200}$/;
 
 const huella = t => crypto.createHash('sha256').update(String(t)).digest('hex');
 const igual = (a, b) => crypto.timingSafeEqual(Buffer.from(huella(a)), Buffer.from(huella(b)));
@@ -34,7 +36,7 @@ const limpiarCodigo = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '
 class Fallo extends Error { constructor(estado, mensaje) { super(mensaje); this.estado = estado; } }
 
 function crear({ claveMedico, consultorio = 'Consultorio de prueba', almacen = abrir(null), ahora = Date.now } = {}) {
-  if (!claveMedico || claveMedico.length < 16) throw new Error('La clave del médico debe tener al menos 16 caracteres.');
+  if (!claveMedico || !CLAVE_VALIDA.test(claveMedico)) throw new Error('La clave del médico debe tener entre 16 y 200 caracteres: letras sin tilde ni ñ, números y _ . ~ + / = - (sin espacios).');
   const { datos } = almacen;
   const fallos = new Map(); // intentos errados por dirección
 
@@ -43,32 +45,39 @@ function crear({ claveMedico, consultorio = 'Consultorio de prueba', almacen = a
     return f && ahora() - f.desde < 10 * 60000 && f.n >= 20;
   };
   const falla = (quien, estado, mensaje) => {
-    let f = fallos.get(quien);
-    if (!f || ahora() - f.desde >= 10 * 60000) f = { desde: ahora(), n: 0 };
+    for (const [k, v] of fallos) if (ahora() - v.desde >= 10 * 60000) fallos.delete(k); // lo viejo no se acumula
+    const f = fallos.get(quien) || { desde: ahora(), n: 0 };
     f.n++; fallos.set(quien, f);
     return new Fallo(estado, mensaje);
   };
 
-  const portador = req => (/^Bearer ([A-Za-z0-9_.~+/=-]{16,200})$/.exec(req.headers.authorization || '') || [])[1] || '';
-  const exigirMedico = (req, quien) => {
-    if (bloqueado(quien)) throw new Fallo(429, 'Demasiados intentos. Espera unos minutos.');
-    if (!igual(portador(req), claveMedico)) throw falla(quien, 401, 'La clave no es correcta.');
+  const portador = req => {
+    const t = (/^Bearer (.+)$/.exec(req.headers.authorization || '') || [])[1] || '';
+    return CLAVE_VALIDA.test(t) ? t : '';
   };
-  const miPaciente = req => {
+  const exigirMedico = (req, quien) => {
+    /* Cada puerta cuenta sus intentos: los errados en una no cierran las otras. */
+    if (bloqueado('medico ' + quien)) throw new Fallo(429, 'Demasiados intentos. Espera unos minutos.');
+    if (!igual(portador(req), claveMedico)) throw falla('medico ' + quien, 401, 'La clave no es correcta.');
+  };
+  const miPaciente = (req, quien) => {
     const t = portador(req);
     const p = t && datos.pacientes.find(x => x.tokenHash === huella(t));
-    if (!p) throw new Fallo(401, 'Este celular ya no está vinculado.');
-    return p;
+    if (p) return p;
+    if (bloqueado('mi ' + quien)) throw new Fallo(429, 'Demasiados intentos. Espera unos minutos.');
+    throw falla('mi ' + quien, 401, 'Este celular ya no está vinculado.');
   };
   const porCodigo = (codigo, quien) => {
-    if (bloqueado(quien)) throw new Fallo(429, 'Demasiados intentos. Espera unos minutos.');
+    if (bloqueado('codigo ' + quien)) throw new Fallo(429, 'Demasiados intentos. Espera unos minutos.');
     const h = huella(limpiarCodigo(codigo));
     const p = datos.pacientes.find(x => x.codigoHash === h && x.codigoVence > ahora());
-    if (!p) throw falla(quien, 404, 'El código no existe o ya venció. Pide uno nuevo a tu médico.');
+    if (!p) throw falla('codigo ' + quien, 404, 'El código no existe o ya venció. Pide uno nuevo a tu médico.');
     return p;
   };
   /* Solo entra al almacén lo que la app sabe leer. */
   const limpiarDatos = x => {
+    /* Un envío sin datos no puede borrar lo que ya había. */
+    if (!x || typeof x !== 'object' || !x.ficha || typeof x.ficha !== 'object') throw new Fallo(400, 'Faltan los datos.');
     const { vinculo, ...p } = D.limpiarPaciente(x);
     return p;
   };
@@ -94,32 +103,35 @@ function crear({ claveMedico, consultorio = 'Consultorio de prueba', almacen = a
     if (ruta === '/api/estado' && m === 'GET') return { servidor: 'vigia-dengue', version: 1 };
 
     if (ruta === '/api/invitacion' && m === 'POST') {
-      porCodigo(cuerpo.codigo, quien);
-      return { consultorio };
+      const p = porCodigo(cuerpo.codigo, quien);
+      /* El nombre del alta, para que quien escanea vea si el código es suyo. */
+      return { consultorio, nombre: p.nombre };
     }
     if (ruta === '/api/vincular' && m === 'POST') {
       const p = porCodigo(cuerpo.codigo, quien);
       if (cuerpo.acepta !== true) throw new Fallo(400, 'Falta aceptar.');
+      const enviados = limpiarDatos(cuerpo.datos); // antes de gastar el código
       const token = crypto.randomBytes(32).toString('base64url');
       p.tokenHash = huella(token);
       delete p.codigoHash; delete p.codigoVence; delete p.dejo; delete p.cerrado;
       p.vinculado = ahora();
       p.consentimiento = { fecha: ahora(), version: CONSENTIMIENTO };
-      p.datos = limpiarDatos(cuerpo.datos);
+      p.datos = enviados;
       p.enviado = ahora();
       almacen.guardar();
       return { token, consultorio };
     }
     if (ruta === '/api/mi' && m === 'PUT') {
-      const p = miPaciente(req);
+      const p = miPaciente(req, quien);
       p.datos = limpiarDatos(cuerpo.datos);
       p.enviado = ahora();
       almacen.guardar();
       return { enviado: p.enviado };
     }
     if (ruta === '/api/mi' && m === 'DELETE') {
-      /* Retirar el consentimiento borra los datos del servidor. */
-      const p = miPaciente(req);
+      /* Retirar el consentimiento borra lo que envió el paciente. Quedan el alta
+         y las pruebas que hizo el profesional, y la app lo dice. */
+      const p = miPaciente(req, quien);
       delete p.tokenHash; delete p.datos; delete p.consentimiento; delete p.enviado;
       p.dejo = ahora();
       almacen.guardar();
@@ -141,6 +153,7 @@ function crear({ claveMedico, consultorio = 'Consultorio de prueba', almacen = a
       const r = /^\/api\/medico\/pacientes\/([A-Za-z0-9_-]{1,40})(\/codigo|\/cerrar|\/torniquete)?$/.exec(ruta);
       if (r) {
         const p = buscar(r[1]);
+        if (p.cerrado && (r[2] === '/codigo' || r[2] === '/torniquete')) throw new Fallo(409, 'Ese seguimiento está cerrado.');
         if (r[2] === '/codigo' && m === 'POST') { const c = darCodigo(p); almacen.guardar(); return c; }
         if (r[2] === '/torniquete' && m === 'POST') {
           /* Prueba del torniquete: la anota el profesional. */
@@ -171,6 +184,7 @@ function crear({ claveMedico, consultorio = 'Consultorio de prueba', almacen = a
     if (req.method !== 'GET' && req.method !== 'HEAD') return responder(res, 405, { error: 'No permitido.' });
     let nombre;
     try { nombre = decodeURIComponent(ruta); } catch (e) { return responder(res, 400, { error: 'Dirección no válida.' }); }
+    if (nombre.includes('\0')) return responder(res, 400, { error: 'Dirección no válida.' });
     if (nombre === '/') nombre = '/index.html';
     if (nombre === '/medico') nombre = '/medico.html';
     const destino = path.join(PUBLICO, path.normalize(nombre));
@@ -193,6 +207,7 @@ function crear({ claveMedico, consultorio = 'Consultorio de prueba', almacen = a
     const trozos = [];
     let largo = 0;
     req.on('data', t => {
+      if (res.writableEnded) return;
       largo += t.length;
       if (largo > MAXIMO) { responder(res, 413, { error: 'Es demasiado grande.' }); req.destroy(); }
       else trozos.push(t);

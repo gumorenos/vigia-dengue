@@ -23,7 +23,7 @@
   async function hayServidor() {
     if (haceFalta !== null) return haceFalta;
     try { haceFalta = (await pedir('GET', 'api/estado')).servidor === 'vigia-dengue'; }
-    catch (e) { if (e.sinRed) return false; haceFalta = false; }
+    catch (e) { if (e.sinRed || e.estado >= 500) return false; haceFalta = false; } // una caída no es un "no hay"
     return haceFalta;
   }
 

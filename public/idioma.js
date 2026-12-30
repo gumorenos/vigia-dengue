@@ -42,6 +42,7 @@
     'No hay conexión. Inténtalo de nuevo.': 'No connection. Try again.',
     'No se pudo enviar el reporte.': 'The report could not be sent.',
     'El reporte anónimo solo se envía cuando tocas «Enviar», y no lleva tu nombre.': 'The anonymous report is sent only when you tap "Send", and does not include your name.',
+    'Hay una versión nueva.': 'There is a new version.', 'Actualizar': 'Update', 'Letra grande': 'Large text',
     // General
     'Hoy': 'Today', 'Resumen': 'Summary', 'Más': 'More', 'Secciones': 'Sections', 'Volver': 'Back', 'Cancelar': 'Cancel', 'Guardar': 'Save', 'Borrar': 'Delete', 'Cerrar': 'Close', 'Listo': 'Done', 'Sí': 'Yes', 'No': 'No',
     'Toca otra vez para confirmar': 'Tap again to confirm', 'Deshacer': 'Undo', 'Anotado': 'Saved', 'Anotar': 'Add', 'Sin datos': 'No data', 'Sin dato': 'No data',
@@ -162,10 +163,10 @@
     'Enviar ahora': 'Send now', 'Dejar de compartir y borrar del consultorio': 'Stop sharing and delete from the clinic', 'Hay cambios sin enviar: se mandan cuando haya conexión.': 'Some changes are not sent yet: they go when there is a connection.',
     'Revisando la conexión…': 'Checking the connection…', 'Desde esta dirección todavía no se puede conectar con un consultorio.': 'This address cannot connect to a clinic yet.', 'Para mostrar tus datos a tu médico, usa': 'To show your data to your doctor, use',
     'Los datos de ejemplo no se comparten. Empieza con tus datos.': 'Sample data is not shared. Start with your own data.',
-    'Qué se envía:': 'What is sent:', 'Para qué:': 'Why:', 'para que tu médico siga la evolución.': 'so your doctor can follow your progress.', 'Puedes retirarlo:': 'You can withdraw:', 'al dejar de compartir, se borra del consultorio.': 'when you stop sharing, it is deleted from the clinic.',
+    'Qué se envía:': 'What is sent:', 'Para qué:': 'Why:', 'para que tu médico siga la evolución.': 'so your doctor can follow your progress.', 'Puedes retirarlo:': 'You can withdraw:', 'al dejar de compartir, se borra del consultorio lo que enviaste.': 'when you stop sharing, what you sent is deleted from the clinic.', 'Qué se queda:': 'What stays:', 'el nombre con el que te registraron y el resultado de la prueba del torniquete, si te la hicieron. Si el consultorio cierra antes el seguimiento, también lo ya enviado.': 'the name you were registered with and the tourniquet test result, if you had one. If the clinic closes the follow-up first, what you already sent stays too.',
     'Acepto compartir': 'I agree to share', 'No compartir': 'Do not share', 'Pide a tu médico el código, o escanea su código QR con la cámara.': 'Ask your doctor for the code, or scan their QR code with your camera.',
     'Código': 'Code', 'Continuar': 'Continue', 'Nada se envía hasta que aceptes en la pantalla siguiente.': 'Nothing is sent until you agree on the next screen.', 'Escribe el código.': 'Enter the code.', 'Revisando…': 'Checking…',
-    'Dejaste de compartir. Se borraron tus datos del consultorio.': 'You stopped sharing. Your data was deleted from the clinic.', 'No se pudo avisar al consultorio. Inténtalo con conexión.': 'Could not reach the clinic. Try again with a connection.', 'Este celular ya no estaba vinculado.': 'This phone was no longer linked.',
+    'Dejaste de compartir. Se borró del consultorio lo que enviaste.': 'You stopped sharing. What you sent was deleted from the clinic.', 'Faltan los datos.': 'The data is missing.', 'No se pudo avisar al consultorio. Inténtalo con conexión.': 'Could not reach the clinic. Try again with a connection.', 'Este celular ya no estaba vinculado.': 'This phone was no longer linked.',
     'Primero deja de compartir con el médico.': 'Stop sharing with your doctor first.',
     'El código no existe o ya venció. Pide uno nuevo a tu médico.': 'The code does not exist or has expired. Ask your doctor for a new one.', 'Demasiados intentos. Espera unos minutos.': 'Too many attempts. Wait a few minutes.',
     'No hay conexión con el consultorio. Inténtalo de nuevo.': 'No connection to the clinic. Try again.', 'El consultorio no respondió bien.': 'The clinic did not respond properly.', 'Falta aceptar.': 'You need to agree first.',
@@ -273,7 +274,8 @@
     [/^Última copia: (\S+) a las (\S+)\. Tiene datos de salud: guárdala en un lugar seguro\.$/, (m, f, h) => `Last backup: ${f} at ${h}. It contains health data: keep it somewhere safe.`],
     [/^Hoja de cálculo de (.+) \(CSV\)$/, (m, n) => `Spreadsheet for ${frase(n)} (CSV)`],
     [/^Hora (\d)$/, (m, n) => `Time ${n}`],
-    [/^Copia restaurada: (\d+) paciente\(s\) y (\d+) anotación\(es\) que faltaban\.$/, (m, p, a) => `Backup restored: ${p} patient(s) and ${a} missing entries.`],
+    [/^Copia restaurada: (\d+) paciente\(s\) y (\d+) anotación\(es\) que faltaban\.( Lo recuperado también se envía al consultorio\.)?$/, (m, p, a, envio) => `Backup restored: ${p} patient(s) and ${a} missing entries.${envio ? ' What was recovered is also sent to the clinic.' : ''}`],
+    [/^Este código es para (.+)\. Si no vas a compartir los datos de esa persona, toca «No compartir»\.$/, (m, n) => `This code is for ${n}. If you are not going to share that person's data, tap “Do not share”.`],
     [/^Se envían la ficha y las anotaciones de (.+)\.$/, (m, n) => `The profile and entries for ${n} are sent.`],
     [/^Enviado (.+)\.$/, (m, c) => `Sent ${frase(c)}.`],
     [/^¿Compartir con (.+)\?$/, (m, c) => `Share with ${c}?`],
@@ -304,6 +306,7 @@
     [/^(Temperatura|Plaquetas|Hematocrito) por día de enfermedad$/, (m, t) => `${frase(t)} by day of illness`],
     [/^Plaquetas \(\/mm³\)$/, () => 'Platelets (/mm³)'],
     [/^Día (\d+)\.$/, (m, d) => `Day ${d}.`],
+    [/^Versión del (\d{2})\/(\d{2})\/(\d{4})$/, (m, d, mes, a) => `Version of ${Object.values(MESES).filter((x, i, l) => l.indexOf(x) === i)[Number(mes) - 1]} ${Number(d)}, ${a}`],
     [/^Pregunta (\d+) de (\d+)$/, (m, a, b) => `Question ${a} of ${b}`],
     [/^(domingo|lunes|martes|miércoles|jueves|viernes|sábado) (\d+) (ene|feb|mar|abr|may|jun|jul|ago|set|oct|nov|dic)$/, (m, d, n, mes) =>
       `${{ domingo: 'Sun', lunes: 'Mon', martes: 'Tue', 'miércoles': 'Wed', jueves: 'Thu', viernes: 'Fri', 'sábado': 'Sat' }[d]}, ${{ ene: 'Jan', feb: 'Feb', mar: 'Mar', abr: 'Apr', may: 'May', jun: 'Jun', jul: 'Jul', ago: 'Aug', set: 'Sep', oct: 'Oct', nov: 'Nov', dic: 'Dec' }[mes]} ${n}`],
@@ -347,7 +350,7 @@
 
   if (actual === 'en' && typeof document !== 'undefined') {
     document.documentElement.lang = 'en';
-    const zonas = ['app', 'capa', 'brindis'].map(id => document.getElementById(id)).filter(Boolean);
+    const zonas = ['nueva', 'app', 'capa', 'brindis'].map(id => document.getElementById(id)).filter(Boolean);
     /* Corre antes de pintar: no se llega a ver el texto en español. */
     const o = new MutationObserver(cambios => {
       for (const c of cambios) {

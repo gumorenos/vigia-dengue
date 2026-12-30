@@ -31,7 +31,7 @@ Si tiene poco tiempo, empiece por la sección H (cifras sin aviso) y la K (difer
 
 | Cuándo | Qué dice o hace la app | Fuente | Su decisión |
 | --- | --- | --- | --- |
-| B1. Un solo «Sí» | Sin esperar las demás preguntas: «Acude ahora al hospital. Anotaste un signo de alarma. No esperes al próximo control.» Ofrece llamar al SAMU 106. | Cartilla (acudir al hospital). Texto: equipo. | ☐ De acuerdo ☐ Cambiar |
+| B1. Un solo «Sí» | Sin esperar las demás preguntas: «Acude ahora al hospital. Anotaste un signo de alarma. No esperes al próximo control ni a que confirmen que es dengue.» Ofrece llamar al SAMU 106. | Cartilla (acudir al hospital). Texto: equipo. | ☐ De acuerdo ☐ Cambiar |
 | B2. El aviso ya está puesto | No caduca. Se quita tocando dos veces «Lo marqué por error» o borrando la anotación en «Todo». Antes de borrar dice: «Bórralo solo si no tienes el signo. Si dudas, acude al hospital.» La alarma y el «Sí» de las preguntas se quitan juntos. | Equipo | ☐ De acuerdo ☐ Cambiar |
 | B3. «No estoy seguro» | «Si tienes dudas, no esperes.» «Llama a tu médico ahora o acude al hospital.» | Equipo | ☐ De acuerdo ☐ Cambiar |
 | B4. Los 8 en «No» | «A las \[hora\] respondiste No a los 8 signos de alarma de la cartilla. Si aparece alguno o te sientes peor, anótalo aquí y acude al hospital. Estas preguntas no revisan todo: hay signos que solo ve un médico.» La respuesta vale solo para ese día. | Equipo | ☐ De acuerdo ☐ Cambiar |

@@ -5,6 +5,7 @@
   const L = typeof module !== 'undefined' && module.exports ? require('./logica.js') : raiz.Logica;
 
   const APP = 'vigia-dengue';
+  const FECHA_MAXIMA = 4102444800000; // año 2100: más allá es un dato dañado
   const RESPUESTAS = ['si', 'no', 'nose'];
   const RESULTADOS = ['Positivo', 'Negativo', 'No hecho'];
   const LEPTO = ['Sin evaluar', 'Por evaluar', 'Descartada', 'Sí'];
@@ -36,7 +37,7 @@
     controles: x => {
       const r = {};
       for (const s of L.SIGNOS) if (x.respuestas && RESPUESTAS.includes(x.respuestas[s.id])) r[s.id] = x.respuestas[s.id];
-      return { respuestas: r };
+      return Object.keys(r).length ? { respuestas: r } : null;
     },
     alarmas: x => L.SIGNOS.some(s => s.id === x.signo) ? { signo: x.signo } : null
   };
@@ -53,7 +54,7 @@
         nombre: texto(f.nombre, 80), edad: num(f.edad), telefono: texto(f.telefono, 30), peso: num(f.peso), talla: num(f.talla),
         dm: f.dm === true, hta: f.hta === true, gestante: f.gestante === true, obesidad: f.obesidad === true, riesgoSocial: f.riesgoSocial === true,
         otro: texto(f.otro), medicamentos: texto(f.medicamentos, 500),
-        inicio: /^\d{4}-\d{2}-\d{2}$/.test(f.inicio || '') ? f.inicio : '',
+        inicio: L.fechaReal(f.inicio) ? f.inicio : '',
         metaLiquidos: num(f.metaLiquidos) || null
       }
     };
@@ -69,7 +70,7 @@
     }
     for (const clave of Object.keys(LIMPIAR)) {
       limpio[clave] = (Array.isArray(p[clave]) ? p[clave] : base[clave]).map(x => {
-        if (!x || typeof x !== 'object' || !Number.isFinite(x.ts)) return null;
+        if (!x || typeof x !== 'object' || !(Number.isFinite(x.ts) && x.ts >= 0 && x.ts <= FECHA_MAXIMA)) return null;
         const datos = LIMPIAR[clave](x);
         return datos && { id: idValido(x.id) ? x.id : nuevoId(), ts: x.ts, ...datos };
       }).filter(Boolean);
@@ -114,17 +115,21 @@
   /* Suma lo de la copia sin borrar ni cambiar lo que ya está en el celular. */
   function unir(libro, otro) {
     const res = limpiarLibro(JSON.parse(JSON.stringify(libro)));
-    let pacientes = 0, anotaciones = 0;
+    let pacientes = 0, anotaciones = 0, porEnviar = false;
     for (const p of otro.pacientes) {
       const mio = res.pacientes.find(x => x.id === p.id);
       if (!mio) { res.pacientes.push(p); pacientes++; continue; }
       for (const clave of Object.keys(LIMPIAR)) {
         const ya = new Set(mio[clave].map(x => x.id));
-        for (const x of p[clave]) if (!ya.has(x.id)) { mio[clave].push(x); anotaciones++; }
+        for (const x of p[clave]) if (!ya.has(x.id)) {
+          mio[clave].push(x); anotaciones++;
+          /* Lo recuperado también tiene que llegar al consultorio. */
+          if (mio.vinculo) mio.vinculo.pendiente = porEnviar = true;
+        }
       }
     }
     if (!res.activo && res.pacientes[0]) res.activo = res.pacientes[0].id;
-    return { libro: res, pacientes, anotaciones };
+    return { libro: res, pacientes, anotaciones, porEnviar };
   }
 
   /* Una fila por dato, para abrir en una hoja de cálculo. */

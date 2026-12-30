@@ -7,6 +7,8 @@
   const C = window.Compartir;
   const R = window.Reporte;
   const I = window.Idioma;
+  const version = window.VIGIA_VERSION || null;
+  const letraGrande = () => document.documentElement.classList.contains('letra-grande');
   const CLAVE_INVITACION = 'vigia-dengue:invitacion';
   const { esc, fechaCorta, cuando } = V;
   const CLAVE = 'vigia-dengue:v2';
@@ -14,6 +16,9 @@
   const CLAVE_BORRADOR = 'vigia-dengue:borrador';
   const CLAVE_COPIA = 'vigia-dengue:ultima-copia';
   const CLAVE_REPORTE = 'vigia-dengue:reporte';
+  const CLAVE_LETRA = 'vigia-dengue:letra';
+  /* Preferencias, no datos de salud: «Borrar todos los datos» las deja. */
+  const PREFERENCIAS = ['vigia-dengue:idioma', CLAVE_LETRA];
   const app = document.getElementById('app');
   const capa = document.getElementById('capa');
   const hoja = document.getElementById('impresion');
@@ -59,7 +64,12 @@
   let pestanaResumen = 'graficos';
   let pasos = 0; // pantallas abiertas desde la app, para saber si se puede volver
 
-  const guardarLibro = () => { guarda = escribir(CLAVE, libro); return guarda; };
+  const guardarLibro = () => {
+    guarda = escribir(CLAVE, libro);
+    /* Ya pasado al formato actual, la copia del primer prototipo sobra. */
+    if (guarda) try { localStorage.removeItem(CLAVE_ANTERIOR); } catch (e) { /* sin acceso */ }
+    return guarda;
+  };
   /* Dato que dura lo que dura la pestaña. */
   const sesion = (clave, valor) => {
     try {
@@ -134,26 +144,29 @@
     if (enviando) return programarEnvio();
     enviando = true;
     let cambio = false;
-    for (const p of libro.pacientes.filter(x => x.vinculo && x.vinculo.pendiente)) {
-      const datos = C.datosDe(p), llave = p.vinculo.token;
-      try {
-        await C.pedir('PUT', 'api/mi', { datos }, llave);
-        const q = libro.pacientes.find(x => x.id === p.id);
-        if (q && q.vinculo) {
-          q.vinculo.enviado = Date.now();
-          q.vinculo.pendiente = JSON.stringify(C.datosDe(q)) !== JSON.stringify(datos);
-          if (q.vinculo.pendiente) programarEnvio();
-          cambio = true;
-        }
-      } catch (e) {
-        const q = libro.pacientes.find(x => x.id === p.id);
-        if (e.estado === 401 && q) {
-          avisoCompartir = `${q.vinculo.consultorio} cerró el seguimiento. Lo nuevo ya no se envía.`;
-          delete q.vinculo; cambio = true;
+    /* Pase lo que pase, el envío no puede quedar trabado. */
+    try {
+      for (const p of libro.pacientes.filter(x => x.vinculo && x.vinculo.pendiente)) {
+        if (!p.vinculo) continue; // se dejó de compartir mientras se enviaba otro
+        const datos = C.datosDe(p), llave = p.vinculo.token;
+        try {
+          await C.pedir('PUT', 'api/mi', { datos }, llave);
+          const q = libro.pacientes.find(x => x.id === p.id);
+          if (q && q.vinculo) {
+            q.vinculo.enviado = Date.now();
+            q.vinculo.pendiente = JSON.stringify(C.datosDe(q)) !== JSON.stringify(datos);
+            if (q.vinculo.pendiente) programarEnvio();
+            cambio = true;
+          }
+        } catch (e) {
+          const q = libro.pacientes.find(x => x.id === p.id);
+          if (e.estado === 401 && q && q.vinculo) {
+            avisoCompartir = `${q.vinculo.consultorio} cerró el seguimiento. Lo nuevo ya no se envía.`;
+            delete q.vinculo; cambio = true;
+          }
         }
       }
-    }
-    enviando = false;
+    } finally { enviando = false; }
     if (cambio) {
       guardarLibro();
       if (capa.hidden && ['hoy', 'compartir'].includes(vistaActual())) pintarEnSitio();
@@ -175,9 +188,11 @@
     if (estado.ejemplo) return `${cabeza}<div class="bloque"><p>Los datos de ejemplo no se comparten. Empieza con tus datos.</p></div>`;
     if (consentimiento && consentimiento.paciente === estado.id) return `${cabeza}<div class="bloque">
         <h2>¿Compartir con ${esc(consentimiento.consultorio)}?</h2>
+        ${consentimiento.registrado ? `<p>Este código es para ${esc(consentimiento.registrado)}. Si no vas a compartir los datos de esa persona, toca «No compartir».</p>` : ''}
         <p><strong>Qué se envía:</strong> la ficha y las anotaciones de ${esc(nombreDe(estado))}, también lo que anotes después.</p>
         <p><strong>Para qué:</strong> para que tu médico siga la evolución.</p>
-        <p><strong>Puedes retirarlo:</strong> al dejar de compartir, se borra del consultorio.</p></div>
+        <p><strong>Puedes retirarlo:</strong> al dejar de compartir, se borra del consultorio lo que enviaste.</p>
+        <p><strong>Qué se queda:</strong> el nombre con el que te registraron y el resultado de la prueba del torniquete, si te la hicieron. Si el consultorio cierra antes el seguimiento, también lo ya enviado.</p></div>
       ${boton('aceptar-compartir', 'Acepto compartir', 'principal')}
       ${boton('cancelar-compartir', 'No compartir', 'enlace')}
       <p class="error" id="error-compartir" role="alert"></p>`;
@@ -551,8 +566,10 @@
         ${enlaceFila('privacidad', 'Tus datos', 'Se quedan en este celular')}
       </div>
       <div class="segmentos" role="group" aria-label="Idioma / Language" data-sin-traducir>${[['es', 'Español'], ['en', 'English']].map(([k, t]) => `<button type="button" data-accion="idioma" data-valor="${k}" lang="${k}" aria-pressed="${I.actual() === k}">${t}</button>`).join('')}</div>
+      <button type="button" data-accion="letra" aria-pressed="${letraGrande()}">Letra grande</button>
       ${I.actual() === 'en' ? '<p class="nota" data-sin-traducir>The summary for your doctor, the printed chart and reminders stay in Spanish. This translation is pending review.</p>' : ''}
-      <p class="nota autoria">Vigía Dengue es un proyecto gratuito para la comunidad, hecho por Gustavo MS.</p>`;
+      <p class="nota autoria">Vigía Dengue es un proyecto gratuito para la comunidad, hecho por Gustavo MS.</p>
+      ${version ? `<p class="nota autoria">Versión del ${version.fecha.split('-').reverse().join('/')}</p>` : ''}`;
   }
 
   const inicioChips = valor => {
@@ -686,7 +703,7 @@
     app.inert = true;
     capa.scrollTop = 0;
     const h = capa.querySelector('h1');
-    if (h) { h.tabIndex = -1; h.focus(); }
+    if (h) { h.id = 'capa-titulo'; h.tabIndex = -1; h.focus(); }
   }
   function cerrar() { capa.hidden = true; capa.innerHTML = ''; app.inert = false; control = null; porConfirmar = null; pantallaActual = null; pintar(); }
   let pantallaActual = null;
@@ -805,9 +822,11 @@
       if (!d) return;
       for (const [n, v] of Object.entries(d)) {
         const el = form.elements[n];
-        if (!el) continue;
+        /* Un borrador dañado no debe dejar la pantalla en blanco. */
+        if (!(el instanceof Element || el instanceof RadioNodeList)) continue;
         if (el.type === 'checkbox') el.checked = v; else el.value = v;
-        const det = form.querySelector(`[name="${n}"]`).closest('details');
+        const uno = el instanceof Element ? el : el[0];
+        const det = uno && uno.closest('details');
         if (det && v) det.open = true;
       }
     });
@@ -959,7 +978,7 @@
     const paciente = estado.id;
     error.textContent = 'Revisando…';
     C.pedir('POST', 'api/invitacion', { codigo }).then(r => {
-      consentimiento = { codigo, paciente, consultorio: r.consultorio };
+      consentimiento = { codigo, paciente, consultorio: r.consultorio, registrado: r.nombre };
       avisoCompartir = '';
       pintar(); window.scrollTo(0, 0);
     }, e => { error.textContent = e.message; });
@@ -1044,7 +1063,8 @@
       if (archivo.size > 5e6) throw new Error('El archivo es demasiado grande para ser una copia.');
       const r = D.unir(libro, D.leerCopia(await archivo.text()));
       libro = r.libro; elegirActivo(); guardarLibro();
-      avisoMas = avisoGuardado(`Copia restaurada: ${r.pacientes} paciente(s) y ${r.anotaciones} anotación(es) que faltaban.`);
+      programarEnvio();
+      avisoMas = avisoGuardado(`Copia restaurada: ${r.pacientes} paciente(s) y ${r.anotaciones} anotación(es) que faltaban.${r.porEnviar ? ' Lo recuperado también se envía al consultorio.' : ''}`);
     } catch (err) { avisoMas = err.message; }
     if (estado) ir('copia'); else pintar();
     window.scrollTo(0, 0);
@@ -1062,6 +1082,13 @@
     escuchar() { escuchar(); },
     escribir() { const c = document.getElementById('v-temp'); c.focus(); c.select(); },
     idioma(v) { if (v !== I.actual()) I.cambiar(v); },
+    letra() {
+      const si = !letraGrande();
+      document.documentElement.classList.toggle('letra-grande', si);
+      escribir(CLAVE_LETRA, si);
+      pintarEnSitio();
+    },
+    actualizar() { location.reload(); },
     'enviar-ahora'() { if (estado.vinculo) { estado.vinculo.pendiente = true; guardarLibro(); enviarPendientes(); } },
     'cancelar-compartir'() { consentimiento = null; sesion(CLAVE_INVITACION, null); ir('mas'); },
     async 'aceptar-compartir'() {
@@ -1079,7 +1106,7 @@
     async 'dejar-compartir'() {
       if (!confirmar('dejar-compartir', pintarEnSitio)) return;
       const p = estado;
-      try { await C.pedir('DELETE', 'api/mi', null, p.vinculo.token); avisoCompartir = 'Dejaste de compartir. Se borraron tus datos del consultorio.'; }
+      try { await C.pedir('DELETE', 'api/mi', null, p.vinculo.token); avisoCompartir = 'Dejaste de compartir. Se borró del consultorio lo que enviaste.'; }
       catch (e) {
         if (e.estado !== 401) { avisoCompartir = 'No se pudo avisar al consultorio. Inténtalo con conexión.'; return pintarEnSitio(); }
         avisoCompartir = 'Este celular ya no estaba vinculado.';
@@ -1156,7 +1183,7 @@
       if (libro.pacientes.some(p => p.vinculo)) return brindis('Primero deja de compartir con el médico.');
       if (!confirmar('borrar-todo', pintarEnSitio)) return;
       libro = D.limpiarLibro(null); borrador = {}; avisoMas = ''; danado = false;
-      try { Object.keys(localStorage).filter(k => k.startsWith('vigia-dengue:')).forEach(k => localStorage.removeItem(k)); } catch (e) { guarda = false; }
+      try { Object.keys(localStorage).filter(k => k.startsWith('vigia-dengue:') && !PREFERENCIAS.includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { guarda = false; }
       elegirActivo(); ir('hoy');
     },
     vaso(v) {
@@ -1242,7 +1269,7 @@
     borrador = leer(CLAVE_BORRADOR) || {};
     if (!capa.hidden && (!estado || estado.id !== yo)) cerrar(); else if (capa.hidden) pintarEnSitio();
   });
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; if (capa.hidden && vistaActual() === 'mas') pintarEnSitio(); });
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pedidoInstalar = e; if (capa.hidden && ['mas', 'instalar'].includes(vistaActual())) pintarEnSitio(); });
   /* Al volver a la app otro día, la pantalla Hoy se actualiza. */
   document.addEventListener('visibilitychange', () => { if (!document.hidden) enviarPendientes(); if (!document.hidden && capa.hidden && vistaActual() === 'hoy') pintarEnSitio(); });
   setInterval(() => { if (!document.hidden && capa.hidden && vistaActual() === 'hoy' && !(document.activeElement && app.contains(document.activeElement) && document.activeElement.matches('input, textarea, select'))) pintarEnSitio(); }, 5 * 60000);
@@ -1257,9 +1284,25 @@
     return true;
   }
 
+  if (leer(CLAVE_LETRA) === true) document.documentElement.classList.add('letra-grande');
+
+  /* Si ya se publicó otra versión, se ofrece recargar. Nunca solo: podría
+     cortar lo que la persona está anotando. */
+  async function buscarVersion() {
+    if (!version || !/^https?:$/.test(location.protocol)) return;
+    try {
+      const r = await fetch('version.js?comprobar', { cache: 'no-store' });
+      const m = r.ok && /huella: '([0-9a-f]+)'/.exec(await r.text());
+      if (m && m[1] !== version.huella) document.getElementById('nueva').hidden = false;
+    } catch (e) { /* sin conexión */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) buscarVersion(); });
+  window.addEventListener('online', buscarVersion);
+
   guardarLibro();
   tomarInvitacion();
   pintar();
+  buscarVersion();
   if (['compartir', 'mas'].includes(vistaActual())) revisarServidor();
   enviarPendientes();
   window.addEventListener('online', () => { enviarPendientes(); if (vistaActual() === 'compartir') revisarServidor(); });
