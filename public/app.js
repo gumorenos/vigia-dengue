@@ -232,7 +232,8 @@
   let mapaAbierto = false;
   let limites = null; // promesa con los límites, se piden solo al usar el GPS
   const unicos = lista => [...new Set(lista)];
-  const lugarDe = codigo => window.Distritos.find(d => d[0] === codigo);
+  const distritos = () => window.Distritos || [];
+  const lugarDe = codigo => distritos().find(d => d[0] === codigo);
   const cercanos = () => V.masCercanos(H.lista, ubicacion.lat, ubicacion.lon);
 
   function listaPorUbicacion(fecha) {
@@ -251,9 +252,9 @@
   }
 
   function listaPorLugar(fecha) {
-    const departamentos = unicos(window.Distritos.map(d => d[1]));
+    const departamentos = unicos(distritos().map(d => d[1]));
     const departamento = departamentos.includes(leer(CLAVE_DEPARTAMENTO)) ? leer(CLAVE_DEPARTAMENTO) : '';
-    const delDep = window.Distritos.filter(d => d[1] === departamento);
+    const delDep = distritos().filter(d => d[1] === departamento);
     const provincias = unicos(delDep.map(d => d[2]));
     const provincia = provincias.includes(provinciaElegida) ? provinciaElegida : '';
     const delProv = delDep.filter(d => d[2] === provincia);
@@ -1478,6 +1479,16 @@
 
   guardarLibro();
   tomarInvitacion();
+  /* Al actualizar con mala señal puede llegar la portada anterior, que no pide
+     los archivos nuevos: se cargan aquí y se vuelve a pintar. */
+  for (const [nombre, archivo] of [['Distritos', 'distritos.js'], ['Ubicacion', 'ubicacion.js'], ['Mapa', 'mapa.js']]) {
+    if (window[nombre]) continue;
+    const s = document.createElement('script');
+    s.src = archivo;
+    s.async = false;
+    s.onload = () => { if (capa.hidden) pintarEnSitio(); };
+    document.body.appendChild(s);
+  }
   pintar();
   buscarVersion();
   if (['compartir', 'mas'].includes(vistaActual())) revisarServidor();
