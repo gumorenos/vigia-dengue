@@ -23,12 +23,15 @@
       .replace(/[^\x20-\x7e\xa0-\xff€‘’“”•–—…]/gu, '?');
   }
 
+  /* Signos fuera de la tabla que no miden como una letra. */
+  const SUELTOS = { '·': 278, '°': 400, '—': 1000, '…': 1000, '•': 350 };
+
   function ancho(t, tam, negrita) {
     const tabla = negrita ? NEGRITA : NORMAL;
     let s = 0;
     for (const c of t) {
       const base = c.normalize('NFD').charCodeAt(0);
-      s += tabla[base - 32] || 556;
+      s += SUELTOS[c] || tabla[base - 32] || 556;
     }
     return s * tam / 1000;
   }
@@ -71,63 +74,163 @@
     return r;
   }
 
-  /* bloques: {tipo:'texto', trozos, tam, gris, antes} o {tipo:'tabla', filas}.
-     filas: [[{texto: [líneas], negrita, fondo: [r,g,b]}]], la primera es el encabezado. */
-  function crear(bloques) {
+  const NEGRO = [0.067, 0.067, 0.067], GRIS = [0.33, 0.33, 0.33], ROJO = [0.753, 0.224, 0.169];
+  /* Color de cabecera de cada fase de la cartilla. */
+  const FASES = { Febril: [0.992, 0.945, 0.78], 'Crítica': [0.984, 0.863, 0.827], 'Recuperación': [0.863, 0.937, 0.863] };
+  const TINTE_CRITICA = [0.992, 0.953, 0.941];
+  /* Alto reservado abajo para el pie, y alto de cada renglón de la tabla. */
+  const PIE = 18, RENGLON = 10;
+
+  /* Hoja A4 echada: datos, resumen de lo último, tabla por días y señales de
+     alarma. Si no entra, sigue en otra hoja repitiendo el nombre y los días.
+     `m` sale de Vistas.modeloHoja. */
+  function hoja(m) {
     const paginas = [];
-    let hoja = [], y = MARGEN;
-    const nueva = () => { paginas.push(hoja.join('\n')); hoja = []; y = MARGEN; };
+    let ops = [], y = MARGEN;
+    const limite = ALTO - MARGEN - PIE;
     const n = v => +v.toFixed(2);
-    /* "arriba" se mide desde el borde superior de la hoja. */
-    const escribir = (linea, x, arriba, tam) => {
+    /* "y" se mide desde el borde superior de la hoja. */
+    const caja = (x, arriba, w, h, fondo, borde, grosor) => {
+      const r = `${n(x)} ${n(ALTO - arriba - h)} ${n(w)} ${n(h)} re`;
+      if (fondo) ops.push(`${fondo.join(' ')} rg ${r} f`);
+      if (borde) ops.push(`${borde.join(' ')} RG ${grosor} w ${r} S`);
+    };
+    const raya = (arriba, color, grosor) => ops.push(`${color.join(' ')} RG ${grosor} w ${MARGEN} ${n(ALTO - arriba)} m ${MARGEN + UTIL} ${n(ALTO - arriba)} l S`);
+    const escribir = (linea, x, base, tam, color) => {
       let cx = x;
       linea.forEach((p, i) => {
         const t = (i ? ' ' : '') + p.texto;
-        hoja.push(`BT /${p.negrita ? 'F2' : 'F1'} ${tam} Tf ${n(cx)} ${n(ALTO - arriba)} Td ${cadena(t)} Tj ET`);
+        ops.push(`${(color || NEGRO).join(' ')} rg BT /${p.negrita ? 'F2' : 'F1'} ${tam} Tf ${n(cx)} ${n(ALTO - base)} Td ${cadena(t)} Tj ET`);
         cx += ancho(t, tam, p.negrita);
       });
     };
+    const anchoLinea = (l, tam) => l.reduce((s, p, i) => s + ancho((i ? ' ' : '') + p.texto, tam, p.negrita), 0);
+    /* Escribe un párrafo desde `arriba` y devuelve su alto. */
+    const parrafo = (trozos, x, arriba, w, tam, opc) => {
+      const o = opc || {}, alto = tam * 1.3;
+      const ls = lineas(trozos, tam, w);
+      ls.forEach((l, i) => escribir(l, o.derecha ? x + w - anchoLinea(l, tam) : x, arriba + tam + i * alto, tam, o.color));
+      return ls.length * alto;
+    };
+    const t = (texto, negrita) => [{ texto, negrita }];
 
-    for (const b of bloques) {
-      if (b.tipo === 'texto') {
-        const tam = b.tam || 9, alto = tam * 1.35;
-        y += b.antes || 0;
-        for (const l of lineas(b.trozos, tam, UTIL)) {
-          if (y + alto > ALTO - MARGEN) nueva();
-          hoja.push(`${b.gris ? '0.35' : '0'} g`);
-          escribir(l, MARGEN, y + tam, tam);
-          y += alto;
-        }
-        continue;
-      }
-      const tam = 8.5, alto = 10.5, rel = 3;
-      const columnas = Math.max(...b.filas.map(f => f.length));
-      const primera = UTIL * 0.13, otra = (UTIL - primera) / (columnas - 1);
-      const medidas = b.filas.map(f => {
-        const celdas = f.map((c, i) => c.texto.flatMap(t => lineas([{ texto: t, negrita: c.negrita }], tam, (i ? otra : primera) - 2 * rel)));
-        return { f, celdas, h: Math.max(1, ...celdas.map(c => c.length)) * alto + 2 * rel + 1 };
-      });
-      y += b.antes || 0;
-      const fila = m => {
-        let x = MARGEN;
-        m.f.forEach((c, i) => {
-          const w = i ? otra : primera;
-          const caja = `${n(x)} ${n(ALTO - y - m.h)} ${n(w)} ${n(m.h)} re`;
-          if (c.fondo) hoja.push(`${c.fondo.join(' ')} rg ${caja} f`);
-          hoja.push(`0.4 G 0.5 w ${caja} S`, '0 g');
-          m.celdas[i].forEach((l, k) => escribir(l, x + rel, y + rel + tam + k * alto, tam));
-          x += w;
-        });
-        y += m.h;
-      };
-      medidas.forEach((m, i) => {
-        /* Una fila no se parte; en la hoja siguiente se repite el encabezado. */
-        if (y + m.h > ALTO - MARGEN) { nueva(); if (i) fila(medidas[0]); }
-        fila(m);
-      });
+    const nueva = () => {
+      paginas.push(ops); ops = []; y = MARGEN;
+      y += parrafo(t(`${m.nombre} · continuación${m.ejemplo ? ' · DATOS DE EJEMPLO' : ''}`, true), MARGEN, y, UTIL, 11) + 6;
+    };
+    const asegurar = h => { if (y + h > limite) { nueva(); return true; } return false; };
+
+    /* Encabezado: nombre grande a la izquierda y datos a la derecha. */
+    let izq = y + parrafo(t(`CARTILLA DE SEGUIMIENTO DE DENGUE${m.ejemplo ? ' · DATOS DE EJEMPLO' : ''}`, true), MARGEN, y, 330, 8, { color: GRIS }) + 2;
+    izq += parrafo(t(m.nombre, true), MARGEN, izq, 330, 20);
+    let der = y;
+    for (const d of m.datos) der += parrafo(t(d), MARGEN + 344, der, UTIL - 344, 9, { derecha: true });
+    y = Math.max(izq, der) + 5;
+    caja(MARGEN, y, UTIL, 2.4, NEGRO);
+    y += 10;
+
+    /* Resumen: seis cuadros. */
+    const hueco = 7, wr = (UTIL - hueco * (m.resumen.length - 1)) / m.resumen.length, dentro = wr - 16;
+    const cuadros = m.resumen.map(c => {
+      let tam = 18;
+      while (tam > 11 && ancho(limpio(c.valor), tam, true) > dentro) tam--;
+      tam = Math.min(tam, 17);
+      const alto = 5 + 8 * 1.3 + 1 + lineas(t(c.valor, true), tam, dentro).length * tam * 1.3 + lineas(t(c.detalle), 7.5, dentro).length * 7.5 * 1.3 + 4;
+      return { ...c, tam, alto };
+    });
+    const altoResumen = Math.max(...cuadros.map(c => c.alto));
+    cuadros.forEach((c, i) => {
+      const x = MARGEN + i * (wr + hueco);
+      caja(x, y, wr, altoResumen, c.alerta ? [0.992, 0.906, 0.89] : [0.933, 0.957, 0.953], c.alerta ? ROJO : null, 1.2);
+      let cy = y + 5;
+      cy += parrafo(t(c.titulo), x + 8, cy, dentro, 8, { color: GRIS }) + 1;
+      cy += parrafo(t(c.valor, true), x + 8, cy, dentro, c.tam, { color: c.alerta ? ROJO : NEGRO });
+      parrafo(t(c.detalle), x + 8, cy, dentro, 7.5, { color: GRIS });
+    });
+    y += altoResumen + 6;
+
+    if (m.alarmas.length) {
+      y += parrafo([{ texto: 'Signos de alarma anotados:', negrita: true }, { texto: m.alarmas.join(' · ') }], MARGEN, y, UTIL, 9.5, { color: ROJO }) + 4;
     }
-    nueva();
 
+    if (m.dias.length) {
+      const primera = 138, otra = (UTIL - primera) / m.dias.length, x = i => MARGEN + primera + i * otra;
+      const cabecera = () => {
+        const centrado = (texto, i, arriba, tam, negrita, color) => {
+          const w = ancho(limpio(texto), tam, negrita);
+          parrafo(t(texto, negrita), x(i) + (otra - w) / 2, arriba, w + 1, tam, { color });
+        };
+        parrafo(t('Registro por día', true), MARGEN, y + 9, primera, 9);
+        m.dias.forEach((d, i) => {
+          if (FASES[m.fases[i]]) caja(x(i), y, otra, 28, FASES[m.fases[i]]);
+          centrado(d, i, y + 3, 9, true);
+          if (m.fases[i]) centrado(m.fases[i], i, y + 15, 7.5, false, GRIS);
+        });
+        y += 28;
+        raya(y, NEGRO, 1.5);
+      };
+      asegurar(28 + 15 + RENGLON + 4);
+      cabecera();
+      for (const [titulo, filas] of m.grupos) {
+        if (asegurar(15 + RENGLON + 4)) cabecera();
+        parrafo(t(titulo.toUpperCase(), true), MARGEN, y + 4, UTIL, 8, { color: GRIS });
+        y += 15;
+        raya(y, NEGRO, 0.8);
+        for (const [nombre, celdas] of filas) {
+          const etiqueta = lineas(t(nombre), 8.5, primera - 4);
+          const cols = celdas.map(c => c.flatMap(v => lineas(t(v), 8.5, otra - 4)));
+          const total = Math.max(1, etiqueta.length, ...cols.map(c => c.length));
+          let desde = 0;
+          while (desde < total) {
+            const caben = Math.floor((limite - y - 4) / RENGLON);
+            /* Una fila se parte solo si es más alta que una hoja entera. */
+            if (caben < 1 || (caben < total - desde && total - desde <= 40)) { nueva(); cabecera(); continue; }
+            const k = Math.min(caben, total - desde), h = k * RENGLON + 4;
+            m.fases.forEach((f, i) => { if (f === 'Crítica') caja(x(i), y, otra, h, TINTE_CRITICA); });
+            const nombres = etiqueta.slice(desde, desde + k), sube = (k - nombres.length) * RENGLON / 2;
+            nombres.forEach((l, j) => escribir(l, MARGEN, y + 9.7 + sube + j * RENGLON, 8.5));
+            cols.forEach((c, i) => {
+              const parte = c.slice(desde, desde + k), baja = (k - parte.length) * RENGLON / 2;
+              parte.forEach((l, j) => escribir(l, x(i) + (otra - anchoLinea(l, 8.5)) / 2, y + 9.7 + baja + j * RENGLON, 8.5));
+            });
+            /* Con muchos días, una línea fina separa las columnas. */
+            if (m.dias.length > 7) m.dias.forEach((d, i) => caja(x(i), y + 2, 0.5, h - 4, [0.85, 0.85, 0.85]));
+            y += h;
+            raya(y, [0.73, 0.73, 0.73], 0.5);
+            desde += k;
+          }
+        }
+      }
+    }
+
+    if (m.fuera.length) {
+      asegurar(40);
+      y += 8 + parrafo(t(m.fueraTitulo, true), MARGEN, y + 8, UTIL, 9);
+      for (const f of m.fuera) {
+        asegurar(12);
+        y += parrafo(t(f), MARGEN, y, UTIL, 8.5);
+      }
+    }
+
+    /* Recuadro rojo con las señales para ir al hospital. */
+    const aviso = [{ texto: 'Signos de alarma, acudir de inmediato al hospital:', negrita: true }, { texto: `${m.signos} ${m.peligro}` }];
+    const altoAviso = lineas(aviso, 8.5, UTIL - 16).length * 8.5 * 1.3 + 8;
+    y += 5;
+    asegurar(altoAviso);
+    caja(MARGEN, y, UTIL, altoAviso, null, ROJO, 1.5);
+    parrafo(aviso, MARGEN + 8, y + 4, UTIL - 16, 8.5);
+    paginas.push(ops);
+
+    paginas.forEach((p, i) => {
+      ops = p;
+      const hojaDe = paginas.length > 1 ? ` Hoja ${i + 1} de ${paginas.length}.` : '';
+      parrafo(t(m.pie + hojaDe), MARGEN, limite + 6, 530, 7, { color: GRIS });
+      parrafo(t(m.credito), MARGEN + 540, limite + 6, UTIL - 540, 7, { color: GRIS, derecha: true });
+    });
+    return archivo(paginas.map(p => p.join('\n')));
+  }
+
+  function archivo(paginas) {
     const objetos = ['<< /Type /Catalog /Pages 2 0 R >>', null,
       '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
       '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'];
@@ -146,46 +249,7 @@
     return Uint8Array.from(pdf, c => c.charCodeAt(0));
   }
 
-  /* Lee la misma hoja que se imprime, para que el PDF diga lo mismo. */
-  const FONDOS = { febril: [1, 0.953, 0.627], critica: [1, 0.788, 0.722], recuperacion: [0.788, 0.925, 0.769] };
-
-  function trozos(nodo, negrita, r) {
-    for (const h of nodo.childNodes) {
-      if (h.nodeType === 3) { if (h.nodeValue.trim()) r.push({ texto: h.nodeValue, negrita }); }
-      else trozos(h, negrita || h.nodeName === 'B' || h.nodeName === 'STRONG', r);
-    }
-    return r;
-  }
-  /* Las líneas de una celda van separadas por <br>. */
-  function renglonesCelda(celda) {
-    const r = [''];
-    for (const h of celda.childNodes) {
-      if (h.nodeName === 'BR') r.push('');
-      else r[r.length - 1] += h.textContent;
-    }
-    return r.map(t => t.trim()).filter(Boolean);
-  }
-
-  function bloquesDe(nodo, r = []) {
-    for (const h of nodo.children) {
-      const clase = h.getAttribute('class') || '';
-      if (h.nodeName === 'H1') r.push({ tipo: 'texto', trozos: trozos(h, true, []), tam: 16 });
-      else if (h.nodeName === 'TABLE') {
-        r.push({ tipo: 'tabla', antes: 6, filas: [...h.querySelectorAll('tr')].map(tr => [...tr.children].map((c, i) => ({
-          texto: renglonesCelda(c), negrita: c.nodeName === 'TH' || i === 0, fondo: FONDOS[c.getAttribute('class')]
-        }))) });
-      } else if (h.nodeName === 'P') {
-        const pie = clase === 'pie';
-        /* Los datos del paciente van separados por un punto, para que no se junten. */
-        const partes = clase === 'datos' ? [...h.children].flatMap((c, i) => trozos(c, false, i ? [{ texto: '·' }] : [])) : trozos(h, false, []);
-        r.push({ tipo: 'texto', trozos: partes, tam: pie ? 7.5 : 9, gris: pie, antes: 5 });
-      } else if (h.nodeName === 'LI') r.push({ tipo: 'texto', trozos: [{ texto: '• ' + [...h.children].map(c => c.textContent).join(' ') }], tam: 9 });
-      else bloquesDe(h, r);
-    }
-    return r;
-  }
-
-  const api = { crear, lineas, ancho, desdeHoja: nodo => crear(bloquesDe(nodo)) };
+  const api = { hoja, lineas, ancho };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Pdf = api;
 })(typeof window !== 'undefined' ? window : globalThis);

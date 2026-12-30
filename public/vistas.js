@@ -171,10 +171,121 @@
       </table></div>${resto}<p class="nota nota-fases">El peligro suele llegar cuando se va la fiebre. No siempre es el mismo día.</p>`;
   }
 
+  /* Lo que sale en el PDF: datos arriba, un resumen de lo último y la tabla con
+     los días anotados. Va en español, para el médico. */
+  function modeloHoja(p, ahora) {
+    const f = p.ficha;
+    const cuandoPdf = ts => `${fechaCorta(ts)} ${L.horaLocal(ts)}`;
+    const hay = v => v != null && v !== '';
+    const raya = (v, sufijo) => hay(v) ? `${v}${sufijo || ''}` : '______';
+    const miles = v => String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    const inicio = L.diaEnfermedad(f.inicio, ahora) == null ? null : new Date(f.inicio + 'T12:00');
+    const dia = L.diaEnfermedad(f.inicio, ahora);
+
+    const ultimos = (lista, k) => L.porFecha(lista).filter(x => hay(x[k])).slice(-2).reverse();
+    const cajaLab = (titulo, k, formato) => {
+      const [u, antes] = ultimos(p.lab, k);
+      return u ? { titulo, valor: formato(u[k]), detalle: [cuandoPdf(u.ts), antes && `antes ${formato(antes[k])}`].filter(Boolean).join(' · ') }
+        : { titulo, valor: 'Sin anotar', detalle: '' };
+    };
+    const [temp] = ultimos(p.registros, 'temp');
+    const orina = L.porFecha(p.orina).pop();
+    const flujo = orina ? L.flujoUrinario(orina.ml, f.peso, orina.horas) : null;
+    const alarmas = L.porFecha(p.alarmas);
+    const control = L.porFecha(p.controles).pop();
+    const dudas = control ? L.SIGNOS.filter(s => control.respuestas[s.id] === 'nose').map(s => s.nombre) : [];
+    const todoNo = control && L.SIGNOS.every(s => control.respuestas[s.id] === 'no');
+    /* "Ninguno" solo si de verdad respondió No a todas las preguntas. */
+    const cajaAlarma = alarmas.length
+      ? { titulo: 'Signos de alarma', valor: `Sí, ${alarmas.length}`, detalle: 'Ver la lista de abajo', alerta: true }
+      : todoNo ? { titulo: 'Signos de alarma', valor: 'Ninguno', detalle: `Respondió No a las ${L.SIGNOS.length} preguntas el ${cuandoPdf(control.ts)}` }
+      : dudas.length ? { titulo: 'Signos de alarma', valor: 'Con dudas', detalle: `${cuandoPdf(control.ts)}: ${dudas.join(', ').toLowerCase()}`, alerta: true }
+      : { titulo: 'Signos de alarma', valor: 'Sin anotar', detalle: '' };
+
+    const resumen = [
+      { titulo: 'Día de enfermedad', valor: dia >= 1 ? String(dia) : 'Sin fecha', detalle: fechaCorta(ahora) },
+      temp ? { titulo: 'Última temperatura', valor: `${temp.temp} °C`, detalle: cuandoPdf(temp.ts) } : { titulo: 'Última temperatura', valor: 'Sin anotar', detalle: '' },
+      orina ? { titulo: 'Último flujo de orina', valor: flujo != null ? String(flujo) : L.textoOrina(orina), detalle: (flujo != null ? 'mL/kg/h · ' : '') + cuandoPdf(orina.ts) }
+        : { titulo: 'Último flujo de orina', valor: 'Sin anotar', detalle: '' },
+      cajaLab('Plaquetas', 'plt', miles),
+      cajaLab('Hematocrito', 'hto', v => `${v} %`),
+      cajaAlarma
+    ];
+
+    /* Solo las columnas de los días con algo anotado; si son pocos, se completa
+       hasta 5 para que la tabla no quede estirada. */
+    const conDatos = new Set();
+    for (const lista of [p.registros, p.orina, p.liquidos, p.lab, p.alarmas]) for (const x of lista) {
+      const d = L.diaEnfermedad(f.inicio, x.ts);
+      if (d >= 1 && d <= 10) conDatos.add(d);
+    }
+    let dias = [...conDatos].sort((a, b) => a - b);
+    if (inicio) {
+      for (let d = (dias[dias.length - 1] || 0) + 1; dias.length < 5 && d <= 10; d++) dias.push(d);
+      for (let d = 10; dias.length < 5 && d >= 1; d--) if (!dias.includes(d)) dias.push(d);
+      dias.sort((a, b) => a - b);
+    }
+    const porDia = l => dias.map(d => L.porFecha(l).filter(x => L.diaEnfermedad(f.inicio, x.ts) === d));
+    const R = porDia(p.registros), O = porDia(p.orina), Q = porDia(p.liquidos), Lb = porDia(p.lab), A = porDia(p.alarmas);
+    const fila = (nombre, datos, fn) => [nombre, datos.map(x => x.map(fn).filter(hay).map(String))];
+    const val = (k, sufijo) => x => hay(x[k]) ? `${x[k]}${sufijo || ''}` : '';
+    const grupos = [
+      ['Signos vitales', [
+        fila('Fiebre', R, x => x.fiebre ? `${x.fiebre === 'si' ? 'Sí' : 'No'} ${L.horaLocal(x.ts)}` : ''),
+        fila('Temperatura (°C)', R, val('temp')),
+        fila('Pulso', R, val('pulso')),
+        fila('Llenado capilar', R, val('llenado', ' s')),
+        fila('Presión arterial', R, x => hay(x.pas) ? `${x.pas}/${x.pad}` : '')
+      ]],
+      ['Orina, líquidos y alarma', [
+        fila('Orina (mL / horas)', O, x => x.ml == null ? 'sin medir' : hay(x.horas) ? `${x.ml} / ${x.horas}` : `${x.ml}`),
+        fila('Flujo (mL/kg/h)', O, x => L.flujoUrinario(x.ml, f.peso, x.horas)),
+        fila('Color de la orina', O, val('color')),
+        ['Líquidos (mL)', Q.map(x => x.length ? [String(x.reduce((s, y) => s + y.ml, 0))] : [])],
+        fila('Signo de alarma', A, x => L.nombreSigno(x.signo))
+      ]],
+      ['Laboratorio', [
+        fila('Hematocrito (%)', Lb, val('hto')),
+        fila('Leucocitos', Lb, val('leu')),
+        fila('Plaquetas', Lb, val('plt')),
+        fila('TGO / TGP', Lb, x => hay(x.tgo) || hay(x.tgp) ? `${x.tgo ?? '?'} / ${x.tgp ?? '?'}` : ''),
+        ['NS1 / IgM / PCR', Lb.map(x => x.flatMap(y => ['ns1', 'igm', 'pcr'].filter(k => y[k]).map(k => `${k === 'ns1' ? 'NS1' : k === 'igm' ? 'IgM' : 'PCR'} ${y[k]}`)))],
+        fila('¿Leptospirosis?', Lb, val('lepto'))
+      ]]
+    ];
+    const fuera = renglones(p).filter(x => {
+      const d = L.diaEnfermedad(f.inicio, x.ts);
+      return x.l !== 'controles' && !(d >= 1 && d <= 10);
+    }).reverse();
+
+    return {
+      nombre: f.nombre || 'Paciente: ______________',
+      ejemplo: !!p.ejemplo,
+      datos: [
+        `Edad: ${raya(f.edad, ' años')} · Peso: ${raya(f.peso, ' kg')} · Talla: ${raya(f.talla, ' m')} · Teléfono: ${raya(f.telefono)}`,
+        `Inicio de síntomas: ${inicio ? f.inicio.split('-').reverse().join('/') : '______'}`,
+        `Antecedentes: ${L.antecedentes(f).join(', ') || '______'}`,
+        `Medicamentos: ${raya(f.medicamentos)}`
+      ],
+      resumen,
+      alarmas: alarmas.map(a => `${L.nombreSigno(a.signo)} (${cuandoPdf(a.ts)})`),
+      dias: dias.map(d => `D${d} · ${fechaCorta(inicio.getTime() + (d - 1) * 86400000)}`),
+      /* Los colores de cada día son los de la cartilla en papel. */
+      fases: dias.map(d => L.faseCartilla(d) || ''),
+      grupos: dias.length ? grupos : [],
+      fueraTitulo: inicio ? 'Anotaciones fuera de los días 1 a 10' : 'Sin fecha de inicio de síntomas: estas anotaciones no tienen día',
+      fuera: fuera.map(x => `${cuandoPdf(x.ts)}  ${x.t}`),
+      signos: L.SIGNOS.map(s => s.nombre.toLowerCase()).join(', ') + '.',
+      peligro: 'El peligro suele llegar cuando se va la fiebre. No siempre es el mismo día.',
+      pie: `Anotado por el paciente o quien lo cuida con Vigía Dengue. Versión en pruebas, pendiente de revisión médica. Impreso el ${fechaCorta(ahora)} a las ${L.horaLocal(ahora)}.`,
+      credito: 'Inspirada en la cartilla de seguimiento del Dr. Juan C. Celis Salinas.'
+    };
+  }
+
   function anotaciones(p, accion, aviso) {
     const items = renglones(p);
     return `<div class="lista">${items.length ? items.map(x => `<div class="renglon"><span><strong>${esc(x.t)}</strong><small>${cuando(x.ts)}</small>${aviso ? aviso(x) : ''}</span>${accion ? accion(x) : ''}</div>`).join('') : '<p class="nota vacio">Nada todavía.</p>'}</div>`;
   }
 
-  raiz.Vistas = { esc, fechaCorta, cuando, curva, graficos, tablaCartilla, anotaciones };
+  raiz.Vistas = { esc, fechaCorta, cuando, curva, graficos, tablaCartilla, anotaciones, modeloHoja };
 })(window);

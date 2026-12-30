@@ -1202,10 +1202,9 @@
       anotar('liquidos', vistaActual() === 'anotar-liquido' ? conSuero(d) : d, `${v} mL anotados`); pintarEnSitio();
     },
     async pdf() {
-      prepararHoja();
       const aviso = document.getElementById('copiado');
       try {
-        const bytes = window.Pdf.desdeHoja(hoja);
+        const bytes = window.Pdf.hoja(V.modeloHoja(estado, Date.now()));
         const nombre = `vigia-dengue-${L.fechaLocal(Date.now())}.pdf`;
         /* En el celular se abre «Compartir», que deja guardarlo o enviarlo. */
         if (window.File && navigator.canShare && matchMedia('(pointer: coarse)').matches) {
