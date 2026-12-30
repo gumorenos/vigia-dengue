@@ -7,8 +7,8 @@
   const fechaCorta = ts => { const [, m, d] = L.fechaLocal(ts).split('-'); return `${d}/${m}`; };
   const cuando = ts => (L.fechaLocal(ts) === L.fechaLocal(Date.now()) ? 'hoy' : fechaCorta(ts)) + ' ' + L.horaLocal(ts);
 
-  /* El naranja de los trazos es el oscuro, para que se vea sobre el fondo claro. */
-  const TRAZO = '#b9530c';
+  /* Color de los trazos de los gráficos, sobre fondo blanco. */
+  const TRAZO = '#0d5c63';
 
   /* Lecturas casi a la misma hora caerían una encima de otra: se separan dentro
      de la columna de su día, sin cambiar el orden. La última, que se dibuja más
@@ -40,13 +40,13 @@
     let g = `<svg viewBox="0 0 340 146" role="img" aria-label="${titulo} por día de enfermedad">`;
     for (let i = 0; i < 3; i++) {
       const v = min + margen / 2 + (max - min - margen) * i / 2;
-      g += `<line x1="46" x2="320" y1="${Y(v)}" y2="${Y(v)}" stroke="#e6dcc6"/><text x="40" y="${Y(v) + 4}" text-anchor="end">${formato(v)}</text>`;
+      g += `<line x1="46" x2="320" y1="${Y(v)}" y2="${Y(v)}" stroke="#dcebea"/><text x="40" y="${Y(v) + 4}" text-anchor="end">${formato(v)}</text>`;
     }
     for (let d = 1; d <= 10; d++) g += `<text x="${X(d + 0.5)}" y="142" text-anchor="middle">D${d}</text>`;
     g += `<polyline points="${puntos.map(p => p.x + ',' + Y(p.v)).join(' ')}" fill="none" stroke="${TRAZO}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
     for (const p of puntos) {
       const txt = `D${p.d}, ${cuando(p.ts)}: ${p.v.toLocaleString('es-PE')} ${unidad}`;
-      g += `<circle cx="${p.x}" cy="${Y(p.v)}" r="4.5" fill="${TRAZO}" stroke="#fffdf8" stroke-width="2"/><circle class="toque" cx="${p.x}" cy="${Y(p.v)}" r="13" tabindex="0" data-accion="punto" data-valor="${esc(txt)}"><title>${esc(txt)}</title></circle>`;
+      g += `<circle cx="${p.x}" cy="${Y(p.v)}" r="4.5" fill="${TRAZO}" stroke="#fff" stroke-width="2"/><circle class="toque" cx="${p.x}" cy="${Y(p.v)}" r="13" tabindex="0" data-accion="punto" data-valor="${esc(txt)}"><title>${esc(txt)}</title></circle>`;
     }
     const u = puntos[puntos.length - 1];
     const baja = puntos.length > 1 && puntos[puntos.length - 2].v > u.v && Y(u.v) < 112;
@@ -85,10 +85,10 @@
         const a = puntos[i - 1], b = puntos[i], m = (a.x + b.x) / 2;
         d += `C${m},${y(a.v)} ${m},${y(b.v)} ${b.x},${y(b.v)}`;
       }
-      g += `<path d="${d}" fill="none" stroke="${TRAZO}" stroke-width="4" stroke-linecap="round"/>`;
-      g += puntos.slice(0, -1).map(q => `<circle cx="${q.x}" cy="${y(q.v)}" r="4" fill="#fbf6ec" stroke="${TRAZO}" stroke-width="2.5"/>`).join('');
-      g += `<line x1="${u.x}" x2="${u.x}" y1="${y(u.v) + 12}" y2="${H - 26}" stroke="#1c3a2c" stroke-width="1.5" stroke-dasharray="2 4"/>
-        <circle cx="${u.x}" cy="${y(u.v)}" r="10" fill="#1c3a2c"/><circle cx="${u.x}" cy="${y(u.v)}" r="3.5" fill="#fbf6ec"/>`;
+      /* La curva va sobre la franja verde: blanca, con la última lectura en amarillo. */
+      g += `<path d="${d}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
+      g += puntos.slice(0, -1).map(q => `<circle cx="${q.x}" cy="${y(q.v)}" r="4.5" fill="#fff"/>`).join('');
+      g += `<circle cx="${u.x}" cy="${y(u.v)}" r="10" fill="#ffd23f"/>`;
       const arriba = y(u.v) > 58;
       g += `<text class="valor-curva ultimo" x="${Math.min(Math.max(u.x, 28), W - 28)}" y="${y(u.v) + (arriba ? -17 : 30)}" text-anchor="middle">${grados(u.v)}</text>`;
       if (puntos.length > 1 && u.x - primero.x > 56) g += `<text class="valor-curva" x="${Math.max(primero.x, 18)}" y="${y(primero.v) - 11}" text-anchor="middle">${grados(primero.v)}</text>`;
