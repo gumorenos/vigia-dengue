@@ -5,14 +5,14 @@
   'use strict';
 
   const SIGNOS = [
-    { id: 'abdomen', nombre: 'Dolor abdominal intenso', pregunta: '¿Tienes dolor de barriga fuerte o que no se pasa?', ayuda: 'También cuenta si te duele al tocar la barriga.' },
-    { id: 'vomitos', nombre: 'Vómitos persistentes', pregunta: '¿Vomitas una y otra vez?' },
-    { id: 'sangrado', nombre: 'Sangrado', pregunta: '¿Has tenido algún sangrado?', ayuda: 'De cualquier tipo: encías, nariz, moretones en la piel, sangrado vaginal o menstruación muy abundante.' },
-    { id: 'sueno', nombre: 'Somnolencia o irritabilidad', pregunta: '¿Tienes mucho sueño, estás muy decaído, inquieto o irritable?' },
+    { id: 'abdomen', nombre: 'Dolor fuerte de barriga', pregunta: '¿Te duele mucho la barriga, o el dolor no se quita?', ayuda: 'También cuenta si te duele al tocar la barriga.' },
+    { id: 'vomitos', nombre: 'Vómitos que no paran', pregunta: '¿Vomitas una y otra vez?' },
+    { id: 'sangrado', nombre: 'Sangrado', pregunta: '¿Has tenido algún sangrado?', ayuda: 'Cualquier sangre: en las encías o la nariz, moretones, sangre por la vagina o regla muy fuerte.' },
+    { id: 'sueno', nombre: 'Mucho sueño, inquietud o mal genio', pregunta: '¿Tienes mucho sueño o estás muy decaído, inquieto o de mal genio?' },
     { id: 'mareo', nombre: 'Mareo o desmayo', pregunta: '¿Te has mareado o desmayado?' },
-    { id: 'respirar', nombre: 'Dificultad respiratoria', pregunta: '¿Te cuesta respirar?' },
-    { id: 'orina', nombre: 'Orina muy escasa', pregunta: '¿Estás orinando muy poco?' },
-    { id: 'frio', nombre: 'Extremidades frías', pregunta: '¿Tienes las manos o los pies fríos?' }
+    { id: 'respirar', nombre: 'Cuesta respirar', pregunta: '¿Te cuesta respirar?' },
+    { id: 'orina', nombre: 'Orina muy poco', pregunta: '¿Estás orinando muy poco?' },
+    { id: 'frio', nombre: 'Manos o pies fríos', pregunta: '¿Tienes las manos o los pies fríos?' }
   ];
 
   const COLORES_ORINA = ['Transparente', 'Amarillo claro', 'Amarillo oscuro', 'Marrón', 'Rojizo'];
@@ -114,7 +114,7 @@
   }
 
   /* Metamizol (dipirona): la NTS 211 lo contraindica inyectable y en pastillas
-     solo con evaluación médica. Pendiente de validación médica. */
+     solo con evaluación médica. Falta que un médico apruebe esto. */
   function mencionaMetamizol(texto) {
     return /metamizol|dipirona|antalgina|novalgina/.test(sinTildes(texto));
   }
@@ -150,13 +150,13 @@
     const control = estadoControl(estado, ahora);
     const fiebre = estadoFiebre(estado, ahora);
     if (control.tipo === 'alarma') {
-      return { nivel: 'rojo', titulo: 'Acude al hospital', detalle: 'Anotaste un signo de alarma. No esperes al próximo control.', control, fiebre };
+      return { nivel: 'rojo', titulo: 'Ve al hospital', detalle: 'Anotaste una señal de alarma. No esperes tu cita.', control, fiebre };
     }
     const textos = {
       falta: ['neutro', 'Falta anotar si tienes fiebre hoy', 'Anótalo aunque no tengas termómetro.'],
-      con_fiebre: ['ambar', 'Tienes fiebre hoy', 'Sigue anotando y revisa los signos de alarma.'],
-      bajo: ['ambar', 'La fiebre bajó. Vigila de cerca', 'La fase crítica se relaciona con la desaparición de la fiebre.'],
-      sin_fiebre: ['neutro', 'Hoy anotaste que no tienes fiebre', 'Sigue revisando los signos de alarma.']
+      con_fiebre: ['ambar', 'Tienes fiebre hoy', 'Sigue anotando y revisa las señales de alarma.'],
+      bajo: ['ambar', 'La fiebre bajó. Vigila de cerca', 'El peligro suele llegar cuando se va la fiebre.'],
+      sin_fiebre: ['neutro', 'Hoy anotaste que no tienes fiebre', 'Sigue revisando las señales de alarma.']
     };
     const [nivel, titulo, detalle] = textos[fiebre.tipo];
     return { nivel: control.tipo === 'dudas' ? 'ambar' : nivel, titulo, detalle, control, fiebre };
@@ -197,12 +197,12 @@
   }
 
   function lineaControl(control) {
-    if (control.tipo === 'todo_no') return `A las ${horaLocal(control.ts)} respondiste No a los 8 signos de alarma.`;
-    if (control.tipo === 'dudas') return `Tienes dudas sobre: ${control.dudas.join(', ').toLowerCase()}. Consulta a tu médico o acude al hospital.`;
+    if (control.tipo === 'todo_no') return `A las ${horaLocal(control.ts)} respondiste No a las 8 señales de alarma.`;
+    if (control.tipo === 'dudas') return `Tienes dudas sobre: ${control.dudas.join(', ').toLowerCase()}. Habla con tu médico o ve al hospital.`;
     if (control.tipo === 'alarma') {
-      return 'Signos anotados: ' + control.alarmas.map(a => nombreSigno(a.signo).toLowerCase()).join(', ') + '.';
+      return 'Señales anotadas: ' + control.alarmas.map(a => nombreSigno(a.signo).toLowerCase()).join(', ') + '.';
     }
-    return 'Todavía no revisaste los signos de alarma hoy.';
+    return 'Hoy todavía no revisaste las señales de alarma.';
   }
 
   const nombreSigno = id => (SIGNOS.find(s => s.id === id) || { nombre: id }).nombre;
@@ -249,7 +249,7 @@
     const dia = diaEnfermedad(f.inicio, ahora);
     if (dia >= 1) L.push(`Inicio de síntomas: ${f.inicio} (hoy es el día ${dia})`);
     L.push('');
-    L.push('Signos de alarma: ' + (estado.alarmas.length ? '' : lineaControl(estadoControl(estado, ahora))));
+    L.push('Señales de alarma: ' + (estado.alarmas.length ? '' : lineaControl(estadoControl(estado, ahora))));
     porFecha(estado.alarmas).forEach(a => L.push(`- ${cuando(a.ts)}: ${nombreSigno(a.signo)}`));
     const bloque = (titulo, lista, fila) => {
       if (!lista.length) return;

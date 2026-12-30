@@ -66,7 +66,7 @@ test('"No estoy seguro" nunca se convierte en No', () => {
   e.controles.push({ ts: hoy(10), respuestas: { ...todoNo, respirar: 'nose' } });
   const c = L.estadoControl(e, ahora);
   assert.strictEqual(c.tipo, 'dudas');
-  assert.match(L.lineaControl(c), /dificultad respiratoria.*acude al hospital/);
+  assert.match(L.lineaControl(c), /cuesta respirar.*ve al hospital/);
 });
 
 test('un signo de alarma manda sobre todo lo demás, incluso uno de ayer', () => {
@@ -75,7 +75,7 @@ test('un signo de alarma manda sobre todo lo demás, incluso uno de ayer', () =>
   e.controles.push({ ts: hoy(10), respuestas: todoNo });
   const s = L.estadoHoy(e, ahora);
   assert.strictEqual(s.nivel, 'rojo');
-  assert.strictEqual(s.titulo, 'Acude al hospital');
+  assert.strictEqual(s.titulo, 'Ve al hospital');
 });
 
 test('fiebre que baja', () => {

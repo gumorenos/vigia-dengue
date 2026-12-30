@@ -284,3 +284,26 @@ label.boton:focus-within { outline: 3px solid var(--accion); outline-offset: 2px
   #impresion .fuera .nota { font-size: 11px; color: #000; }
   #impresion .pie { color: #444; font-size: 9px; }
 }
+
+/* Textos y campos largos nunca se salen del ancho. */
+body { overflow-wrap: break-word; }
+p, h1, h2, h3, .renglon strong, .renglon small { overflow-wrap: anywhere; }
+.regla, .regla * { overflow-wrap: normal; white-space: nowrap; }
+.renglon .boton, .renglon > button { flex: none; }
+textarea { resize: vertical; max-width: 100%; line-height: 1.4; }
+textarea.linea { resize: none; overflow: hidden; }
+input[type="date"], input[type="time"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; display: block; max-width: 100%; text-align: left; }
+input::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
+/* Volver siempre igual: arriba a la izquierda, con su palabra. */
+.barra-alta { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.barra-alta .atras { align-self: flex-start; width: auto; padding: 0 12px 0 0; justify-content: flex-start; gap: 2px; font-weight: 700; }
+.que-anotar { font-size: 1.125rem; margin: 6px 0 -6px; }
+.rondas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rapidas > * { flex: 1 1 auto; min-width: 56px; padding-left: 6px; padding-right: 6px; }
+@media (max-width: 379px) { .rondas { grid-template-columns: 1fr 1fr; row-gap: 14px; } .ronda { font-size: 0.875rem; } }
+html.letra-grande .rondas { grid-template-columns: 1fr 1fr; row-gap: 14px; }
+@media (max-width: 429px) { .dos.horas { grid-template-columns: minmax(0, 1fr); } }
+/* Preguntas: que Sí y No se vean sin desplazar en celulares chicos o con letra grande. */
+@media (max-height: 760px) { .preguntas .dibujo { width: 84px; } .preguntas .pantalla h1 { font-size: 1.875rem; } .preguntas .pantalla { gap: 8px; } }
+html.letra-grande .preguntas .dibujo { width: 80px; }
+html.letra-grande .preguntas .pantalla h1 { font-size: 1.625rem; }

@@ -5,7 +5,7 @@ const I = require('../public/idioma.js');
 
 test('traduce textos fijos y conserva los espacios', () => {
   assert.strictEqual(I.traducir(' Guardar '), ' Save ');
-  assert.strictEqual(I.traducir('Orina muy escasa.'), 'Very little urine.');
+  assert.strictEqual(I.traducir('Orina muy poco.'), 'Very little urine.');
 });
 test('traduce frases con datos', () => {
   assert.strictEqual(I.traducir('Día 4'), 'Day 4');
@@ -17,8 +17,8 @@ test('deja igual lo que no conoce, como los nombres', () => {
 });
 
 test('traduce signos, análisis y medicamentos dentro de frases', () => {
-  assert.strictEqual(I.traducir('Dolor abdominal intenso, Vómitos persistentes. No se anota solo.'), 'Severe abdominal pain, persistent vomiting. It is not saved automatically.');
+  assert.strictEqual(I.traducir('Dolor fuerte de barriga, Vómitos que no paran. No se anota solo.'), 'Strong belly pain, vomiting that does not stop. It is not saved automatically.');
   assert.strictEqual(I.traducir('Análisis: TGO 80, TGP 60, leptospirosis: Sí'), 'Lab: AST 80, ALT 60, leptospirosis: yes');
-  assert.match(I.traducir('Anotaste ibuprofeno, dexametasona. Con dengue hay que evitar antiinflamatorios y corticoides. Consulta hoy a tu médico.'), /^You logged ibuprofen, dexamethasone\./);
+  assert.match(I.traducir('Anotaste ibuprofeno, dexametasona. Con dengue no se deben tomar antiinflamatorios ni corticoides. Habla hoy con tu médico.'), /^You logged ibuprofen, dexamethasone\./);
   assert.strictEqual(I.traducir('Pregunta 1 de 8'), 'Question 1 of 8');
 });

@@ -59,7 +59,7 @@
     return `${grafico(f, 'Temperatura', '°C', p.registros, 'temp', v => v.toFixed(1))}
       ${grafico(f, 'Plaquetas', '/mm³', p.lab, 'plt', v => Math.round(v / 1000) + ' mil')}
       ${grafico(f, 'Hematocrito', '%', p.lab, 'hto', v => v.toFixed(0))}
-      <p class="nota">Los gráficos solo muestran lo anotado. No indican si un valor es normal.</p>`;
+      <p class="nota">Los gráficos solo muestran lo que anotaste. No dicen si un número está bien o mal.</p>`;
   }
 
   /* La curva de temperatura sobre los 10 días de la cartilla. No marca fases por
@@ -150,7 +150,7 @@
       ${fila('Hematocrito (%)', Lb, val('hto'))}${fila('Leucocitos', Lb, val('leu'))}${fila('Plaquetas', Lb, val('plt'))}
       ${fila('TGO / TGP', Lb, x => x.tgo != null || x.tgp != null ? `${x.tgo ?? '?'} / ${x.tgp ?? '?'}` : '')}
       ${fila('NS1', Lb, val('ns1'))}${fila('IgM', Lb, val('igm'))}${fila('PCR', Lb, val('pcr'))}${fila('Leptospirosis', Lb, val('lepto'))}
-      </table></div>${resto}<p class="nota nota-fases">La fase crítica se relaciona con la desaparición de la fiebre y no ocurre necesariamente en días fijos.</p>`;
+      </table></div>${resto}<p class="nota nota-fases">El peligro suele llegar cuando se va la fiebre. No siempre es el mismo día.</p>`;
   }
 
   function anotaciones(p, accion, aviso) {
