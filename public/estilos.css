@@ -375,3 +375,12 @@ html.letra-grande .preguntas .titular .pictograma { width: 72px; height: 72px; }
 html.letra-grande .preguntas .titular h1 { font-size: 1.625rem; }
 /* Computadora y tableta: «Guardar» sigue al formulario, sin un hueco en medio. */
 @media (min-width: 600px) { .fijo { margin-top: 12px; } }
+
+/* Mapa de la pantalla de hospitales */
+.donde { font-size: 1.15rem; }
+.donde strong { font-size: 1.4rem; }
+.mapa { height: 340px; margin: 0 -20px 8px; border-block: 3px solid var(--tinta); isolation: isolate; }
+.leaflet-marker-icon.pin, .leaflet-marker-icon.pin-yo { display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; color: #fff; font-weight: 800; box-shadow: 0 1px 4px rgb(0 0 0 / .5); }
+.leaflet-marker-icon.pin { background: var(--tinta); }
+.leaflet-marker-icon.pin-yo { background: #1757c2; font-size: .85rem; }
+.lugar .numero { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--tinta); color: var(--fondo); font-size: .85em; vertical-align: 2px; }

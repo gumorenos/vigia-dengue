@@ -5,7 +5,9 @@
         (UVICLIN) copiados del tablero de camas del Minsa.
    Uso:
      node herramientas/hospitales.js RENIPRESS.csv 2026-11-30 data/uviclin-2026-12-29.csv
-   El CSV del registro no se guarda en el repositorio: pesa mucho y cambia. */
+   El CSV del registro no se guarda en el repositorio: pesa mucho y cambia.
+   También escribe public/distritos.js, desde data/distritos-2020.json
+   (IGN, publicados por OCHA, licencia CC BY-IGO). */
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -105,17 +107,33 @@ function centros(todas) {
   return Object.fromEntries(Object.entries(por).filter(([, l]) => l.length >= 4).map(([k, l]) => [k, [mediana(l.map(p => p[0])), mediana(l.map(p => p[1]))]]));
 }
 
-function armar(registro, uviclin) {
+/* La lista de distritos es de 2020: Pangoa figura unido con Mazamari. */
+const UNIDOS = { '120604': '120699', '120606': '120699' };
+const ARREGLOS = { 'Victor Larco Herrera': 'Víctor Larco Herrera', 'San Martin de Porres': 'San Martín de Porres' };
+/* Los distritos como [código, departamento, provincia, distrito]. */
+function distritos(indice) {
+  const orden = (a, b) => a.localeCompare(b, 'es');
+  const arreglar = n => ARREGLOS[n] || n.replace(/ Del /g, ' del ');
+  return Object.values(indice.departments).flatMap(d => d.districts.map(([codigo, provincia, distrito]) => [codigo, d.name, provincia, arreglar(distrito)]))
+    .sort((a, b) => orden(a[1], b[1]) || orden(a[2], b[2]) || orden(a[3], b[3]));
+}
+
+function armar(registro, uviclin, lugares) {
   const con = new Set(uviclin.map(u => u.codigo.padStart(8, '0')));
   const centro = centros(registro);
   const elegidos = registro.filter(f => f.ESTADO === 'ACTIVO' && (esHospital(f) || con.has(f.COD_IPRESS)));
+  const porCodigo = new Map(lugares.map(d => [d[0], d]));
   const lista = elegidos.map(f => {
+    const codigo = UNIDOS[f.UBIGEO] || f.UBIGEO;
+    const donde = porCodigo.get(codigo);
     const hosp = /^(II|III)-/.test(f.CATEGORIA) ? 1 : 0;
     let p = punto(f);
     if (p && centro[f.UBIGEO] && km(p, centro[f.UBIGEO]) > 30) p = null;
     const dir = f.DIRECCION && !/^(S\/?N|-|SIN DATO|ACTUALIZAR|0)$/i.test(f.DIRECCION) ? nombrePropio(f.DIRECCION).replace(/\bS\/n\b/gi, 's/n') : '';
-    return [nombrePropio(f.DEPARTAMENTO), nombrePropio(f.PROVINCIA), nombrePropio(f.DISTRITO), nombre(f, hosp), hosp, PUBLICOS[f.INSTITUCION] || '', dir,
-      telefono(f.TELEFONO, f.DEPARTAMENTO), p ? Number(p[0].toFixed(5)) : 0, p ? Number(p[1].toFixed(5)) : 0, con.has(f.COD_IPRESS) ? 1 : 0];
+    /* Departamento y provincia se escriben como en la lista de distritos, para
+       que la búsqueda por lugar coincida. */
+    return [donde ? donde[1] : nombrePropio(f.DEPARTAMENTO), donde ? donde[2] : nombrePropio(f.PROVINCIA), donde ? donde[3] : nombrePropio(f.DISTRITO), nombre(f, hosp), hosp, PUBLICOS[f.INSTITUCION] || '', dir,
+      telefono(f.TELEFONO, f.DEPARTAMENTO), p ? Number(p[0].toFixed(5)) : 0, p ? Number(p[1].toFixed(5)) : 0, con.has(f.COD_IPRESS) ? 1 : 0, codigo];
   });
   const orden = (a, b) => a.localeCompare(b, 'es');
   lista.sort((a, b) => orden(a[0], b[0]) || orden(a[1], b[1]) || b[10] - a[10] || b[4] - a[4] || orden(a[3], b[3]));
@@ -128,7 +146,7 @@ function archivo(lista, fechaRegistro, fechaTablero) {
    Registro RENIPRESS de Susalud (datos abiertos) y tablero de camas de dengue del Minsa.
    Columnas: departamento, provincia, distrito, nombre, es hospital, institución
    (M Minsa, R Gobierno Regional, E EsSalud), dirección, teléfono, latitud,
-   longitud, con UVICLIN. */
+   longitud, con UVICLIN, código del distrito. */
 (function (raiz) {
   const datos = { registro: '${fechaRegistro}', tablero: '${fechaTablero}', lista: [
 ${lista.map(x => JSON.stringify(x)).join(',\n')}
@@ -138,7 +156,22 @@ ${lista.map(x => JSON.stringify(x)).join(',\n')}
 `;
 }
 
-module.exports = { filas, telefono, nombre, esHospital, armar };
+function archivoDistritos(lugares) {
+  return `/* Lo escribe herramientas/hospitales.js. No editar a mano.
+   Límites administrativos: Instituto Geográfico Nacional (IGN), publicados por
+   OCHA en el Humanitarian Data Exchange, licencia CC BY-IGO. Pueden no incluir
+   distritos creados después de 2020.
+   Columnas: código, departamento, provincia, distrito. */
+(function (raiz) {
+  const datos = [
+${lugares.map(x => JSON.stringify(x)).join(',\n')}
+  ];
+  if (typeof module === 'object' && module.exports) module.exports = datos; else raiz.Distritos = datos;
+})(typeof self !== 'undefined' ? self : this);
+`;
+}
+
+module.exports = { filas, telefono, nombre, esHospital, distritos, armar };
 
 if (require.main === module) {
   const [csv, fechaRegistro, csvUviclin] = process.argv.slice(2);
@@ -147,8 +180,10 @@ if (require.main === module) {
     console.error('Uso: node herramientas/hospitales.js registro.csv AAAA-MM-DD data/uviclin-AAAA-MM-DD.csv');
     process.exit(1);
   }
-  const { lista, fuera } = armar(filas(fs.readFileSync(csv, 'utf8')), filas(fs.readFileSync(csvUviclin, 'utf8')));
+  const lugares = distritos(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'distritos-2020.json'), 'utf8')));
+  const { lista, fuera } = armar(filas(fs.readFileSync(csv, 'utf8')), filas(fs.readFileSync(csvUviclin, 'utf8')), lugares);
+  fs.writeFileSync(path.join(__dirname, '..', 'public', 'distritos.js'), archivoDistritos(lugares));
   fs.writeFileSync(path.join(__dirname, '..', 'public', 'hospitales.js'), archivo(lista, fechaRegistro, fechaTablero[1]));
-  console.log(`${lista.length} establecimientos, ${lista.filter(x => x[10]).length} con UVICLIN, ${lista.filter(x => !x[7]).length} sin teléfono, ${lista.filter(x => !x[8]).length} sin punto en el mapa`);
+  console.log(`${lista.length} establecimientos, ${lista.filter(x => x[10]).length} con UVICLIN, ${lista.filter(x => !x[7]).length} sin teléfono, ${lista.filter(x => !x[8]).length} sin punto en el mapa, ${lista.filter(x => !lugares.some(d => d[0] === x[11])).length} sin distrito conocido`);
   for (const f of fuera) console.log(`Con UVICLIN en el tablero pero no activo en el registro: ${f.NOMBRE} (${f.ESTADO})`);
 }

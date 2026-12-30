@@ -15,7 +15,7 @@ test('no lista el establecimiento que el registro marca de baja', () => {
 });
 test('cada fila está completa y los teléfonos se pueden marcar', () => {
   for (const x of H.lista) {
-    assert.strictEqual(x.length, 11);
+    assert.strictEqual(x.length, 12);
     assert.ok(x[0] && x[2] && x[3], x.join('|'));
     assert.match(x[7], /^(\d{9})?$/, x[3]);
     if (x[8]) assert.ok(x[8] < 0.5 && x[8] > -19 && x[9] < -68 && x[9] > -82, x[3]);
@@ -29,3 +29,27 @@ test('el teléfono se arma con el código de la región', () => {
   assert.strictEqual(t('000000', 'PIURA'), '');
 });
 
+
+const D = require('../public/distritos.js');
+const U = require('../public/ubicacion.js');
+const V_limites = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '../public/limites.json'), 'utf8'));
+
+test('cada establecimiento tiene un distrito de la lista, para poder buscarlo a mano', () => {
+  const por = new Map(D.map(d => [d[0], d]));
+  for (const x of H.lista) {
+    const d = por.get(x[11]);
+    assert.ok(d, x[3]);
+    assert.deepStrictEqual([x[0], x[1], x[2]], [d[1], d[2], d[3]], x[3]);
+  }
+});
+test('el GPS da el distrito, sin salir del celular', () => {
+  const nombre = (lat, lon) => { const d = D.find(x => x[0] === U.distritoDe(lat, lon, V_limites)); return d && d.slice(1).join('/'); };
+  assert.strictEqual(nombre(-12.0464, -77.0300), 'Lima/Lima/Lima');
+  assert.strictEqual(nombre(-5.1945, -80.6328), 'Piura/Piura/Piura');
+  assert.strictEqual(nombre(-3.7437, -73.2516), 'Loreto/Maynas/Iquitos');
+  assert.strictEqual(U.distritoDe(-33.45, -70.66, V_limites), null);
+});
+test('los límites traen todos los distritos de la lista', () => {
+  const con = new Set(V_limites.distritos.map(d => d[0]));
+  assert.deepStrictEqual(D.filter(d => !con.has(d[0])), []);
+});

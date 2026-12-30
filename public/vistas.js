@@ -288,9 +288,16 @@
   }
 
   /* ---------- Lista de hospitales ---------- */
+  /* Los de la provincia elegida, separados en los del distrito y los demás. */
+  function porLugar(lista, departamento, provincia, distrito) {
+    const enDep = lista.filter(x => x[0] === departamento);
+    const enProv = provincia ? enDep.filter(x => x[1] === provincia) : [];
+    const enDist = distrito ? enProv.filter(x => x[11] === distrito) : [];
+    return { enDep, enProv, enDist, resto: enProv.filter(x => !enDist.includes(x)) };
+  }
   /* Una fila de Hospitales.lista: 0 departamento, 1 provincia, 2 distrito,
      3 nombre, 4 es hospital, 5 institución, 6 dirección, 7 teléfono,
-     8 latitud, 9 longitud, 10 con unidad de dengue (UVICLIN). */
+     8 latitud, 9 longitud, 10 con unidad de dengue (UVICLIN), 11 código del distrito. */
   const INSTITUCIONES = { M: 'Minsa', R: 'Gobierno Regional', E: 'EsSalud' };
   const telefonoTexto = t => /^9\d{8}$/.test(t) ? t.replace(/(\d{3})(\d{3})/, '$1 $2 ')
     : t.startsWith('01') ? `(01) ${t.slice(2, 5)} ${t.slice(5)}` : `(${t.slice(0, 3)}) ${t.slice(3, 6)} ${t.slice(6)}`;
@@ -300,9 +307,9 @@
     .map(x => ({ x, km: km(lat, lon, x) })).sort((a, b) => a.km - b.km).slice(0, cuantos);
   const enMapa = x => x[8] ? `https://www.google.com/maps/search/?api=1&query=${x[8]},${x[9]}`
     : 'https://www.google.com/maps/search/' + encodeURIComponent(`${x[3]}, ${x[2]}, ${x[0]}, Perú`);
-  function lugar(x, fechaTablero, distancia) {
+  function lugar(x, fechaTablero, distancia, numero) {
     const lejos = distancia == null ? '' : distancia < 1 ? ' · a menos de 1 km' : ` · a ${Math.round(distancia)} km`;
-    return `<article class="lugar"><h3>${esc(x[3])}</h3>
+    return `<article class="lugar"><h3>${numero ? `<span class="numero">${numero}</span> ` : ''}${esc(x[3])}</h3>
       <p class="nota">${[INSTITUCIONES[x[5]], esc(x[2])].filter(Boolean).join(' · ')}${lejos}</p>
       ${x[6] ? `<p class="nota">${esc(x[6])}</p>` : ''}
       ${x[10] ? `<p class="uviclin">Unidad de dengue (UVICLIN), según el Minsa al ${fechaTablero}</p>` : ''}
@@ -310,5 +317,5 @@
       <a class="boton" href="${enMapa(x)}" target="_blank" rel="noopener noreferrer">Ver en el mapa</a></div></article>`;
   }
 
-  raiz.Vistas = { esc, telefonoTexto, masCercanos, lugar, fechaCorta, cuando, curva, graficos, tablaCartilla, anotaciones, modeloHoja };
+  raiz.Vistas = { esc, telefonoTexto, masCercanos, porLugar, lugar, fechaCorta, cuando, curva, graficos, tablaCartilla, anotaciones, modeloHoja };
 })(window);

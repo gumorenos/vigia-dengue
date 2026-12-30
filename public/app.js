@@ -221,47 +221,98 @@
   const camasMinsa = () => `<p class="nota"><a href="${TABLERO_CAMAS}" ${AFUERA}>Camas de dengue que reporta el Minsa</a>. Las cifras pueden no estar al día. No esperes ni dejes de ir por lo que digan.</p>`;
 
   /* La lista va con la app, para que sirva sin internet. La ubicación solo se usa
-     en el celular para ordenar: no se guarda ni se envía. */
+     en el celular, para ordenar y saber el distrito: no se guarda ni se envía.
+     Para saber el distrito se bajan los límites de todo el país, así que el
+     pedido no dice dónde está la persona. El mapa es aparte y solo si lo pide. */
   const H = window.Hospitales;
   const CLAVE_DEPARTAMENTO = 'vigia-dengue:departamento';
-  let distritoElegido = '';
-  let ubicacion = null; // null, 'buscando', 'error' o [latitud, longitud]
-  function vistaHospitales() {
-    const departamentos = [...new Set(H.lista.map(x => x[0]))];
-    const departamento = departamentos.includes(leer(CLAVE_DEPARTAMENTO)) ? leer(CLAVE_DEPARTAMENTO) : '';
-    const fecha = L.fechaDMA(H.tablero);
-    const opciones = (lista, elegido) => lista.map(o => `<option${o === elegido ? ' selected' : ''}>${esc(o)}</option>`).join('');
-    let cuerpo;
-    if (Array.isArray(ubicacion)) {
-      cuerpo = `<h2>Los más cercanos a ti</h2><p class="nota">Solo entre los de esta lista. La distancia es en línea recta.</p>
-        ${V.masCercanos(H.lista, ...ubicacion).map(c => V.lugar(c.x, fecha, c.km)).join('')}
-        ${boton('por-departamento', 'Buscar por departamento')}`;
-    } else {
-      const enDep = H.lista.filter(x => x[0] === departamento);
-      const distritos = [...new Set(enDep.map(x => x[2]))].sort((a, b) => a.localeCompare(b, 'es'));
-      const distrito = distritos.includes(distritoElegido) ? distritoElegido : '';
-      const ver = enDep.filter(x => !distrito || x[2] === distrito);
-      cuerpo = `<form class="entrada" id="f-hospitales" novalidate>
-          <label for="h-departamento">Tu departamento<select id="h-departamento" name="h-departamento"><option value="">Elige</option>${opciones(departamentos, departamento)}</select></label>
-          ${enDep.length > 15 ? `<label for="h-distrito">Distrito<select id="h-distrito" name="h-distrito"><option value="">Todos</option>${opciones(distritos, distrito)}</select></label>` : ''}
-        </form>
-        ${ver.map(x => V.lugar(x, fecha)).join('')}`;
-    }
-    return `<header class="titular">${atras()}<h1>Hospitales y teléfonos</h1><p>Con señal de alarma, ve al más cercano. No esperes.</p></header>
-      ${Array.isArray(ubicacion) ? '' : boton('cerca-de-mi', ubicacion === 'buscando' ? 'Buscando dónde estás…' : 'Ver los más cercanos a mí', 'principal')}
-      ${ubicacion === 'error' ? '<p class="error" role="alert">No se pudo saber dónde estás. Elige tu departamento.</p>' : ''}
-      <p class="nota">Tu ubicación no sale del celular ni se guarda.</p>
-      ${cuerpo}
-      <a class="boton" href="tel:106">Llamar al SAMU 106</a>
-      <p class="nota">Hay hospitales del Minsa, de gobiernos regionales y de EsSalud, y centros con unidad de dengue. No hay clínicas privadas. Puede faltar alguno.</p>
-      <p class="nota">Datos: registro de Susalud al ${L.fechaDMA(H.registro)} y tablero de dengue del Minsa al ${fecha}. No hemos probado los teléfonos.</p>`;
+  let provinciaElegida = '';
+  let distritoElegido = ''; // código del distrito
+  let ubicacion = null; // null, 'buscando', 'error', 'sin-permiso' o { lat, lon, margen, distrito }
+  let mapaAbierto = false;
+  let limites = null; // promesa con los límites, se piden solo al usar el GPS
+  const unicos = lista => [...new Set(lista)];
+  const lugarDe = codigo => window.Distritos.find(d => d[0] === codigo);
+  const cercanos = () => V.masCercanos(H.lista, ubicacion.lat, ubicacion.lon);
+
+  function listaPorUbicacion(fecha) {
+    const aqui = ubicacion.distrito && lugarDe(ubicacion.distrito);
+    /* Los que no tienen punto no salen por cercanía: se muestran aparte. */
+    const sinPunto = aqui ? H.lista.filter(x => !x[8] && x[0] === aqui[1] && x[1] === aqui[2]) : [];
+    const lejos = ubicacion.margen > 1000 ? `<p class="nota">La ubicación no es exacta. Puede fallar por unos ${Math.round(ubicacion.margen / 1000)} km.</p>` : '';
+    return `${aqui ? `<p class="donde">Parece que estás en <strong data-sin-traducir>${esc(aqui[3])}</strong>.<br><span>Provincia de</span> <span data-sin-traducir>${esc(aqui[2])}, ${esc(aqui[1])}</span></p>` : ''}${lejos}
+      ${mapaAbierto ? '<div id="mapa" class="mapa" data-sin-traducir></div>' : boton('ver-mapa', 'Ver el mapa aquí')}
+      <p class="nota">El mapa usa internet. Quien da el mapa puede ver la zona donde estás.</p>
+      <h2>Los más cercanos a ti</h2><p class="nota">Solo entre los de esta lista. La distancia es en línea recta.</p>
+      ${cercanos().map((c, i) => V.lugar(c.x, fecha, c.km, i + 1)).join('')}
+      ${sinPunto.length ? `<h2>También en tu provincia</h2><p class="nota">No sabemos a qué distancia están.</p>${sinPunto.map(x => V.lugar(x, fecha)).join('')}` : ''}
+      ${aqui ? boton('mi-provincia', 'Ver todos los de mi provincia') : ''}
+      ${boton('por-departamento', 'Elegir otro lugar')}`;
   }
 
+  function listaPorLugar(fecha) {
+    const departamentos = unicos(window.Distritos.map(d => d[1]));
+    const departamento = departamentos.includes(leer(CLAVE_DEPARTAMENTO)) ? leer(CLAVE_DEPARTAMENTO) : '';
+    const delDep = window.Distritos.filter(d => d[1] === departamento);
+    const provincias = unicos(delDep.map(d => d[2]));
+    const provincia = provincias.includes(provinciaElegida) ? provinciaElegida : '';
+    const delProv = delDep.filter(d => d[2] === provincia);
+    const distrito = delProv.some(d => d[0] === distritoElegido) ? distritoElegido : '';
+    const { enDep, enProv, enDist, resto } = V.porLugar(H.lista, departamento, provincia, distrito);
+    const opciones = (lista, elegido) => lista.map(([valor, texto]) => `<option value="${esc(valor)}"${valor === elegido ? ' selected' : ''} data-sin-traducir>${esc(texto)}</option>`).join('');
+    const campo = (id, nombre, primera, lista, elegido) => `<label for="${id}">${nombre}<select id="${id}" name="${id}"><option value="">${primera}</option>${opciones(lista, elegido)}</select></label>`;
+    const tarjetas = lista => lista.map(x => V.lugar(x, fecha)).join('');
+    let filas = '';
+    if (departamento && !provincia) filas = tarjetas(enDep);
+    else if (provincia && !enProv.length) filas = `<p class="donde">En esa provincia no hay ninguno en la lista. Estos son los del departamento.</p>${tarjetas(enDep)}`;
+    else if (distrito && enDist.length) filas = `<h2>En tu distrito</h2>${tarjetas(enDist)}${resto.length ? `<h2>En el resto de la provincia</h2>${tarjetas(resto)}` : ''}`;
+    else if (distrito) filas = `<p class="donde">En ese distrito no hay ninguno en la lista. Estos son los de la provincia.</p>${tarjetas(enProv)}`;
+    else filas = tarjetas(enProv);
+    return `<form class="entrada" id="f-hospitales" novalidate>
+        ${campo('h-departamento', 'Tu departamento', 'Elige', departamentos.map(d => [d, d]), departamento)}
+        ${departamento ? campo('h-provincia', 'Provincia', 'Todas', provincias.map(x => [x, x]), provincia) : ''}
+        ${provincia ? campo('h-distrito', 'Distrito', 'Todos', delProv.map(d => [d[0], d[3]]), distrito) : ''}
+      </form>
+      ${filas}`;
+  }
+
+  function vistaHospitales() {
+    const fecha = L.fechaDMA(H.tablero);
+    const conGps = typeof ubicacion === 'object' && ubicacion !== null;
+    return `<header class="titular">${atras()}<h1>Hospitales y teléfonos</h1><p>Con señal de alarma, ve al más cercano. No esperes.</p></header>
+      ${conGps ? '' : boton('cerca-de-mi', ubicacion === 'buscando' ? 'Buscando dónde estás…' : 'Usar mi ubicación (GPS)', 'principal')}
+      ${ubicacion === 'sin-permiso' ? '<p class="error" role="alert">No diste permiso para ver tu ubicación. Elige tu departamento.</p>' : ''}
+      ${ubicacion === 'error' ? '<p class="error" role="alert">No se pudo saber dónde estás. Elige tu departamento.</p>' : ''}
+      <p class="nota">Tu ubicación no se guarda ni se envía.</p>
+      ${conGps ? listaPorUbicacion(fecha) : listaPorLugar(fecha)}
+      <a class="boton" href="tel:106">Llamar al SAMU 106</a>
+      <p class="nota">Hay hospitales del Minsa, de gobiernos regionales y de EsSalud, y centros con unidad de dengue. No hay clínicas privadas. Puede faltar alguno.</p>
+      <p class="nota">Datos: registro de Susalud al ${L.fechaDMA(H.registro)} y tablero de dengue del Minsa al ${fecha}. No hemos probado los teléfonos.</p>
+      <p class="nota">Límites de distritos: IGN, publicados por OCHA (CC BY-IGO).</p>`;
+  }
+
+  const repintarHospitales = () => { if (capa.hidden && vistaActual() === 'hospitales') pintarEnSitio(); };
+  function pedirLimites() {
+    if (!limites) limites = fetch('limites.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).catch(() => { limites = null; return null; });
+    return limites;
+  }
   function buscarUbicacion() {
-    const listo = valor => { ubicacion = valor; if (capa.hidden && vistaActual() === 'hospitales') pintarEnSitio(); };
+    const listo = valor => { ubicacion = valor; repintarHospitales(); };
+    mapaAbierto = false;
     if (!navigator.geolocation) return listo('error');
     listo('buscando');
-    navigator.geolocation.getCurrentPosition(p => listo([p.coords.latitude, p.coords.longitude]), () => listo('error'), { timeout: 15000, maximumAge: 300000 });
+    const bajando = pedirLimites();
+    navigator.geolocation.getCurrentPosition(p => {
+      if (ubicacion !== 'buscando') return; // ya eligió a mano
+      const aqui = { lat: p.coords.latitude, lon: p.coords.longitude, margen: p.coords.accuracy, distrito: null };
+      listo(aqui);
+      bajando.then(datos => {
+        if (!datos || ubicacion !== aqui) return;
+        aqui.distrito = window.Ubicacion.distritoDe(aqui.lat, aqui.lon, datos);
+        repintarHospitales();
+      });
+    }, e => { if (ubicacion === 'buscando') listo(e.code === 1 ? 'sin-permiso' : 'error'); },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   }
 
   function vistaInformacion() {
@@ -712,7 +763,7 @@
 
   function vistaPrivacidad() {
     return `<header class="titular">${atras()}<h1>¿Quién ve tus datos?</h1></header>
-      <div class="bloque"><p>Todo queda en este celular. No necesitas cuenta.</p><p>Salen del celular solo si tú los envías, compartes, imprimes, copias o aceptas compartirlos con tu médico.</p><p>Si pides los hospitales más cercanos, tu ubicación solo se usa en este celular. No se guarda ni se envía.</p>${R.ACTIVO ? '<p>El reporte anónimo solo se envía cuando tocas «Enviar», y no lleva tu nombre.</p>' : ''}</div>
+      <div class="bloque"><p>Todo queda en este celular. No necesitas cuenta.</p><p>Salen del celular solo si tú los envías, compartes, imprimes, copias o aceptas compartirlos con tu médico.</p><p>Si pides los hospitales más cercanos, tu ubicación solo se usa en este celular. No se guarda ni se envía.</p><p>Si además abres el mapa de esa pantalla, quien da el mapa (OpenStreetMap) puede ver la zona donde estás.</p>${R.ACTIVO ? '<p>El reporte anónimo solo se envía cuando tocas «Enviar», y no lleva tu nombre.</p>' : ''}</div>
       <p class="nota">La app anota y avisa. No dice qué enfermedad tienes ni reemplaza al médico.</p>
       ${boton('borrar-todo', 'Borrar todos los datos', 'peligro')}`;
   }
@@ -827,6 +878,7 @@
     app.innerHTML = `${principal ? '' : problemas}${VISTAS[v]()}
       ${principal ? `<nav aria-label="Secciones">${[['hoy', 'Hoy'], ['resumen', 'Para el médico'], ['mas', 'Más']].map(([k, t]) => `<a href="#${k}"${k === v ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>` : ''}`;
     ponerBorrador();
+    if (v === 'hospitales' && mapaAbierto) ponerMapa();
     ajustarHorasOrina();
     ponerRegla();
     app.querySelectorAll('textarea:not([readonly])').forEach(crecer);
@@ -838,6 +890,13 @@
       const col = celdas[Math.min(dia, 10) - 1];
       if (col) t.scrollLeft = col.offsetLeft - celdas[0].offsetWidth;
     }
+  }
+
+  function ponerMapa() {
+    const caja = app.querySelector('#mapa');
+    if (!caja) return;
+    window.Mapa.dibujar(caja, ubicacion, cercanos().map((c, i) => ({ lat: c.x[8], lon: c.x[9], numero: i + 1, nombre: c.x[3] })))
+      .catch(() => { caja.textContent = 'No se pudo abrir el mapa. Revisa tu internet.'; caja.removeAttribute('data-sin-traducir'); });
   }
 
   /* La regla y la casilla muestran el mismo número. La regla solo escribe cuando
@@ -1146,8 +1205,9 @@
     anotarBorrador(e.target);
     if (e.target.matches('.calendario input')) return elegirFecha(e.target);
     if (e.target.id === 'o-fecha' || e.target.id === 'o-hora') ajustarHorasOrina();
-    if (e.target.id === 'h-departamento') { escribir(CLAVE_DEPARTAMENTO, e.target.value); distritoElegido = ''; return pintarEnSitio(); }
-    if (e.target.id === 'h-distrito') { distritoElegido = e.target.value; return pintarEnSitio(); }
+    if (e.target.id === 'h-departamento') { escribir(CLAVE_DEPARTAMENTO, e.target.value); ubicacion = null; provinciaElegida = distritoElegido = ''; return pintarEnSitio(); }
+    if (e.target.id === 'h-provincia') { ubicacion = null; provinciaElegida = e.target.value; distritoElegido = ''; return pintarEnSitio(); }
+    if (e.target.id === 'h-distrito') { ubicacion = null; distritoElegido = e.target.value; return pintarEnSitio(); }
     if (e.target.id === 'r-nombre') { conNombre = e.target.checked ? estado.id : null; return pintarEnSitio(); }
     if (e.target.id === 'q-sro') { sueroDe = e.target.checked ? estado.id : null; return; }
     if (e.target.id !== 'c-archivo' || !e.target.files[0]) return;
@@ -1227,7 +1287,13 @@
     signo(v) { estado.alarmas.push({ id: nuevoId(), ts: Date.now(), signo: v }); guardar(); pantallaAlarma(); },
     'ver-alarma'() { pantallaAlarma(); },
     'cerca-de-mi'() { if (ubicacion !== 'buscando') buscarUbicacion(); },
-    'por-departamento'() { ubicacion = null; pintarEnSitio(); },
+    'por-departamento'() { ubicacion = null; mapaAbierto = false; pintarEnSitio(); },
+    'ver-mapa'() { mapaAbierto = true; pintarEnSitio(); },
+    'mi-provincia'() {
+      const aqui = lugarDe(ubicacion.distrito);
+      escribir(CLAVE_DEPARTAMENTO, aqui[1]); provinciaElegida = aqui[2]; distritoElegido = aqui[0];
+      ubicacion = null; mapaAbierto = false; pintar(); window.scrollTo(0, 0);
+    },
     'error-alarma'() {
       if (!confirmar('error-alarma', pantallaAlarma)) return;
       const a = L.porFecha(estado.alarmas).pop();
