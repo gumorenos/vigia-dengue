@@ -16,6 +16,7 @@
   const capa = document.getElementById('capa');
   const hoja = document.getElementById('impresion');
   const avisoBajo = document.getElementById('brindis');
+  const NO_GUARDADO = 'No se pudo guardar en este celular. Envía el resumen antes de cerrar la app.';
   let guarda = true;
   let danado = false;
 
@@ -29,7 +30,7 @@
     }
   }
   function escribir(clave, valor) {
-    try { localStorage.setItem(clave, JSON.stringify(valor)); } catch (e) { guarda = false; }
+    try { localStorage.setItem(clave, JSON.stringify(valor)); return true; } catch (e) { return false; }
   }
 
   /* El ejemplo sin tocar se rehace para que siempre caiga en el día de hoy. */
@@ -56,7 +57,7 @@
   let pestanaResumen = 'graficos';
   let pasos = 0; // pantallas abiertas desde la app, para saber si se puede volver
 
-  const guardarLibro = () => escribir(CLAVE, libro);
+  const guardarLibro = () => { guarda = escribir(CLAVE, libro); return guarda; };
   /* Dato que dura lo que dura la pestaña. */
   const sesion = (clave, valor) => {
     try {
@@ -247,7 +248,8 @@
           <div class="lista">${d.items.map((x, i) => `<label class="renglon casilla" for="d-${i}"><span>${esc(x.etiqueta)}</span><input type="checkbox" id="d-${i}" name="d-${i}" checked></label>`).join('')}</div>
           ${d.items.some(x => x.datos.temp != null) && !d.items.some(x => x.datos.fiebre) ? `<fieldset><legend>¿Tienes fiebre?</legend>${fichas('d-fiebre', [['si', 'Sí'], ['no', 'No']])}</fieldset>` : ''}
           <p class="error" role="alert"></p><button class="principal">Guardar lo marcado</button></form>`
-      : '<p>No entendí ningún dato. Prueba como en el ejemplo o usa los botones de Hoy.</p>') : ''}`;
+      : '<p>No entendí ningún dato. Prueba como en el ejemplo o usa los botones de Hoy.</p>') : ''}
+      ${d && d.omitido ? '<p class="nota" role="status">Hay algo que no propongo porque no quedó claro. Anótalo con los botones de Hoy.</p>' : ''}`;
   }
 
   function escuchar() {
@@ -296,13 +298,22 @@
     const segunda = alarma ? '<em class="rojo-texto">Acude al hospital.</em>' : `<em>${TITULARES[s.fiebre.tipo]}</em>`;
     const sub = !alarma && s.fiebre.tipo === 'bajo' ? 'No es el final: ahora toca vigilar más de cerca.' : s.detalle;
     h += `<header class="titular" role="status"><h1>${dia >= 1 ? `Día ${dia}.` : 'Hoy.'}<br>${segunda}</h1><p>${esc(sub)}</p></header>`;
+    const revisado = s.control.tipo === 'todo_no';
+    const flecha = `<span class="flecha" aria-hidden="true">${icono('seguir')}</span>`;
+    const acciones = (s.nivel === 'rojo' ? boton('ver-alarma', 'Ver qué hacer' + flecha, 'cta peligro lleno')
+      : boton('empezar-control', (revisado ? 'Revisar otra vez' : 'Revisar signos de alarma') + flecha, 'cta principal'))
+      + boton('elegir-signo', icono('alerta') + 'Tengo un signo de alarma', 'signo-alarma');
+    /* Con una alarma, qué hacer va pegado al titular. */
+    if (alarma) h += acciones;
     if (!(dia >= 1)) h += `<div class="bloque ambar"><p>Falta la fecha en que empezaron los síntomas.</p><a class="boton" href="#ficha">Completar la ficha</a></div>`;
     else if (dia > 10) h += `<p class="nota">La cartilla llega hasta el día 10. Coordina con tu médico.</p>`;
 
     /* Los avisos van antes de la curva, para que no queden escondidos. */
     if (meds.length) h += `<div class="bloque rojo"><h3>Revisa tus medicamentos hoy</h3><p>Anotaste ${esc(meds.join(', '))}. Con dengue hay que evitar antiinflamatorios y corticoides. Consulta hoy a tu médico.</p></div>`;
     if (L.mencionaMetamizol(f.medicamentos)) h += `<div class="bloque rojo"><h3>Consulta antes de tomar metamizol</h3><p>Anotaste metamizol (dipirona). Con dengue, el inyectable está contraindicado y las pastillas solo se toman con evaluación médica.</p><p class="nota">Pendiente de validación médica. Fuente: NTS 211 del Minsa.</p></div>`;
-    if (orinaAlerta) h += `<div class="bloque ambar">${orina.tipo === 'atraso'
+    if (orinaAlerta) h += `<div class="bloque ambar">${orina.tipo === 'cero'
+      ? `<h3>Anotaste 0 mL de orina</h3><p>${orina.horas > 6 ? 'Llevas más de 6 horas sin orinar. Consulta a tu médico o acude al hospital.' : 'Si no has orinado en más de 6 horas, consulta a tu médico o acude al hospital.'}</p>`
+      : orina.tipo === 'atraso'
       ? `<h3>Van ${orina.horas} h desde la última orina anotada</h3><p>Si orinaste, anótalo. Si no has orinado en más de 6 horas, consulta a tu médico o acude al hospital.</p>`
       : `<h3>Pasaron ${orina.horas} h entre una orina y otra</h3><p>Más de 6 horas sin orinar es motivo de consulta. Consulta a tu médico o acude al hospital.</p>`}
       <p class="nota">Pendiente de validación médica. Fuente: NTS 211 del Minsa.</p></div>`;
@@ -312,14 +323,10 @@
     h += V.curva(estado, ahora);
     if (dia != null) h += `<p class="nota">La fase crítica puede empezar cuando la fiebre baja. No cae en días fijos.</p>`;
 
-    const revisado = s.control.tipo === 'todo_no';
     h += s.control.tipo === 'dudas' ? `<div class="bloque ambar"><p>${esc(L.lineaControl(s.control))}</p></div>`
       : `<p class="control">${esc(L.lineaControl(s.control))}</p>`;
     if (revisado) h += `<p class="nota">Pueden aparecer después. Si te sientes peor, revisa otra vez o acude al hospital.</p>`;
-    const flecha = `<span class="flecha" aria-hidden="true">${icono('seguir')}</span>`;
-    h += s.nivel === 'rojo' ? boton('ver-alarma', 'Ver qué hacer' + flecha, 'cta peligro lleno')
-      : boton('empezar-control', (revisado ? 'Revisar otra vez' : 'Revisar signos de alarma') + flecha, 'cta principal');
-    h += boton('elegir-signo', icono('alerta') + 'Tengo un signo de alarma', 'signo-alarma');
+    if (!alarma) h += acciones;
 
     h += `<h2 class="solo-lector">Anotar</h2><div class="rondas">
       ${ronda('anotar-temp', 'temp', 'Temperatura', temp && (temp.temp != null ? `${temp.temp}°` : temp.fiebre === 'si' ? 'Con fiebre' : 'Sin fiebre'), temp && cuando(temp.ts))}
@@ -379,8 +386,9 @@
   }
 
   function vistaAnotarOrina() {
-    const ant = ultimo(estado.orina);
-    const horas = ant ? Math.round((Date.now() - ant.ts) / 360000) / 10 : null;
+    const ant = ultimo(estado.orina, o => o.ml !== 0);
+    /* Hacia arriba, para que 6 h y unos minutos no queden en 6. */
+    const horas = ant ? Math.ceil((Date.now() - ant.ts) / 360000) / 10 : null;
     const sugeridas = horas >= 0.25 && horas <= 24 ? horas : '';
     return entrada('Orina', 'f-orina',
       `${grande('o-ml', 'Cuánto', 'mL', 'inputmode="numeric"')}
@@ -422,11 +430,12 @@
 
   const graficos = () => V.graficos(estado);
   const tablaCartilla = paraImprimir => V.tablaCartilla(estado, paraImprimir);
-  const anotaciones = () => V.anotaciones(estado, x => boton('borrar', 'Borrar', 'enlace', x.l + ':' + x.id));
+  const anotaciones = () => V.anotaciones(estado, x => boton('borrar', 'Borrar', 'enlace', x.l + ':' + x.id),
+    x => porConfirmar === `borrar${x.l}:${x.id}` && L.esDeAlarma(estado, x.l, x.id) ? '<b class="alerta" role="alert">Bórralo solo si no tienes el signo. Si dudas, acude al hospital.</b>' : '');
 
   /* ---------- Resumen para el médico ---------- */
   function vistaResumen() {
-    const wa = D.enlaceWhatsApp(L.resumenTexto(estado, Date.now()));
+    const wa = D.enlaceWhatsApp(estado, Date.now());
     const pestanas = { graficos: ['Gráficos', graficos], cartilla: ['Cartilla', () => tablaCartilla() + '<p class="nota">Desliza la tabla para ver los 10 días.</p>'], todo: ['Todo', anotaciones] };
     return `<header class="titular"><h1>Resumen</h1><p>Para mostrar o enviar a tu médico${estado.ejemplo ? ' (datos de ejemplo)' : ''}</p></header>
       <a class="boton principal" href="${esc(wa.url)}" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
@@ -614,7 +623,7 @@
     const a = L.porFecha(estado.alarmas);
     if (!a.length) return cerrar();
     pantallaActual = pantallaAlarma;
-    abrir('alarma', `<p><strong>${esc(nombreDe(estado))}</strong></p><h1>Acude ahora al hospital</h1><p>Anotaste un signo de alarma. No esperes al próximo control.</p>
+    abrir('alarma', `<p><strong>${esc(nombreDe(estado))}</strong></p><h1>Acude ahora al hospital</h1><p>Anotaste un signo de alarma. No esperes al próximo control.</p>${guarda ? '' : `<p><strong>${NO_GUARDADO}</strong></p>`}
       <div class="tarjeta">${a.map(x => `<p><span class="nota">Signo anotado ${cuando(x.ts)}</span><br><strong>${L.nombreSigno(x.signo)}</strong></p>`).join('')}</div>
       ${porConfirmar === 'error-alarma' ? '<p><strong>Bórralo solo si no tienes el signo. Si dudas, acude al hospital.</strong></p>' : ''}
       <div class="columna">${llamar}${boton('ver-resumen', 'Mostrar resumen al médico')}${boton('error-alarma', 'Lo marqué por error')}${boton('salir', 'Cerrar', 'enlace')}</div>
@@ -628,7 +637,7 @@
         <div class="columna">${llamar}${boton('ver-resumen', 'Mostrar resumen al médico')}${boton('salir', 'Cerrar', 'enlace')}</div>
         ${avisoMedico()}`);
     } else {
-      abrir('', `<h1>Anotado</h1><p>A las ${L.horaLocal(c.ts)} respondiste No a los 8 signos de alarma de la cartilla.</p><p>Si aparece alguno o te sientes peor, anótalo aquí y acude al hospital.</p><p class="nota">Estas preguntas no revisan todo: hay signos que solo ve un médico.</p>${boton('salir', 'Volver', 'principal')}${avisoMedico()}`);
+      abrir('', `<h1>${guarda ? 'Anotado' : 'No se guardó'}</h1>${guarda ? '' : `<p class="error">${NO_GUARDADO}</p>`}<p>A las ${L.horaLocal(c.ts)} respondiste No a los 8 signos de alarma de la cartilla.</p><p>Si aparece alguno o te sientes peor, anótalo aquí y acude al hospital.</p><p class="nota">Estas preguntas no revisan todo: hay signos que solo ve un médico.</p>${boton('salir', 'Volver', 'principal')}${avisoMedico()}`);
     }
     pantallaActual = null;
   }
@@ -650,7 +659,7 @@
 
   function pintar() {
     const v = vistaActual();
-    const problemas = `${guarda ? '' : '<p class="error">Este navegador no está guardando los datos.</p>'}${danado ? '<p class="error">No se pudieron leer unos datos guardados antes. Quedaron apartados en este navegador.</p>' : ''}`;
+    const problemas = `${guarda ? '' : `<div role="alert"><p class="error">${NO_GUARDADO}</p>${boton('reintentar-guardar', 'Volver a intentar', 'enlace')}</div>`}${danado ? '<p class="error">No se pudieron leer unos datos guardados antes. Quedaron apartados en este navegador.</p>' : ''}`;
     app.dataset.vista = v;
     if (!estado) {
       app.innerHTML = `${problemas}${vistaBienvenida()}`;
@@ -735,12 +744,14 @@
     ultimoAnotado = deshacer || null;
     reloj = setTimeout(cerrarBrindis, 6000);
   }
+  /* No se dice "anotado" si no quedó guardado en el celular. */
+  const avisoGuardado = mensaje => guarda ? mensaje : NO_GUARDADO;
   function cerrarBrindis() { clearTimeout(reloj); avisoBajo.innerHTML = ''; ultimoAnotado = null; }
   let ultimoAnotado = null;
   function anotar(listaNombre, dato, mensaje) {
     estado[listaNombre].push(dato);
     guardar();
-    brindis(mensaje, { paciente: estado.id, lista: listaNombre, id: dato.id });
+    brindis(avisoGuardado(mensaje), { paciente: estado.id, lista: listaNombre, id: dato.id });
   }
 
   /* ---------- Guardar formularios ---------- */
@@ -881,7 +892,7 @@
     const alarmas = dictado.alarmas;
     dictado = null; textoDictado = '';
     guardar();
-    brindis(elegidos.length === 1 ? 'Anotado' : `${elegidos.length} datos anotados`);
+    brindis(avisoGuardado(elegidos.length === 1 ? 'Anotado' : `${elegidos.length} datos anotados`));
     if (alarmas.length) { pintarEnSitio(); pantallaElegir(); } else volver();
   }
 
@@ -913,7 +924,7 @@
       return;
     }
     if (form.id === 'f-ficha' && vistaActual() === 'empezar') return reemplazar(sesion(CLAVE_INVITACION) ? 'compartir' : 'hoy');
-    if (form.id === 'f-ficha') brindis('Ficha guardada');
+    if (form.id === 'f-ficha') brindis(avisoGuardado('Ficha guardada'));
     volver();
   });
 
@@ -926,6 +937,13 @@
     setTimeout(() => URL.revokeObjectURL(url), 30000);
   }
 
+  /* Si el texto cambia, lo entendido antes ya no vale. */
+  app.addEventListener('input', e => {
+    if (e.target.id !== 't-dictado' || !dictado) return;
+    dictado = null; textoDictado = e.target.value;
+    const f = e.target.closest('form');
+    while (f.nextSibling) f.nextSibling.remove();
+  });
   app.addEventListener('change', async e => {
     anotarBorrador(e.target);
     if (e.target.id !== 'c-archivo' || !e.target.files[0]) return;
@@ -934,7 +952,7 @@
       if (archivo.size > 5e6) throw new Error('El archivo es demasiado grande para ser una copia.');
       const r = D.unir(libro, D.leerCopia(await archivo.text()));
       libro = r.libro; elegirActivo(); guardarLibro();
-      avisoMas = `Copia restaurada: ${r.pacientes} paciente(s) y ${r.anotaciones} anotación(es) que faltaban.`;
+      avisoMas = avisoGuardado(`Copia restaurada: ${r.pacientes} paciente(s) y ${r.anotaciones} anotación(es) que faltaban.`);
     } catch (err) { avisoMas = err.message; }
     if (estado) ir('copia'); else pintar();
     window.scrollTo(0, 0);
@@ -999,13 +1017,12 @@
     'error-alarma'() {
       if (!confirmar('error-alarma', pantallaAlarma)) return;
       const a = L.porFecha(estado.alarmas).pop();
-      estado.alarmas = estado.alarmas.filter(x => x !== a);
-      /* Las preguntas que dieron ese Sí tampoco cuentan. */
-      estado.controles = estado.controles.filter(c => c.ts !== a.ts);
+      L.quitarAnotacion(estado, 'alarmas', a.id);
       guardar(); pantallaAlarma();
     },
     'ver-resumen'() { cerrar(); ir('resumen'); },
     volver() { volver(); },
+    'reintentar-guardar'() { if (guardarLibro()) brindis('Guardado'); pintarEnSitio(); },
     pestana(v) { pestanaResumen = v; pintarEnSitio(); },
     poner(v) {
       const i = v.indexOf(':'), c = document.getElementById(v.slice(0, i));
@@ -1017,7 +1034,7 @@
     borrar(v) {
       if (!confirmar('borrar' + v, pintarEnSitio)) return;
       const [l, id] = v.split(':');
-      estado[l] = estado[l].filter(x => x.id !== id);
+      L.quitarAnotacion(estado, l, id);
       guardar(); pintarEnSitio();
     },
     deshacer() {

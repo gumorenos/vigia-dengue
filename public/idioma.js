@@ -147,6 +147,9 @@
     'Guardar respuestas': 'Save answers', 'Cuéntaselo a tu médico: conviene que evalúe leptospirosis además del dengue. Solo se sabe con exámenes.': 'Tell your doctor: they should check for leptospirosis as well as dengue. Only tests can tell.',
     'Si aparece algo de esto, vuelve a responder y cuéntaselo a tu médico.': 'If any of this appears, answer again and tell your doctor.', 'No respondió Sí a ninguna pregunta.': 'No question was answered Yes.', 'Responde al menos una pregunta.': 'Answer at least one question.',
     // Dictar
+    'Anotaste 0 mL de orina': 'You logged 0 mL of urine', 'Llevas más de 6 horas sin orinar. Consulta a tu médico o acude al hospital.': 'You have gone more than 6 hours without urinating. Contact your doctor or go to hospital.',
+    'Hay algo que no propongo porque no quedó claro. Anótalo con los botones de Hoy.': 'Something was not clear, so I am not suggesting it. Log it with the buttons on Today.',
+    'No se pudo guardar en este celular. Envía el resumen antes de cerrar la app.': 'Could not save on this phone. Send the summary before closing the app.', 'Volver a intentar': 'Try again', 'Guardado': 'Saved', 'No se guardó': 'Not saved',
     'Cuenta lo que quieres anotar': 'Say what you want to log', 'Temperatura 38 y medio, tomé dos vasos, oriné 300': 'Temperatura 38 y medio, tomé dos vasos, oriné 300', 'Por ahora solo entiende español.': 'For now it only understands Spanish.',
     'Hablar': 'Speak', 'La voz la reconoce tu navegador y puede enviarla a su proveedor. También puedes usar el micrófono del teclado.': 'Your browser recognizes your voice and may send it to its provider. You can also use the keyboard microphone.', 'Puedes usar el micrófono de tu teclado.': 'You can use your keyboard microphone.',
     'Revisar': 'Review', 'Esto entendí': 'This is what I understood', 'Guardar lo marcado': 'Save the checked items', 'Mencionaste un signo de alarma': 'You mentioned a warning sign', 'Sí, lo tengo': 'Yes, I have it',
@@ -194,7 +197,7 @@
     [/^Van (\d+) h desde la última orina anotada$/, (m, h) => `${h} h since the last urine entry`],
     [/^Anotaste (.+)\. Con eso, te deben ver y vigilar en un establecimiento de salud, aunque no tengas signos de alarma\.$/, (m, r) => `You logged ${r.split(/, (?!lejos)/).map(x => RIESGO[x] || frase(x)).join(', ')}. With that, you should be seen and monitored at a health facility, even without warning signs.`],
     [/^Anotaste (.+)\. Con dengue hay que evitar antiinflamatorios y corticoides\. Consulta hoy a tu médico\.$/, (m, r) => `You logged ${r}. With dengue, anti-inflammatories and corticosteroids must be avoided. Contact your doctor today.`],
-    [/^Pasaron (\d+) h entre una orina y otra$/, (m, h) => `${h} h passed between two urine entries`],
+    [/^Pasaron ([\d.]+) h entre una orina y otra$/, (m, h) => `${h} h passed between two urine entries`],
     [/^(.+)\. También cuenta si te duele al tocar la barriga\.$/, (m, s) => `${frase(s)}. It also counts if your belly hurts when touched.`],
     [/^(.+)\. De cualquier tipo: encías, nariz, moretones en la piel, sangrado vaginal o menstruación muy abundante\.$/, (m, s) => `${frase(s)}. Any kind: gums, nose, bruises on the skin, vaginal bleeding or a very heavy period.`],
     [/^A las (\d\d:\d\d) respondiste No a los 8 signos de alarma de la cartilla\.$/, (m, h) => `At ${h} you answered No to the card's 8 warning signs.`],

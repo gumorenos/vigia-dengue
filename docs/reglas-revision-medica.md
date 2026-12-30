@@ -1,6 +1,6 @@
 # Vigía Dengue: reglas para revisión médica
 
-Vigía Dengue es una app para que un paciente con dengue anote en casa cómo va. Parte de una cartilla de seguimiento en papel. **Ningún médico ha validado todavía estas reglas.** Esta hoja las reúne tal como estaban en la app el 29 de diciembre de 2026. No contiene datos de pacientes.
+Vigía Dengue es una app para que un paciente con dengue anote en casa cómo va. Parte de una cartilla de seguimiento en papel. **Ningún médico ha validado todavía estas reglas.** Esta hoja las reúne tal como estaban en la app el 30 de diciembre de 2026. No contiene datos de pacientes.
 
 ## Cómo revisar
 
@@ -32,10 +32,10 @@ Si tiene poco tiempo, empiece por la sección H (cifras sin aviso) y la K (difer
 | Cuándo | Qué dice o hace la app | Fuente | Su decisión |
 | --- | --- | --- | --- |
 | B1. Un solo «Sí» | Sin esperar las demás preguntas: «Acude ahora al hospital. Anotaste un signo de alarma. No esperes al próximo control.» Ofrece llamar al SAMU 106. | Cartilla (acudir al hospital). Texto: equipo. | ☐ De acuerdo ☐ Cambiar |
-| B2. El aviso ya está puesto | No caduca. Solo se quita tocando dos veces «Lo marqué por error», y antes dice: «Bórralo solo si no tienes el signo. Si dudas, acude al hospital.» | Equipo | ☐ De acuerdo ☐ Cambiar |
+| B2. El aviso ya está puesto | No caduca. Se quita tocando dos veces «Lo marqué por error» o borrando la anotación en «Todo». Antes de borrar dice: «Bórralo solo si no tienes el signo. Si dudas, acude al hospital.» La alarma y el «Sí» de las preguntas se quitan juntos. | Equipo | ☐ De acuerdo ☐ Cambiar |
 | B3. «No estoy seguro» | «Si tienes dudas, no esperes.» «Llama a tu médico ahora o acude al hospital.» | Equipo | ☐ De acuerdo ☐ Cambiar |
 | B4. Los 8 en «No» | «A las \[hora\] respondiste No a los 8 signos de alarma de la cartilla. Si aparece alguno o te sientes peor, anótalo aquí y acude al hospital. Estas preguntas no revisan todo: hay signos que solo ve un médico.» La respuesta vale solo para ese día. | Equipo | ☐ De acuerdo ☐ Cambiar |
-| B5. El paciente dicta en vez de tocar | Si reconoce un signo, avisa «Mencionaste un signo de alarma» y pide elegirlo; nunca lo anota solo. No reconoce todas las formas de decirlo. | Equipo | ☐ De acuerdo ☐ Cambiar |
+| B5. El paciente dicta en vez de tocar | Si reconoce un signo, avisa «Mencionaste un signo de alarma» y pide elegirlo; nunca lo anota solo. No reconoce todas las formas de decirlo. No propone lo negado, lo dudoso, lo de otro día ni dos valores distintos, y avisa que hay algo que no propone. | Equipo | ☐ De acuerdo ☐ Cambiar |
 
 ## C. Fiebre y fases
 
@@ -44,7 +44,7 @@ Si tiene poco tiempo, empiece por la sección H (cifras sin aviso) y la K (difer
 | C1. Cómo sabe si hay fiebre | El paciente responde Sí o No. La app no decide por el número del termómetro. | Equipo | ☐ De acuerdo ☐ Cambiar |
 | C2. Hoy no respondió | «Falta anotar si tienes fiebre hoy. Anótalo aunque no tengas termómetro.» | Equipo | ☐ De acuerdo ☐ Cambiar |
 | C3. Hoy «Sí» | «Tienes fiebre. Sigue anotando y revisa los signos de alarma.» | Equipo | ☐ De acuerdo ☐ Cambiar |
-| C4. Hoy «No» después de un «Sí» | «La fiebre bajó. No es el final: ahora toca vigilar más de cerca.» | Cartilla (la fase crítica se relaciona con la desaparición de la fiebre). Texto: equipo. | ☐ De acuerdo ☐ Cambiar |
+| C4. Hoy «No» después de un «Sí» | «La fiebre bajó. No es el final: ahora toca vigilar más de cerca.» El mensaje vuelve a salir en los días siguientes cada vez que marca «No», porque la app mira cualquier «Sí» anterior. | Cartilla (la fase crítica se relaciona con la desaparición de la fiebre). Texto: equipo. | ☐ De acuerdo ☐ Cambiar |
 | C5. Tabla por días | D1 a D4 «Febril», D5 y D6 «Crítica», D7 sin rótulo, D8 a D10 «Recuperación», con la nota de que la fase crítica no ocurre necesariamente en días fijos. La cartilla no tiene columna D7; la app la agrega para no perder ese día. | Cartilla | ☐ De acuerdo ☐ Cambiar |
 | C6. Después del día 10 | «La cartilla llega hasta el día 10. Coordina con tu médico.» | Equipo | ☐ De acuerdo ☐ Cambiar |
 
@@ -71,10 +71,11 @@ Nombres que la app reconoce hoy: aspirina (ácido acetilsalicílico, Ecotrin), i
 | Cuándo | Qué dice o hace la app | Fuente | Su decisión |
 | --- | --- | --- | --- |
 | F1. Nunca anotó orina | «Si llevas más de 6 horas sin orinar, consulta a tu médico o acude al hospital.» | NTS 211 (orinar al menos cada 6 horas) | ☐ De acuerdo ☐ Cambiar |
-| F2. Van 6 horas o más desde la última anotada | «Si orinaste, anótalo. Si no has orinado en más de 6 horas, consulta a tu médico o acude al hospital.» | NTS 211 | ☐ De acuerdo ☐ Cambiar |
-| F3. Pasaron más de 6 horas entre una orina y otra | «Más de 6 horas sin orinar es motivo de consulta. Consulta a tu médico o acude al hospital.» | NTS 211 | ☐ De acuerdo ☐ Cambiar |
+| F2. Van 6 horas o más desde la última anotada (0 mL no cuenta como orina) | «Si orinaste, anótalo. Si no has orinado en más de 6 horas, consulta a tu médico o acude al hospital.» | NTS 211 | ☐ De acuerdo ☐ Cambiar |
+| F3. Pasaron más de 6 horas entre una orina y otra (sin redondear; 0 mL no cuenta) | «Más de 6 horas sin orinar es motivo de consulta. Consulta a tu médico o acude al hospital.» | NTS 211 | ☐ De acuerdo ☐ Cambiar |
 | F4. Flujo urinario | Calcula volumen ÷ (peso × horas) y muestra el número sin decir si está bien o mal. En el resumen cita las dos referencias, como pendiente de confirmar. | Fórmula: cartilla. Sin aviso: equipo. | ☐ De acuerdo ☐ Cambiar |
 | F5. Líquidos | Suma lo del día. Solo hay meta si la dio el médico; la app no propone ninguna. | Cartilla (según indicación médica). La NTS 211 indica al menos 2 L al día en adultos de 70 kg. | ☐ De acuerdo ☐ Cambiar |
+| F6. Anotó 0 mL y la última orina tiene menos de 6 horas, o no hay ninguna | «Anotaste 0 mL de orina. Si no has orinado en más de 6 horas, consulta a tu médico o acude al hospital.» Si al anotarlo dice que pasaron más de 6 horas: «Llevas más de 6 horas sin orinar. Consulta a tu médico o acude al hospital.» | Equipo, a partir de la NTS 211 | ☐ De acuerdo ☐ Cambiar |
 
 ## G. Cuidados en casa
 
@@ -90,6 +91,8 @@ Fuente: cartilla, más NTS 211 en lo del metamizol y las 6 horas.
 
 La temperatura, el pulso, la presión, el llenado capilar, el flujo urinario, el hematocrito, los leucocitos, las plaquetas, TGO, TGP y NS1, IgM o PCR se guardan y se grafican, **sin ningún aviso**. La app dice: «Los gráficos solo muestran lo anotado. No indican si un valor es normal.»
 
+Tampoco avisa el color de la orina, aunque se anote «Rojizo» o «Marrón».
+
 Eso significa que un paciente puede anotar plaquetas muy bajas, un hematocrito que sube o un llenado capilar lento y la app no le dirá nada. No pusimos umbrales porque no nos toca decidirlos.
 
 | Cifra | ¿Debe avisar? | Desde qué valor y qué debe decir |
@@ -101,6 +104,7 @@ Eso significa que un paciente puede anotar plaquetas muy bajas, un hematocrito q
 | Llenado capilar | ☐ Sí ☐ No |  |
 | Flujo urinario | ☐ Sí ☐ No |  |
 | Temperatura | ☐ Sí ☐ No |  |
+| Color de orina (rojizo o marrón) | ☐ Sí ☐ No |  |
 | Leucocitos, TGO, TGP | ☐ Sí ☐ No |  |
 
 ## I. Leptospirosis
@@ -120,7 +124,7 @@ La cartilla solo pregunta «¿Puedo tener leptospirosis?». Las cuatro preguntas
 | Regla | Qué hace | Fuente | Su decisión |
 | --- | --- | --- | --- |
 | J1. «Signo de alarma» | El paciente anotó alguno. | Equipo | ☐ De acuerdo ☐ Cambiar |
-| J2. «Revisar pronto» | Dudas sobre un signo, la fiebre bajó hoy, 6 horas o más sin orina anotada (o más de 6 horas entre dos), metamizol, antiinflamatorio o corticoide. | Equipo | ☐ De acuerdo ☐ Cambiar |
+| J2. «Revisar pronto» | Dudas sobre un signo, la fiebre bajó hoy, 6 horas o más sin orina anotada (o más de 6 horas entre dos), 0 mL de orina anotado, metamizol, antiinflamatorio o corticoide. | Equipo | ☐ De acuerdo ☐ Cambiar |
 | J3. «Vigilar» | Grupo de riesgo, fiebre hoy, posible exposición a leptospirosis, sin anotaciones o ninguna en más de un día. | Equipo | ☐ De acuerdo ☐ Cambiar |
 | J4. Prueba del torniquete (solo profesionales) | Presión en el punto medio entre sistólica y diastólica, 5 minutos, 2 de espera, positiva desde 10 petequias por pulgada cuadrada. | Guía del CDC. No la contrastamos con la norma peruana. | ☐ De acuerdo ☐ Cambiar |
 

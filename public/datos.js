@@ -201,23 +201,39 @@
     return 'https://calendar.google.com/calendar/render?' + q.toString();
   }
 
-  /* Un enlace demasiado largo no abre: se deja el comienzo y lo más reciente. */
-  function enlaceWhatsApp(resumen) {
+  /* Un enlace demasiado largo no abre. Al recortar van primero las alarmas, lo
+     último de cada dato y lo de hoy, y después lo más reciente. */
+  function enlaceWhatsApp(estado, ahora) {
     const url = t => 'https://wa.me/?text=' + encodeURIComponent(t);
-    if (url(resumen).length <= 6000) return { url: url(resumen), recortado: false };
-    const lineas = resumen.split('\n');
-    const corte = lineas.findIndex(l => l.startsWith('Signos de alarma'));
-    const cabeza = lineas.slice(0, corte + 1);
-    const resto = lineas.slice(corte + 1);
-    const alarmas = [];
-    while (resto.length && resto[0].startsWith('- ')) alarmas.push(resto.shift());
-    const aviso = '(Resumen recortado: faltan las anotaciones más antiguas.)';
-    let cola = [];
-    for (let i = resto.length - 1; i >= 0; i--) {
-      if (url([...cabeza, ...alarmas, aviso, resto[i], ...cola].join('\n')).length > 6000) break;
-      cola.unshift(resto[i]);
+    const completo = L.resumenTexto(estado, ahora);
+    if (url(completo).length <= 6000) return { url: url(completo), recortado: false };
+    const unidades = [];
+    for (const k of ['registros', 'orina', 'lab']) for (const x of estado[k]) unidades.push({ k, ts: x.ts, filas: [x] });
+    /* Los líquidos se resumen por día: el día entra entero o no entra. */
+    const dias = new Map();
+    for (const x of L.porFecha(estado.liquidos)) {
+      const d = L.fechaLocal(x.ts);
+      if (!dias.has(d)) dias.set(d, { k: 'liquidos', ts: x.ts, filas: [] });
+      const u = dias.get(d);
+      u.ts = x.ts; u.filas.push(x);
     }
-    return { url: url([...cabeza, ...alarmas, aviso, ...cola].join('\n')), recortado: true };
+    unidades.push(...dias.values());
+    unidades.sort((a, b) => b.ts - a.ts);
+    const primeras = ['registros', 'orina', 'liquidos', 'lab'].map(k => unidades.find(u => u.k === k)).filter(Boolean);
+    const orden = [...primeras, ...unidades.filter(u => !primeras.includes(u))];
+    const armar = n => {
+      const parte = { ...estado, registros: [], orina: [], lab: [], liquidos: [] };
+      for (const u of orden.slice(0, n)) parte[u.k].push(...u.filas);
+      const lineas = L.resumenTexto(parte, ahora).split('\n');
+      lineas.splice(1, 0, '(Resumen recortado: faltan las anotaciones más antiguas.)');
+      return url(lineas.join('\n'));
+    };
+    let desde = 0, hasta = orden.length;
+    while (desde < hasta) {
+      const medio = Math.ceil((desde + hasta) / 2);
+      if (armar(medio).length <= 6000) desde = medio; else hasta = medio - 1;
+    }
+    return { url: armar(desde), recortado: true };
   }
 
   const api = { nuevoId, paciente, limpiarPaciente, limpiarLibro, limpiarRecordatorios, horaValida, copia, leerCopia, unir, csv, ics, enlaceGoogle, enlaceWhatsApp, proxima };

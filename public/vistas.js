@@ -106,7 +106,7 @@
       </table></div><p class="nota nota-fases">La fase crítica se relaciona con la desaparición de la fiebre y no ocurre necesariamente en días fijos.</p>`;
   }
 
-  function anotaciones(p, accion) {
+  function anotaciones(p, accion, aviso) {
     const items = [
       ...p.alarmas.map(a => ({ ...a, l: 'alarmas', t: `Alarma: ${L.nombreSigno(a.signo)}` })),
       ...p.controles.map(c => {
@@ -119,7 +119,7 @@
       ...p.liquidos.map(x => ({ ...x, l: 'liquidos', t: `Líquido: ${x.ml} mL` })),
       ...p.lab.map(l => ({ ...l, l: 'lab', t: 'Análisis: ' + [l.plt != null && `plaquetas ${l.plt}`, l.hto != null && `Hto ${l.hto}%`, l.leu != null && `leucocitos ${l.leu}`, l.ns1 && `NS1 ${l.ns1}`].filter(Boolean).join(', ') }))
     ].sort((a, b) => b.ts - a.ts);
-    return `<div class="lista">${items.length ? items.map(x => `<div class="renglon"><span><strong>${esc(x.t)}</strong><small>${cuando(x.ts)}</small></span>${accion ? accion(x) : ''}</div>`).join('') : '<p class="nota vacio">Nada todavía.</p>'}</div>`;
+    return `<div class="lista">${items.length ? items.map(x => `<div class="renglon"><span><strong>${esc(x.t)}</strong><small>${cuando(x.ts)}</small>${aviso ? aviso(x) : ''}</span>${accion ? accion(x) : ''}</div>`).join('') : '<p class="nota vacio">Nada todavía.</p>'}</div>`;
   }
 
   raiz.Vistas = { esc, fechaCorta, cuando, curva, graficos, tablaCartilla, anotaciones };

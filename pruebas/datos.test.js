@@ -101,7 +101,7 @@ test('calendario: un aviso diario por hora, sin nombre ni datos', () => {
 test('WhatsApp: un resumen largo se recorta y conserva las alarmas y lo último', () => {
   const e = { ...L.vacio(), alarmas: [{ ts: hace(200), signo: 'sangrado' }] };
   e.registros = Array.from({ length: 200 }, (_, i) => ({ ts: hace(200 - i), fiebre: 'si', temp: 38, pulso: 100 + i }));
-  const r = D.enlaceWhatsApp(L.resumenTexto(e, ahora));
+  const r = D.enlaceWhatsApp(e, ahora);
   assert.ok(r.recortado);
   assert.ok(r.url.length <= 6000);
   const t = decodeURIComponent(r.url);

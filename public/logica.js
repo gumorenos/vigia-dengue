@@ -161,26 +161,30 @@
 
   const HORA = 3600000;
 
-  /* La norma pide orinar al menos cada 6 horas. Solo se puede saber cuándo se
-     anotó la última orina, no cuándo orinó la persona. */
+  /* Anotar 0 mL es decir que no orinó: no cuenta como orina ni apaga el aviso. */
+  const huboOrina = o => o.ml !== 0;
+
+  /* La norma pide orinar al menos cada 6 horas (NTS 211). Pendiente de validación. */
   function orinaPendiente(estado, ahora) {
-    const ult = porFecha(estado.orina).pop();
+    const ult = porFecha(estado.orina).filter(huboOrina).pop();
     if (!ult) return null;
     const horas = Math.floor((ahora - ult.ts) / HORA);
     return horas >= 6 ? { horas, ts: ult.ts } : null;
   }
 
-  /* Además del atraso, avisa si nunca se anotó orina y si la última anotada llegó
-     después de más de 6 horas. */
+  /* Qué avisar sobre la orina. Las horas se comparan sin redondear. */
   function avisoOrina(estado, ahora) {
-    const lista = porFecha(estado.orina);
-    const ult = lista[lista.length - 1];
-    if (!ult) return { tipo: 'sin_anotar' };
+    const todas = porFecha(estado.orina);
+    const lista = todas.filter(huboOrina);
     const atraso = orinaPendiente(estado, ahora);
     if (atraso) return { tipo: 'atraso', horas: atraso.horas };
+    const ult = lista[lista.length - 1];
+    const ceros = todas.filter(o => o.ml === 0 && (!ult || o.ts >= ult.ts));
+    if (ceros.length) return { tipo: 'cero', horas: Math.max(0, ...ceros.map(o => o.horas || 0)) };
+    if (!ult) return { tipo: 'sin_anotar' };
     const ant = lista[lista.length - 2];
-    const horas = ult.horas ?? (ant ? Math.floor((ult.ts - ant.ts) / HORA) : null);
-    return horas > 6 ? { tipo: 'hueco', horas } : null;
+    const horas = ult.horas ?? (ant ? (ult.ts - ant.ts) / HORA : null);
+    return horas > 6 ? { tipo: 'hueco', horas: Math.ceil(horas * 10) / 10 } : null;
   }
 
   function liquidosDelDia(estado, ahora) {
@@ -199,6 +203,23 @@
   }
 
   const nombreSigno = id => (SIGNOS.find(s => s.id === id) || { nombre: id }).nombre;
+
+  /* Una alarma y las preguntas que dieron ese Sí se quitan juntas: si quedara
+     una sin la otra, la app diría dos cosas distintas. */
+  function esDeAlarma(estado, lista, id) {
+    const x = (estado[lista] || []).find(e => e.id === id);
+    return !!x && (lista === 'alarmas' || (lista === 'controles' && Object.values(x.respuestas || {}).includes('si')));
+  }
+  function quitarAnotacion(estado, lista, id) {
+    const x = (estado[lista] || []).find(e => e.id === id);
+    if (!x) return;
+    const juntas = esDeAlarma(estado, lista, id);
+    estado[lista] = estado[lista].filter(e => e !== x);
+    if (juntas) {
+      const otra = lista === 'alarmas' ? 'controles' : 'alarmas';
+      estado[otra] = estado[otra].filter(e => e.ts !== x.ts);
+    }
+  }
 
   const textoOrina = o => o.ml == null ? 'orinó, sin medir' : `${o.ml} mL${o.horas != null ? ` en ${o.horas} h` : ''}`;
 
@@ -307,6 +328,7 @@
     const orina = avisoOrina(estado, ahora);
     if (orina && orina.tipo === 'atraso') sumar(2, 'Sin orina anotada en 6 h o más');
     if (orina && orina.tipo === 'hueco') sumar(2, 'Más de 6 h entre una orina y otra');
+    if (orina && orina.tipo === 'cero') sumar(2, 'Anotó 0 mL de orina');
     if (mencionaMetamizol(f.medicamentos)) sumar(2, 'Anotó metamizol');
     const meds = medicamentosAEvitar(f.medicamentos);
     if (meds.length) sumar(2, 'Anotó ' + meds.join(', '));
@@ -349,62 +371,162 @@
     ['sangrado', /sangr|moreton|(sali\w+|tengo) (unos |muchos )?morados|(menstruacion|regla)[^.,;]{0,12}abundante|abundante (menstruacion|regla)/],
     ['sueno', /somnol|mucho sueno|muy dormid|no despierta|irritab|decai|inquiet|letarg/],
     ['mareo', /mare[oa]|desmay/],
-    ['respirar', /(dificultad|cuesta|trabajo)[^.,;]{0,12}respirar|falta (de )?aire|falta el aire|no puedo respirar/],
-    ['orina', /orin\w* (muy )?poc|no he orinado|no puedo orinar/],
-    ['frio', /(manos|pies|piernas|brazos) (muy )?(frias|frios)|extremidades frias/]
+    ['respirar', /(dificultad|cuesta|trabajo)[^.,;]{0,12}respirar|falta (de )?aire|falta el aire|no puedo respirar|me ahogo|ahogando/],
+    ['orina', /orin\w* (muy )?poc|no (he |pude |puedo )?(ido a )?(orinado|orinar|orine|orino)\b|no (he )?(hecho|hice) (pis|pichi)|sin orinar/],
+    ['frio', /(manos|pies|piernas|brazos) (muy )?(frias|frios|heladas|helados)|extremidades frias/]
   ];
   function normalizar(texto) {
     let t = String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     t = t.replace(/\btreinta y (uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)\b/g, (m, n) => 30 + NUMEROS[n])
-      .replace(/\bcuarenta y (uno|dos)\b/g, (m, n) => 40 + NUMEROS[n]);
-    t = t.replace(/(\d)\s*(?:punto|coma)\s*(\d)/g, '$1.$2').replace(/(\d),(\d)(?!\d)/g, '$1.$2')
-      .replace(/(\d+) y medio/g, '$1.5').replace(/(\d)[ .](\d{3})\b/g, '$1$2');
+      .replace(/\bcuarenta y (uno|dos)\b/g, (m, n) => 40 + NUMEROS[n])
+      .replace(/\bcuarenta\b/g, '40');
+    t = t.replace(/(\d)\s*(?:punto|coma)\s*(uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)\b/g, (m, a, n) => `${a}.${NUMEROS[n]}`)
+      .replace(/(\d)\s*(?:punto|coma)\s*(\d)/g, '$1.$2')
+      .replace(/(\d)[ .,](\d{3})(?!\d)/g, '$1$2')
+      .replace(/(\d),(\d)/g, '$1.$2')
+      .replace(/(\d+) y medio\b/g, '$1.5')
+      .replace(/((?:temperatura|fiebre)(?: de| en| es)? \d{2}) (?:y|con) (\d)\b/g, '$1.$2');
     return t;
   }
+
+  /* Ante la duda no se propone nada: lo negado, lo de otra hora o lo que no
+     está claro se deja para anotarlo con los botones. */
+  const CORTES = /[;!?\n]|[.,](?!\d)|\by\b(?! medio)|\b(?:pero|luego|despues|tambien|aunque)\b/;
+  const FRASES_CLARAS = /\bsin medir(?:lo)?\b|\bno (?:lo |la )?(?:pude |he )?(?:medi|medido|medir)\b|\b(?:ya )?no (?:tengo|tiene|hay) fiebre\b|\bsin fiebre\b/g;
+  const NEGACION = /\b(?:no|ni|nunca|tampoco|sin|nada|ninguno?|ninguna)\b/;
+  const DUDA = /\b(?:creo|quizas?|tal vez|no se|voy a|quiero|debo|deberia|tengo que|hay que|cuando|me dijo|me dijeron|entre)\b/;
+  const OTRO_DIA = /\b(?:ayer|anoche|anteayer|antier|semana pasada|ultima vez|hace \w+ (?:dias?|semanas?))\b/;
+  const OTRA_HORA = /\bhace (?:\d|un|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|varias|muchas|rato|poco)|\ben la (?:manana|madrugada|tarde|noche)\b|\besta manana\b|\bal mediodia\b|\ba las \d/;
+  const DESDE = /\bdesde (?:ayer|anoche|anteayer|antier|hace \w+ (?:horas?|dias?))\b/g;
+  const VERBOS = /\b(?:((?:tom|beb|consum|inger)\w*)|((?:orin\w*|pis|pichi|miccion))|((?:vomit|sangr|diarrea|arroj|escup)\w*))\b/g;
+  const BEBIDA = 'agua|suero|jugo|refresco|leche|te|infusion|caldo|sopa|liquidos?|bebida|mate|manzanilla|chicha|limonada';
+  const CANTIDAD = new RegExp('\\b(?:(un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|medio|media|\\d+(?:\\.\\d+)?)\\s+(vasos?|botellas?|litros?)( y medio)?(?:(?:\\s+de\\s+(?:' + BEBIDA + '))?\\s+de\\s+(\\d+(?:\\.\\d+)?)\\s*(?:ml|mililitros|cc)\\b)?|(\\d+(?:\\.\\d+)?)\\s*(?:ml|mililitros|cc))\\b', 'g');
+  const URINA_SOLA = /\b(?:orine|orino|orinado|orina(?: de)?|hice pis|hice pichi|pichi)\s*(?:(?:de|unos|como|aproximadamente) )*(\d{1,4})(?![\d.])/;
+  const VITALES = [
+    ['presion', /(?:presion(?: arterial)?(?: de| en)?)\s*(\d{2,3})\s*(?:\/|sobre|con|por|-| )\s*(\d{2,3})\b/g, m => {
+      const pas = +m[1], pad = +m[2];
+      return pas >= 40 && pas <= 260 && pad >= 20 && pad <= 180 && pas > pad && { lista: 'registros', datos: { pas, pad }, etiqueta: `Presión ${pas}/${pad}` };
+    }],
+    ['pulso', /(?:pulso|latidos)(?: de| en)?\s*(\d{2,3})\b/g, m => +m[1] >= 20 && +m[1] <= 250 && { lista: 'registros', datos: { pulso: +m[1] }, etiqueta: `Pulso ${+m[1]}` }],
+    ['plt', /plaquetas(?: en| de)?\s*(\d+(?:\.\d)?)\s*(mil)?\b/g, m => {
+      const v = Math.round(+m[1] * (m[2] ? 1000 : 1));
+      return v >= 1000 && v <= 1000000 && { lista: 'lab', datos: { plt: v }, etiqueta: `Plaquetas ${v}` };
+    }],
+    ['hto', /hematocrito(?: en| de)?\s*(\d{2}(?:\.\d)?)\b/g, m => +m[1] >= 10 && +m[1] <= 75 && { lista: 'lab', datos: { hto: +m[1] }, etiqueta: `Hematocrito ${+m[1]}%` }],
+    ['temp', /(?:temperatura|fiebre)(?: de| en| esta en| es)?\s*(\d{2}(?:\.\d)?)(?: grados)?\b|\b(\d{2}(?:\.\d)?) (?:de )?(?:grados|temperatura|fiebre)\b/g, m => {
+      const v = +(m[1] || m[2]);
+      return v >= 30 && v <= 45 && { lista: 'registros', datos: { temp: v }, etiqueta: `Temperatura ${v} °C` };
+    }]
+  ];
+
   function interpretarDictado(texto) {
     const t = normalizar(texto);
+    const vitales = new Map();
+    const orinas = [];
+    const liquidos = [];
+    let omitido = false;
+    let sinMedir = false;
+    let ceroOrina = false;
+    let anterior = null; // verbo y dudas de un trozo que aún no dio cantidad
+    const vital = (campo, item) => { if (!vitales.has(campo)) vitales.set(campo, []); vitales.get(campo).push(item); };
+    const orina = ml => ({ lista: 'orina', datos: { ml, horas: null, color: '' }, etiqueta: ml == null ? 'Orinó, sin medir' : `Orina ${ml} mL` });
+
+    for (const s of t.split(CORTES)) {
+      if (!s || !s.trim()) continue;
+      const claro = s.replace(FRASES_CLARAS, ' ');
+      const verbos = Array.from(claro.matchAll(VERBOS), m => ({ i: m.index, tipo: m[1] ? 'bebe' : m[2] ? 'orina' : 'otro' }));
+      const propio = { neg: NEGACION.test(claro), duda: DUDA.test(s), dia: OTRO_DIA.test(s), hora: OTRA_HORA.test(s) };
+      const hereda = !verbos.length && anterior;
+      const marca = hereda ? { neg: propio.neg || anterior.neg, duda: propio.duda || anterior.duda, dia: propio.dia || anterior.dia, hora: propio.hora || anterior.hora } : propio;
+
+      /* Presión, pulso, análisis, temperatura y fiebre. */
+      const sinDesde = s.replace(DESDE, ' ');
+      const vitalDudoso = marca.neg || marca.duda || OTRO_DIA.test(sinDesde) || OTRA_HORA.test(sinDesde);
+      for (const [campo, re, leer] of VITALES) {
+        for (const m of s.matchAll(re)) {
+          const item = leer(m);
+          if (!item) continue;
+          const sigue = s.slice(m.index + m[0].length);
+          if (vitalDudoso || /^\.?\d|^\s*\d|^\s*(?:o|a|-)\s*\d/.test(sigue)) omitido = true;
+          else vital(campo, item);
+        }
+      }
+      const sinFiebre = /sin fiebre|no (?:tengo|tiene|hay) fiebre/.test(s);
+      const conFiebre = /(?:tengo|tiene|con|hay) (?:mucha |algo de )?fiebre/.test(claro);
+      if (sinFiebre || conFiebre) {
+        if (marca.duda || OTRO_DIA.test(sinDesde) || (!sinFiebre && marca.neg)) omitido = true;
+        else vital('fiebre', sinFiebre ? { lista: 'registros', datos: { fiebre: 'no' }, etiqueta: 'Sin fiebre' } : { lista: 'registros', datos: { fiebre: 'si' }, etiqueta: 'Con fiebre' });
+      }
+
+      /* Cantidades: cada una es orina o bebida según el verbo que la acompaña. */
+      const orinaDudosa = marca.neg || marca.duda || marca.dia || marca.hora;
+      const bebidaDudosa = marca.neg || marca.duda || marca.dia;
+      let cantidades = 0;
+      let resto = claro;
+      let orinaAqui = false;
+      for (const m of claro.matchAll(CANTIDAD)) {
+        cantidades++;
+        resto = resto.slice(0, m.index) + ' '.repeat(m[0].length) + resto.slice(m.index + m[0].length);
+        const antes = claro.slice(0, m.index), despues = claro.slice(m.index + m[0].length);
+        const previos = verbos.filter(v => v.i < m.index), siguientes = verbos.filter(v => v.i > m.index);
+        const verbo = previos.length ? previos[previos.length - 1].tipo : siguientes.length ? siguientes[0].tipo : hereda ? anterior.verbo : null;
+        const unidad = !m[2] ? 'ml' : m[2].startsWith('vaso') ? 'vaso' : m[2].startsWith('botella') ? 'botella' : 'litro';
+        let ml;
+        if (unidad === 'ml') ml = +m[5];
+        else {
+          let n = NUMEROS[m[1]] || (m[1] === 'medio' || m[1] === 'media' ? 0.5 : +m[1]);
+          if (m[3]) n += 0.5;
+          ml = n * (m[4] ? +m[4] : unidad === 'vaso' ? 200 : unidad === 'botella' ? 500 : 1000);
+        }
+        const exacto = Math.abs(ml - Math.round(ml)) < 1e-6;
+        ml = Math.round(ml);
+        const enDuda = /(?:\/|-|\bo|\ba)\s*$/.test(antes) || (unidad === 'litro' && !!m[4]) || !exacto || verbo === 'otro' || /\b(?:veces|cada)\b/.test(claro);
+        const esOrina = verbo === 'orina' || /^\s*de (?:orina|pis|pichi)\b/.test(despues);
+        const nombraBebida = new RegExp('^\\s*(?:de )?(?:' + BEBIDA + ')\\b').test(despues) || new RegExp('\\b(?:' + BEBIDA + ')(?: como| unos)?\\s*$').test(antes);
+        if (esOrina) {
+          if (enDuda || orinaDudosa || nombraBebida || unidad === 'vaso' || unidad === 'botella') omitido = true;
+          else if (ml === 0) ceroOrina = true;
+          else if (ml <= 3000) { orinas.push(orina(ml)); orinaAqui = true; }
+          else omitido = true;
+        } else if (enDuda || bebidaDudosa || !(verbo === 'bebe' || nombraBebida || unidad === 'vaso' || unidad === 'botella') || ml < 1 || ml > 5000) omitido = true;
+        else liquidos.push({ lista: 'liquidos', datos: { ml }, etiqueta: `Líquido ${ml} mL` });
+      }
+
+      /* "Oriné 300", sin unidad. */
+      const sola = URINA_SOLA.exec(resto);
+      if (sola) {
+        const sigue = resto.slice(sola.index + sola[0].length);
+        const n = +sola[1];
+        if (!/^\s*(?:horas?|h\b|veces|vez|dias?|minutos?|min\b|grados|litros?|vasos?|botellas?|tazas?|am\b|pm\b|de la)/.test(sigue)) {
+          cantidades++;
+          if (orinaDudosa || /^\s*(?:o|a|-)\s*\d/.test(sigue) || (n > 0 && n < 10) || n > 3000) omitido = true;
+          else if (n === 0) ceroOrina = true;
+          else { orinas.push(orina(n)); orinaAqui = true; }
+        }
+      }
+      if (!orinaAqui && /\b(?:orine|hice pis|hice pichi)\b/.test(claro)) {
+        if (orinaDudosa) omitido = true;
+        else sinMedir = true;
+      }
+
+      const ultimoVerbo = verbos.length ? verbos[verbos.length - 1].tipo : hereda ? anterior.verbo : null;
+      anterior = ultimoVerbo && !cantidades ? { verbo: ultimoVerbo, ...marca } : null;
+    }
+
+    /* Dos valores distintos para lo mismo: no se elige por la persona. */
     const items = [];
-    let resto = t;
-    const tomar = (re, fn) => {
-      resto = resto.replace(re, (...m) => { const item = fn(m); if (!item) return m[0]; items.push(item); return ' | '; });
-    };
-    const rango = (v, min, max) => v >= min && v <= max;
-    const registro = (datos, etiqueta) => ({ lista: 'registros', datos, etiqueta });
+    for (const campo of ['presion', 'pulso', 'plt', 'hto', 'temp', 'fiebre']) {
+      const lista = vitales.get(campo);
+      if (!lista) continue;
+      if (lista.every(x => x.etiqueta === lista[0].etiqueta)) items.push(lista[0]);
+      else omitido = true;
+    }
+    if (ceroOrina) sinMedir = false;
+    if (!orinas.length && sinMedir) orinas.push(orina(null));
+    items.push(...orinas.filter((o, i) => orinas.findIndex(x => x.etiqueta === o.etiqueta) === i), ...liquidos);
 
-    tomar(/(?:presion(?: arterial)?(?: de| en)?)\s*(\d{2,3})\s*(?:\/|sobre|con|por|-| )\s*(\d{2,3})\b/g, m => {
-      const pas = +m[1], pad = +m[2];
-      return rango(pas, 40, 260) && rango(pad, 20, 180) && pas > pad && registro({ pas, pad }, `Presión ${pas}/${pad}`);
-    });
-    tomar(/(?:pulso|latidos)(?: de| en)?\s*(\d{2,3})\b/g, m => rango(+m[1], 20, 250) && registro({ pulso: +m[1] }, `Pulso ${+m[1]}`));
-    tomar(/plaquetas(?: en| de)?\s*(\d+(?:\.\d)?)\s*(mil)?\b/g, m => {
-      const v = Math.round(+m[1] * (m[2] ? 1000 : 1));
-      return rango(v, 1000, 1000000) && { lista: 'lab', datos: { plt: v }, etiqueta: `Plaquetas ${v}` };
-    });
-    tomar(/hematocrito(?: en| de)?\s*(\d{2}(?:\.\d)?)\b/g, m => rango(+m[1], 10, 75) && { lista: 'lab', datos: { hto: +m[1] }, etiqueta: `Hematocrito ${+m[1]}%` });
-    tomar(/(?:temperatura|fiebre)(?: de| en| esta en| es)?\s*(\d{2}(?:\.\d)?)(?: grados)?\b|\b(\d{2}(?:\.\d)?) (?:de )?(?:grados|temperatura|fiebre)\b/g, m => {
-      const v = +(m[1] || m[2]);
-      return rango(v, 30, 45) && registro({ temp: v }, `Temperatura ${v} °C`);
-    });
-    if (/sin fiebre|no (?:tengo|tiene|hay) fiebre|ya no (?:tengo|tiene) fiebre/.test(t)) items.push(registro({ fiebre: 'no' }, 'Sin fiebre'));
-    else if (/(?:tengo|tiene|con|hay) (?:mucha |algo de )?fiebre/.test(t)) items.push(registro({ fiebre: 'si' }, 'Con fiebre'));
-
-    const orina = (ml) => ({ lista: 'orina', datos: { ml, horas: null, color: '' }, etiqueta: ml == null ? 'Orinó, sin medir' : `Orina ${ml} mL` });
-    tomar(/(?:orine|orino|orinado|orina(?: de)?|hice pis|pichi)\s*(?:de |unos |como |aproximadamente )*(\d{2,4})\s*(?:ml|mililitros|cc)?\b/g, m => rango(+m[1], 1, 3000) && orina(+m[1]));
-    tomar(/\b(\d{2,4})\s*(?:ml|mililitros|cc) de (?:orina|pis)\b/g, m => rango(+m[1], 1, 3000) && orina(+m[1]));
-    if (!items.some(i => i.lista === 'orina') && /(?<!no (?:he )?)\b(?:orine|hice pis)\b/.test(resto)) items.push(orina(null));
-
-    const liquido = ml => ({ lista: 'liquidos', datos: { ml }, etiqueta: `Líquido ${ml} mL` });
-    tomar(/\b(\d+(?:\.5)?|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|medio|media) (vasos?|botellas?|litros?)( y medio)?\b/g, m => {
-      let n = NUMEROS[m[1]] || (m[1] === 'medio' || m[1] === 'media' ? 0.5 : +m[1]);
-      if (m[3]) n += 0.5;
-      const unidad = m[2].startsWith('vaso') ? 200 : m[2].startsWith('botella') ? 500 : 1000;
-      const ml = Math.round(n * unidad);
-      return rango(ml, 1, 5000) && liquido(ml);
-    });
-    tomar(/\b(\d{2,4})\s*(?:ml|mililitros|cc)\b/g, m => rango(+m[1], 1, 3000) && liquido(+m[1]));
-
-    const alarmas = MENCIONES.filter(([, re]) => re.test(t)).map(([id]) => id);
-    return { items, alarmas };
+    const alarmas = MENCIONES.filter(([id, re]) => re.test(t) || (id === 'orina' && ceroOrina)).map(([id]) => id);
+    return { items, alarmas, omitido };
   }
 
   /* ---------- Prueba del torniquete (solo profesionales) ----------
@@ -418,7 +540,7 @@
     return { pas: a, pad: b, presion: Math.round((a + b) / 2), petequias: n, positiva: n >= TORNIQUETE.positivaDesde };
   }
 
-  const api = { SIGNOS, COLORES_ORINA, fechaLocal, horaLocal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, liquidosDelDia, textoOrina, prioridad, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
+  const api = { SIGNOS, COLORES_ORINA, fechaLocal, horaLocal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, prioridad, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);
