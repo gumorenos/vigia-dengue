@@ -47,6 +47,7 @@ Si tiene poco tiempo, empiece por la sección H (cifras sin aviso) y la K (difer
 | C4. Hoy «No» después de un «Sí» | «La fiebre bajó. Todavía no pasó: ahora hay que cuidarse más.» El mensaje vuelve a salir en los días siguientes cada vez que marca «No», porque la app mira cualquier «Sí» anterior. | Cartilla (la fase crítica se relaciona con la desaparición de la fiebre). Texto: equipo. | ☐ De acuerdo ☐ Cambiar |
 | C5. Tabla por días | D1 a D4 «Febril», D5 y D6 «Crítica», D7 sin rótulo, D8 a D10 «Recuperación», con la nota de que la fase crítica no ocurre necesariamente en días fijos. La cartilla no tiene columna D7; la app la agrega para no perder ese día. | Cartilla | ☐ De acuerdo ☐ Cambiar |
 | C6. Después del día 10 | «La app llega hasta el día 10. Habla con tu médico.» | Equipo | ☐ De acuerdo ☐ Cambiar |
+| C7. Gráficos de temperatura | Pinta los días 3 a 7 con «Más cuidado» y dice: «Días 3 al 7: más cuidado, sobre todo si baja la fiebre. No son fijos: vigila siempre.» Incluye los D5 y D6 que la cartilla rotula «Crítica». La tabla por días no cambia (ver K5). | NTS 211 (rango de días). Texto: equipo. | ☐ De acuerdo ☐ Cambiar |
 
 ## D. Grupos de riesgo
 
@@ -136,7 +137,7 @@ La cartilla solo pregunta «¿Puedo tener leptospirosis?». Las cuatro preguntas
 | K2. Signos de alarma que la cartilla no trae | No figuran | Acumulación de líquidos, hígado agrandado, hematocrito en aumento | No pregunta por ellos, porque requieren examen o análisis |  |
 | K3. Signos que la cartilla suma | Dificultad respiratoria, orina muy escasa, extremidades frías | No los vimos así en su lista de alarma; la dificultad respiratoria y el choque aparecen como dengue grave | Los tres mandan al hospital |  |
 | K4. Riesgo | Diabetes, hipertensión, gestante, otro | Más amplio: embarazo, menor de 1 año o mayor de 65, obesidad mórbida, otras enfermedades y riesgo social, incluida la pobreza extrema o el abandono | Avisa con cualquier obesidad, desde los 65 años, y no pregunta por pobreza ni abandono |  |
-| K5. Fases | Por días: D1 a D4, D5 y D6, D8 a D10; aclara que la crítica no cae en días fijos | Febril 2 a 7 días; la crítica empieza al bajar la fiebre, con más frecuencia hacia el día 4 o 5 (entre el 3 y el 7) | Usa los rótulos de la cartilla en la tabla |  |
+| K5. Fases | Por días: D1 a D4, D5 y D6, D8 a D10; aclara que la crítica no cae en días fijos | Febril 2 a 7 días; la crítica empieza al bajar la fiebre, con más frecuencia hacia el día 4 o 5 (entre el 3 y el 7) | Usa los rótulos de la cartilla en la tabla; en los gráficos de temperatura pinta los días 3 a 7 (NTS) |  |
 | K6. Metamizol | No lo menciona | Inyectable contraindicado; oral solo con evaluación médica | Avisa |  |
 
 ## M. Textos agregados a partir de comentarios generales de un médico

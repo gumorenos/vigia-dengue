@@ -37,7 +37,9 @@
     min -= margen; max += margen;
     const X = x => 46 + (x - 1) * 27.4, Y = v => 120 - (v - min) / (max - min) * 100;
     separar(puntos, d => X(d + 0.5), 24, 9);
+    const marcar = clave === 'temp';
     let g = `<svg viewBox="0 0 340 146" role="img" aria-label="${titulo} por día de enfermedad">`;
+    if (marcar) g += `<rect x="${X(CUIDADO[0])}" y="4" width="${X(CUIDADO[1] + 1) - X(CUIDADO[0])}" height="142" fill="#fff0b8"/>`;
     for (let i = 0; i < 3; i++) {
       const v = min + margen / 2 + (max - min - margen) * i / 2;
       g += `<line x1="46" x2="320" y1="${Y(v)}" y2="${Y(v)}" stroke="#dcebea"/><text x="40" y="${Y(v) + 4}" text-anchor="end">${formato(v)}</text>`;
@@ -51,6 +53,7 @@
     const u = puntos[puntos.length - 1];
     const baja = puntos.length > 1 && puntos[puntos.length - 2].v > u.v && Y(u.v) < 112;
     g += `<text class="punto-valor" x="${u.x}" y="${Y(u.v) + (baja ? 18 : -10)}" text-anchor="middle">${u.v.toLocaleString('es-PE')}</text></svg>`;
+    if (marcar) g += '<p class="nota">En amarillo, los días 3 al 7: más cuidado. No son días fijos.</p>';
     return h + g + `<p class="nota lectura" aria-live="polite">Toca un punto para ver el dato.</p></div>`;
   }
 
@@ -62,12 +65,20 @@
       <p class="nota">Los gráficos solo muestran lo que anotaste. No dicen si un número está bien o mal.</p>`;
   }
 
-  /* La curva de temperatura sobre los 10 días de la cartilla. No marca fases por
-     día ni ningún límite: solo lo anotado. */
+  /* Días de más cuidado que se pintan en los gráficos de temperatura: 3 a 7
+     (NTS 211: la fase crítica empieza al bajar la fiebre, entre el día 3 y el 7).
+     Incluye los D5 y D6 de la cartilla. Falta que un médico lo apruebe. */
+  const CUIDADO = [3, 7];
+
+  /* La curva de temperatura sobre los 10 días de la cartilla. Marca los días de
+     más cuidado; no marca ningún límite de temperatura. */
   function curva(p, ahora) {
     const f = p.ficha, hoy = L.diaEnfermedad(f.inicio, ahora);
     if (hoy == null) return '';
-    const W = 350, H = 170, paso = (W - 20) / 10;
+    /* En celulares bajos o con letra grande se acorta la curva, sin achicar las
+       letras, para que el botón de revisar siga a la vista. */
+    const alto_ = raiz.innerHeight, grande = raiz.document && raiz.document.documentElement.classList.contains('letra-grande');
+    const W = 350, H = alto_ < 700 ? 136 : grande || alto_ < 760 ? 172 : 228, paso = (W - 20) / 10;
     const x = d => 10 + paso * (d - 0.5);
     const puntos = L.porFecha(p.registros).filter(r => r.temp != null).map(r => {
       const d = L.diaEnfermedad(f.inicio, r.ts), t = new Date(r.ts);
@@ -75,9 +86,12 @@
     }).filter(q => q.d >= 1 && q.d <= 10);
     separar(puntos, x, paso * 0.9, 11);
     const bajo = Math.min(36.5, ...puntos.map(q => q.v)) - 0.3, alto = Math.max(39.5, ...puntos.map(q => q.v)) + 0.3;
-    const y = v => 36 + (alto - v) / (alto - bajo) * 90;
+    const y = v => 54 + (alto - v) / (alto - bajo) * (H - (H < 150 ? 92 : 108));
     const grados = v => `${v.toFixed(1)}°`;
-    let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperatura por día de enfermedad">`;
+    let g = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Temperatura por día de enfermedad. En amarillo, los días 3 al 7: más cuidado.">`;
+    const desde = x(CUIDADO[0]) - paso / 2, largo = paso * (CUIDADO[1] - CUIDADO[0] + 1);
+    g += `<rect x="${desde}" y="0" width="${largo}" height="${H - 30}" fill="#ffd23f" opacity=".16"/><rect x="${desde}" y="${H - 30}" width="${largo}" height="30" fill="#ffd23f"/>`;
+    g += `<text class="cuidado" x="${desde + largo / 2}" y="18" text-anchor="middle">Más cuidado</text>`;
     if (puntos.length) {
       const u = puntos[puntos.length - 1], primero = puntos[0];
       let d = `M${primero.x},${y(primero.v)}`;
@@ -89,14 +103,18 @@
       g += `<path d="${d}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
       g += puntos.slice(0, -1).map(q => `<circle cx="${q.x}" cy="${y(q.v)}" r="4.5" fill="#fff"/>`).join('');
       g += `<circle cx="${u.x}" cy="${y(u.v)}" r="10" fill="#ffd23f"/>`;
-      const arriba = y(u.v) > 58;
+      const arriba = y(u.v) > 76;
       g += `<text class="valor-curva ultimo" x="${Math.min(Math.max(u.x, 28), W - 28)}" y="${y(u.v) + (arriba ? -17 : 30)}" text-anchor="middle">${grados(u.v)}</text>`;
       if (puntos.length > 1 && u.x - primero.x > 56) g += `<text class="valor-curva" x="${Math.max(primero.x, 18)}" y="${y(primero.v) - 11}" text-anchor="middle">${grados(primero.v)}</text>`;
     } else {
-      g += `<text class="sin" x="${W / 2}" y="86" text-anchor="middle">Anota la temperatura para ver la curva.</text>`;
+      g += `<text class="sin" x="${W / 2}" y="${H / 2}" text-anchor="middle">Anota la temperatura para ver la curva.</text>`;
     }
-    for (let n = 1; n <= 10; n++) g += `<text class="dia${n === hoy ? ' hoy-dia' : ''}" x="${x(n)}" y="${H - 6}" text-anchor="middle">${n}</text>`;
-    return `<a class="curva" href="#resumen">${g}</svg></a>`;
+    /* Hoy va en un cuadro blanco; los días de más cuidado, sobre amarillo. */
+    for (let n = 1; n <= 10; n++) {
+      if (n === hoy) g += `<rect x="${x(n) - 13}" y="${H - 27}" width="26" height="24" rx="6" fill="#fff"/>`;
+      g += `<text class="dia${n === hoy ? ' hoy-dia' : n >= CUIDADO[0] && n <= CUIDADO[1] ? ' de-cuidado' : ''}" x="${x(n)}" y="${H - 9}" text-anchor="middle">${n}</text>`;
+    }
+    return `<a class="curva" href="#resumen">${g}</svg><span class="leyenda">Días 3 al 7: más cuidado, sobre todo si baja la fiebre. No son fijos: vigila siempre.</span></a>`;
   }
 
   const textoLab = l => [l.plt != null && `plaquetas ${l.plt}`, l.hto != null && `Hto ${l.hto}%`, l.leu != null && `leucocitos ${l.leu}`,

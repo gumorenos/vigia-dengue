@@ -92,7 +92,10 @@ details.bloque p { margin-top: 8px; }
 .curva text.valor-curva { font: 600 14px var(--letra); fill: #fff; }
 .curva text.ultimo { font: 800 22px var(--letra); fill: #fff; }
 .curva text.dia { font: 400 14px var(--letra); fill: #fff; }
-.curva text.hoy-dia { font-weight: 800; font-size: 15px; fill: var(--amarillo); }
+.curva text.hoy-dia { font-weight: 800; font-size: 16px; fill: var(--tinta); }
+.curva text.de-cuidado { font-weight: 800; fill: var(--tinta); }
+.curva text.cuidado { font: 800 16px var(--letra); fill: var(--amarillo); }
+.curva .leyenda { display: block; margin-top: 8px; color: #fff; font-size: 0.9375rem; line-height: 1.35; font-weight: 600; }
 .curva text.sin { font: 600 14px var(--letra); fill: #fff; }
 #app > .cta, #app > .signo-alarma { justify-content: flex-start; text-align: left; padding-inline: 20px; font-size: 1.25rem; }
 .signo-alarma { background: var(--rojo); color: #fff; font-weight: 800; }
@@ -337,9 +340,12 @@ textarea.linea { resize: none; overflow: hidden; }
 input[type="date"], input[type="time"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; display: block; max-width: 100%; text-align: left; }
 input::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
 @media (max-width: 429px) { .entrada .dos.horas { grid-template-columns: minmax(0, 1fr); } .entrada .dos.horas > label:first-child { border-right: 0; } }
-/* Hoy: en celulares bajos la curva ocupa menos, para que los botones suban. */
-@media (max-height: 760px) { .hoy h1 { font-size: 4rem; } .curva svg { max-height: 116px; } }
-@media (max-height: 600px) { .curva svg { max-height: 92px; } }
+/* Hoy: en celulares bajos el título ocupa menos, para que los botones suban. */
+@media (max-height: 760px) { .hoy h1 { font-size: 4rem; } }
+.nota-cuidado { display: none; }
+@media (max-height: 699px) { .hoy h1 { font-size: 3.25rem; } .curva .leyenda { display: none; } .nota-cuidado { display: block; } }
+html.letra-grande .curva .leyenda { display: none; }
+html.letra-grande .nota-cuidado { display: block; }
 /* Preguntas: que Sí y No se vean sin desplazar en celulares chicos o con letra grande. */
 @media (max-height: 760px) {
   .preguntas .titular { gap: 6px; padding-bottom: 10px; }

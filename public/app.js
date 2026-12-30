@@ -385,14 +385,15 @@
     if (riesgo.length) h += `<div class="bloque ambar"><h3>Ve a un centro de salud</h3><p>Anotaste ${esc(riesgo.join(', '))}. Por eso te deben ver y vigilar en un centro de salud, aunque no tengas señales de alarma.</p><p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa y guía de la OPS.</p></div>`;
 
     if (hayAvisos) h += `<div class="tira">${curva}</div>`;
-    /* Días 3 a 7: el aviso va junto al botón de revisar y reemplaza la nota de la curva. */
+    /* Días 3 a 7: el aviso va junto al botón de revisar. */
     const vigilar = !alarma && dia >= 3 && dia <= 7;
-    if (dia != null && !vigilar) h += `<p class="nota">Los días de más peligro pueden empezar cuando baja la fiebre. No son días fijos.</p>`;
 
     h += s.control.tipo === 'dudas' ? `<div class="bloque ambar"><p>${esc(L.lineaControl(s.control))}</p></div>`
       : `<p class="control">${esc(L.lineaControl(s.control))}</p>`;
     if (revisado) h += `<p class="nota">Pueden aparecer después. Si te sientes peor, revisa otra vez o ve al hospital.</p>`;
     if (!alarma) h += acciones;
+    /* Donde no cabe bajo la curva (celular bajo o letra grande), la explicación va aquí. */
+    if (dia != null && !vigilar) h += `<p class="nota nota-cuidado">Días 3 al 7: más cuidado, sobre todo si baja la fiebre. No son fijos: vigila siempre.</p>`;
     if (vigilar) h += `<div class="bloque ambar"><h3>Día ${dia}: vigila aunque se vaya la fiebre</h3><p>Lo más peligroso suele empezar cuando baja la fiebre, entre el día 3 y el 7. Que se vaya la fiebre no quiere decir que ya pasó el peligro.</p><p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa.</p></div>`;
 
     h += `<h2 class="que-anotar">¿Qué quieres anotar?</h2><div class="rondas">
