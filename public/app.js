@@ -568,6 +568,7 @@
       <button type="button" data-accion="letra" aria-pressed="${letraGrande()}">Letra grande</button>
       ${I.actual() === 'en' ? '<p class="nota" data-sin-traducir>The summary for your doctor, the printed chart and reminders stay in Spanish. This translation is pending review.</p>' : ''}
       <p class="nota autoria">Vigía Dengue es un proyecto gratuito para la comunidad, hecho por Gustavo MS.</p>
+      <p class="nota autoria">Inspirada en la cartilla de seguimiento del Dr. Juan C. Celis Salinas.</p>
       ${version ? `<p class="nota autoria">Versión del ${version.fecha.split('-').reverse().join('/')}</p>` : ''}`;
   }
 

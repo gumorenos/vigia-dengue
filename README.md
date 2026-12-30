@@ -124,6 +124,8 @@ La app no guarda ni copia cifras de camas. Enlaza el tablero público «Tablero 
 
 Vigía Dengue es un proyecto gratuito para la comunidad, hecho por Gustavo MS.
 
+Inspirada en la cartilla de seguimiento del Dr. Juan C. Celis Salinas.
+
 ## Antes de usarlo con personas
 
 Ver [docs/pendientes.md](docs/pendientes.md): validación médica, Ley 29733, DIGEMID, piloto y servidor seguro.

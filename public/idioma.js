@@ -40,6 +40,7 @@
     'Con un toque queda anotado. Mejor suero oral. Si tienes azúcar alta (diabetes), presión alta, mal del corazón o de los riñones, o estás embarazada, pregunta antes a tu médico.': 'One tap logs it. Prefer oral rehydration salts. If you have diabetes, high blood pressure, heart or kidney problems, or are pregnant, ask your doctor first.',
     'Anotaste una señal de alarma. No esperes tu cita ni que confirmen que es dengue.': 'You logged a warning sign. Do not wait for your next check-up or for dengue to be confirmed.',
     'Vigía Dengue es un proyecto gratuito para la comunidad, hecho por Gustavo MS.': 'Vigía Dengue is a free project for the community, made by Gustavo MS.',
+    'Inspirada en la cartilla de seguimiento del Dr. Juan C. Celis Salinas.': 'Inspired by the dengue follow-up card of Dr. Juan C. Celis Salinas.',
     'Reporte anónimo': 'Anonymous report',
     'Para ver dónde hay más dengue': 'To see where there is more dengue',
     'Ayuda a ver dónde hay más dengue. Es opcional.': 'Help show where there is more dengue. It is optional.',

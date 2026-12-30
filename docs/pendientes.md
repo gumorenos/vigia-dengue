@@ -1,42 +1,49 @@
-# Pendientes que no se resuelven con código
+# Qué está hecho y qué falta
 
-Lo que falta antes de usar Vigía Dengue con personas. Ninguno de estos puntos está hecho.
+Estado al 30/12/2026.
 
-## Validación médica
+## Hecho
 
-- Revisar las reglas y textos marcados como «Pendiente de validación médica» (lista en el README).
-- Confirmar el procedimiento de la prueba del torniquete del panel (se tomó de la guía del CDC: punto medio de la presión, 5 minutos, 2 de espera, positiva desde 10 petequias por pulgada cuadrada).
-- Revisar las 4 preguntas de leptospirosis y el texto que las acompaña.
-- Revisar la traducción al inglés.
+- Fases 0 a 3 de la app: registro diario, signos de alarma, gráficos, varios pacientes, recordatorios, copias, funciona sin internet, inglés (traducción sin revisar).
+- Arreglos de seguridad de la revisión que no necesitaban a un médico.
+- Textos en palabras simples, navegación con un solo «Volver» y letra grande.
+- Aviso de versión nueva con fecha y atribución.
+- Cambios pedidos tras comentarios médicos: líquidos, prevención del zancudo, fase de peligro, un solo signo de alarma basta y automedicación.
+- Reporte anónimo por distrito: construido y **apagado** ([cómo encenderlo](reportes-anonimos.md)).
+- Diseño nuevo, gráfico de temperatura con los días 3 a 7 marcados y PDF creado por la app (en `staging`).
 
-## Reporte anónimo (apagado)
+## Falta
 
-Antes de encenderlo faltan la protección contra envíos falsos o repetidos, la lista oficial de distritos y la revisión de la Ley 29733. Ver [reportes-anonimos.md](reportes-anonimos.md).
+### Antes de publicar un cambio
 
-## Revisión regulatoria
+- Probarlo en un celular real, incluido el botón PDF y el dictado.
 
-- Consultar a DIGEMID si la app cuenta como dispositivo médico.
-- Ley 29733 (datos personales): los datos de salud son sensibles. Hace falta consentimiento expreso, política de privacidad, banco de datos declarado y medidas de seguridad. El consentimiento de la pantalla actual es un borrador.
-- Definir quién es el responsable de los datos cuando hay consultorio.
+### Validación médica
 
-## Piloto formal
+- Las reglas marcadas como pendientes en el [README](../README.md#pendiente-de-validación-médica) y en [la hoja de reglas](reglas-revision-medica.md).
+- Días críticos: el gráfico marca del 3 al 7 (NTS 211) y la hoja en PDF marca el 5 y el 6, como la cartilla. Un médico debe decidir cuál vale.
+- Procedimiento de la prueba del torniquete (guía del CDC) y las cuatro preguntas de leptospirosis.
+- Traducción al inglés.
 
-- Definir con el médico: cuántos pacientes, criterios de entrada, qué se mide (por ejemplo, anotaciones por día y signos de alarma detectados) y quién atiende los avisos.
-- Dejar claro a cada participante que compartir no avisa a nadie al instante.
+### Permisos y regulación
 
-## Qué queda en el consultorio al dejar de compartir
+- Permiso del autor de la cartilla para nombrarlo y para usar su formato.
+- Si la app necesita registro o autorización ante DIGEMID como software de uso médico.
+- Ley 29733: consentimiento, política de privacidad y registro del banco de datos, si algún dato sale del celular.
 
-Se borra lo que envió el paciente. Quedan el nombre con el que lo registraron y los resultados de la prueba del torniquete, porque son registros del consultorio. La pantalla de consentimiento lo dice. Con datos reales, confirmar el plazo y la forma de borrado al revisar la Ley 29733.
+### Hospitales
 
-## Enlace con la historia clínica
+- Lista de unidades de dengue (UVICLIN) con teléfono y dirección: ver [datos de hospitales](datos-hospitales.md).
 
-Hoy el panel solo descarga un archivo JSON con un formato provisional (`vigia-dengue-provisional-1`). Falta saber qué sistema usa el consultorio y qué formato acepta (por ejemplo HL7 FHIR) antes de integrar nada.
+### Sin construir
 
-## Servidor para datos reales
+- Modo noche.
+- Correo de contacto para errores (postergado).
+- Reporte anónimo: antispam, lista cerrada de distritos y revisión de la Ley 29733 antes de encenderlo.
+- Servidor para datos reales: HTTPS, una cuenta por médico, registro de accesos, copias de la base y su costo.
+- Qué queda en el consultorio cuando el paciente deja de compartir.
+- Enlace con la historia clínica: la descarga actual es provisional.
 
-El servidor de `servidor/` es solo para pruebas. Antes de publicarlo faltaría:
+### Piloto
 
-- HTTPS.
-- Una cuenta por médico, en lugar de una sola clave de consultorio, y registro de quién vio qué.
-- Base de datos con copias de respaldo y plazo de borrado.
-- Alojamiento elegido y revisado (tiene costo).
+- Protocolo, médico responsable, comité de ética y un número acotado de pacientes con su cartilla en papel en paralelo.
