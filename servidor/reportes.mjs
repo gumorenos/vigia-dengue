@@ -5,6 +5,7 @@ import DISTRITOS from '../public/distritos.js';
 
 export const MINIMO = 5; // un grupo con menos personas no se muestra
 export const MAXIMO_DIA = 20; // envíos aceptados por conexión en un día
+export const MAXIMO_GRUPOS = 500; // filas del resumen; si hay más, se avisa
 
 /* Código de distrito → [departamento, distrito]. Si el nombre se repite dentro
    del departamento, se agrega la provincia. */
@@ -12,6 +13,8 @@ const LUGARES = new Map(DISTRITOS.map(([codigo, departamento, provincia, distrit
   const repetido = DISTRITOS.some(x => x[0] !== codigo && x[1] === departamento && x[3] === distrito);
   return [codigo, [departamento, repetido ? `${distrito} (${provincia})` : distrito]];
 }));
+/* Al revés, para pintar el mapa del resumen. */
+const CODIGOS = new Map([...LUGARES].map(([codigo, [departamento, distrito]]) => [`${departamento}|${distrito}`, codigo]));
 
 /* Modo de prueba: solo en la dirección de staging y con REPORTES_PRUEBA=on.
    Ahí los datos son inventados, se ven desde 1 reporte y sin clave. */
@@ -70,6 +73,9 @@ export async function recibir(request, env, ahora) {
     const texto = await request.text();
     if (texto.length <= 1000) x = JSON.parse(texto);
   } catch (e) { /* queda en null */ }
+  /* Campo trampa: la app lo deja vacío; un programa que rellena todo, no. Se le
+     responde como si hubiera entrado y no se guarda nada. */
+  if (x && x.web) return responder(201, { ok: true });
   const fila = validar(x, ahora);
   if (!fila) return responder(400, { error: 'Revisa el distrito y la ficha.' });
   if (await demasiados(request, env, ahora)) return responder(429, { error: 'Demasiados envíos desde esta conexión.' });
@@ -107,7 +113,7 @@ export async function resumen(request, env) {
   const minimo = prueba ? 1 : MINIMO;
   await env.DB.prepare(TABLA).run();
   const { results } = await env.DB.prepare(`SELECT semana, departamento, distrito, COUNT(*) AS casos, SUM(alarma) AS alarmas
-    FROM reportes GROUP BY semana, departamento, distrito HAVING COUNT(*) >= ? ORDER BY semana DESC, casos DESC LIMIT 500`).bind(minimo).all();
+    FROM reportes GROUP BY semana, departamento, distrito HAVING COUNT(*) >= ? ORDER BY semana DESC, casos DESC LIMIT ?`).bind(minimo, MAXIMO_GRUPOS + 1).all();
   const { results: detalle } = await env.DB.prepare(`SELECT semana, departamento, distrito, edad, dia, COUNT(*) AS veces
     FROM reportes GROUP BY semana, departamento, distrito, edad, dia`).all();
   const clave = f => [f.semana, f.departamento, f.distrito].join('|');
@@ -118,8 +124,9 @@ export async function resumen(request, env) {
   }
   /* Las alarmas tampoco se entregan si el resto del grupo queda por debajo del mínimo. */
   const sinSenalar = f => f.alarmas >= MINIMO && (f.casos === f.alarmas || f.casos - f.alarmas >= MINIMO);
-  return responder(200, { minimo, prueba, filas: results.map(f => ({
+  return responder(200, { minimo, prueba, parcial: results.length > MAXIMO_GRUPOS, filas: results.slice(0, MAXIMO_GRUPOS).map(f => ({
     ...f,
+    codigo: CODIGOS.get(`${f.departamento}|${f.distrito}`) || null,
     alarmas: prueba || sinSenalar(f) ? f.alarmas : null,
     edades: reparto(porGrupo.get(clave(f)) || [], 'edad', R.EDADES, minimo),
     dias: reparto(porGrupo.get(clave(f)) || [], 'dia', R.DIAS, minimo)

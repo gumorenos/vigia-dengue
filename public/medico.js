@@ -22,12 +22,26 @@
   let reloj = null, finReloj = 0;
   let actualizado = 0; // última vez que respondió el consultorio
   let servidor = null; // false: esta dirección no tiene la parte del consultorio
+  let enAlarma = null; // quiénes ya estaban con aviso urgente
+  const titulo = document.title;
+  const puedeAvisar = () => 'Notification' in window && Notification.permission === 'granted';
+  /* Sin nombres: el aviso lo puede ver cualquiera que mire la pantalla. */
+  function revisarAlarmas() {
+    const ahora = pacientes.filter(p => !p.cerrado && situacion(p).nivel === 3).map(p => p.id);
+    if (enAlarma && puedeAvisar() && ahora.some(id => !enAlarma.has(id))) {
+      try { new Notification('Vigía Dengue', { body: 'Un paciente necesita revisión ya. Abre el panel.' }); }
+      catch (e) { /* algunos celulares no lo permiten: queda el número en la pestaña */ }
+    }
+    enAlarma = new Set(ahora);
+    document.title = ahora.length ? `(${ahora.length}) ${titulo}` : titulo;
+  }
 
   const pedir = (metodo, ruta, cuerpo) => C.pedir(metodo, 'api/medico/' + ruta, cuerpo, clave);
   async function cargar() {
     try {
       const r = await pedir('GET', 'pacientes');
       pacientes = r.pacientes; consultorio = r.consultorio; aviso = ''; actualizado = Date.now();
+      revisarAlarmas();
       return true;
     } catch (e) {
       if (e.estado === 401) { salir(); aviso = e.message; }
@@ -35,7 +49,7 @@
       return false;
     }
   }
-  function salir() { clave = ''; pacientes = null; invitacion = null; actualizado = 0; sesion(null); }
+  function salir() { clave = ''; pacientes = null; invitacion = null; actualizado = 0; sesion(null); enAlarma = null; document.title = titulo; }
 
   /* Siempre se ve de cuándo es lo que está en pantalla. */
   const frescura = () => aviso
@@ -54,7 +68,7 @@
       if (!prov.length) return s;
       const nivel = Math.max(s.nivel, prov.some(a => a.nivel === 'rojo') ? 3 : 2);
       return { ...s, nivel, etiqueta: nivel === s.nivel ? s.etiqueta : nivel === 3 ? 'Revisar ya (regla en prueba)' : 'Revisar pronto',
-        motivos: [...prov.map(a => a.titulo + ' (por validar)'), ...s.motivos] };
+        motivos: [...prov.map(a => a.titulo.replace(/^Tu h/, 'H').replace(/^Anotaste/, 'Anotó') + ' (por validar)'), ...s.motivos] };
     }
     const motivo = p.dejo ? 'Dejó de compartir' : p.esperaCodigo ? 'Esperando que se vincule' : p.cerrado ? 'Seguimiento cerrado' : 'El código venció';
     return { nivel: -1, etiqueta: 'Sin datos', motivos: [motivo], ultimo: null };
@@ -86,6 +100,9 @@
       ${frescura()}
       <div class="fila">${historial ? '<a class="boton" href="#">Volver a pacientes</a>' : '<a class="boton principal" href="#nuevo">Nuevo paciente</a>'}
         ${boton('actualizar', 'Actualizar')}${historial ? '' : '<a class="boton" href="#historial">Historial</a>'}</div>
+      ${historial || !('Notification' in window) || Notification.permission === 'denied' ? '' : puedeAvisar()
+        ? '<p class="nota">Si alguien pasa a signo de alarma, te avisamos aquí mientras dejes esta página abierta.</p>'
+        : boton('avisar', 'Avisarme de signos de alarma')}
       ${!historial && C.deprueba() && !pacientes.some(p => /\(inventad[oa]\)$/.test(p.nombre)) ? boton('ejemplos', 'Cargar 3 pacientes inventados') : ''}
       ${historial ? '' : '<p class="nota">Ordenados por lo que cada uno anotó. El orden está pendiente de validación médica y no reemplaza la evaluación.</p>'}
       <div class="lista">${lista.length ? lista.map(fila).join('') : `<p class="nota vacio">${historial ? 'Nada en el historial.' : 'Todavía no hay pacientes.'}</p>`}</div>
@@ -221,6 +238,7 @@
 
   const ACCIONES = {
     async actualizar() { await cargar(); pintar(); },
+    async avisar() { await Notification.requestPermission(); pintar(); },
     salir() { salir(); aviso = ''; ir(''); },
     listo() { invitacion = null; },
     punto(v, el) { el.closest('.tarjeta').querySelector('.lectura').textContent = v; },
@@ -315,9 +333,11 @@
      pisar un formulario, un código en pantalla ni una confirmación a medias. */
   async function refrescar() {
     const [primero, segundo] = partes();
-    if (!clave || document.hidden || primero === 'nuevo' || segundo === 'torniquete' || invitacion || porConfirmar) return;
+    const quieto = primero === 'nuevo' || segundo === 'torniquete' || invitacion || porConfirmar;
+    /* Con los avisos puestos se sigue mirando aunque la pestaña esté detrás. */
+    if (!clave || ((document.hidden || quieto) && !puedeAvisar())) return;
     await cargar();
-    pintar();
+    if (!quieto || !clave) pintar();
   }
   setInterval(refrescar, 30000);
   document.addEventListener('visibilitychange', refrescar);

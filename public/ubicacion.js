@@ -38,6 +38,6 @@
     return null;
   }
 
-  const datos = { distritoDe };
+  const datos = { distritoDe, abrir };
   if (typeof module === 'object' && module.exports) module.exports = datos; else raiz.Ubicacion = datos;
 })(typeof self !== 'undefined' ? self : this);

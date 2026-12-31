@@ -51,7 +51,9 @@ button, .boton { font: inherit; font-weight: 600; border: 0; border-radius: 0; b
 .rojo-texto { color: var(--rojo-texto); }
 :focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
 h1:focus { outline: none; }
-svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg { display: block; overflow: visible; }
+/* El mapa fija su propio tamaño para los distritos; no se lo cambies. */
+svg:not(.leaflet-zoom-animated) { width: 100%; height: auto; }
 svg.icono { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: square; stroke-linejoin: miter; }
 #app > button:not(.enlace), #app > .boton:not(.enlace), #app > label.boton:not(.enlace), .pantalla > button:not(.enlace) { margin-inline: -20px; min-height: 62px; font-size: 1.1875rem; font-weight: 800; }
 #app > button:not(.enlace) + button:not(.enlace), #app > button:not(.enlace) + .boton:not(.enlace), #app > .boton:not(.enlace) + .boton:not(.enlace), #app > .boton:not(.enlace) + button:not(.enlace), #app > button:not(.enlace) + label.boton:not(.enlace) { margin-top: -9px; }

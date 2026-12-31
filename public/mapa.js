@@ -42,5 +42,32 @@
     Leaflet.marker([yo.lat, yo.lon], { icon: Leaflet.divIcon({ className: 'pin-yo', html: 'Tú', iconSize: [34, 34] }), zIndexOffset: 1000, title: 'Tú' }).addTo(mapa);
   }
 
-  raiz.Mapa = { dibujar };
+  const fondo = (Leaflet, m) => {
+    m.attributionControl.setPrefix(false);
+    Leaflet.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18, referrerPolicy: 'strict-origin-when-cross-origin',
+      attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>'
+    }).addTo(m);
+  };
+
+  /* Distritos pintados: más fuerte, más reportes.
+     areas: [{ texto, casos, poligonos: [[[ [lat, lon], ... ]]] }] */
+  let mapaDistritos = null;
+  async function distritos(caja, areas) {
+    const Leaflet = await cargar();
+    if (mapaDistritos) { mapaDistritos.remove(); mapaDistritos = null; }
+    if (!caja.isConnected || !areas.length) return;
+    mapaDistritos = Leaflet.map(caja, { scrollWheelZoom: false });
+    fondo(Leaflet, mapaDistritos);
+    const mayor = Math.max(...areas.map(a => a.casos));
+    const capas = areas.map(a => {
+      const globo = document.createElement('strong');
+      globo.textContent = a.texto;
+      return Leaflet.polygon(a.poligonos, { color: '#7d1210', weight: 2, fillColor: '#c8201c', fillOpacity: 0.2 + 0.6 * (a.casos / mayor) })
+        .addTo(mapaDistritos).bindPopup(globo);
+    });
+    mapaDistritos.fitBounds(Leaflet.featureGroup(capas).getBounds(), { padding: [20, 20], maxZoom: 13 });
+  }
+
+  raiz.Mapa = { dibujar, distritos };
 })(window);

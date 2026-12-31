@@ -374,6 +374,7 @@
         <p class="nota">No se envían tu nombre, DNI, teléfono ni ubicación. La app no guarda tu dirección de internet con el reporte.</p></div>
       <form id="f-reporte" data-paciente="${estado.id}" class="entrada" novalidate>
         ${campoLugar()}
+        <input class="oculto" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="bloque"><h3>Antes de enviar</h3>
           <p>Sirve para contar en qué distritos hay más dengue. Si no lo envías, la app funciona igual.</p>
           <p${R.RESPONSABLE ? ' data-sin-traducir' : ''}>${esc(quienRecibe())}</p>
@@ -404,7 +405,8 @@
     const id = estado.id, enviar = form.querySelector('button.principal');
     enviar.disabled = true;
     try {
-      await C.pedir('POST', 'api/reportes', datos);
+      const trampa = form.elements.web.value;
+      await C.pedir('POST', 'api/reportes', trampa ? { ...datos, web: trampa } : datos);
       escribir(CLAVE_REPORTE, { ...(leer(CLAVE_REPORTE) || {}), [id]: datos.semana });
       avisoReporte = '';
       limpiarBorrador(id + ':f-reporte');

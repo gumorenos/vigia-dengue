@@ -74,7 +74,7 @@ test('el resumen pide clave y esconde grupos de menos de 5', async () => {
   assert.strictEqual((await resumen(leer('otra-clave-cualquiera'), env)).status, 401);
   assert.strictEqual((await resumen(leer('corta'), { ...env, REPORTES_CLAVE: 'corta' })).status, 401);
   const x = await (await resumen(leer(CLAVE), env)).json();
-  assert.deepStrictEqual(x.filas, [{ semana: '2026-S52', departamento: 'Piura', distrito: 'Castilla', casos: 6, alarmas: null, edades: [['18-59', 6]], dias: [['4', 6]] }]);
+  assert.deepStrictEqual(x.filas, [{ semana: '2026-S52', departamento: 'Piura', distrito: 'Castilla', codigo: CASTILLA, casos: 6, alarmas: null, edades: [['18-59', 6]], dias: [['4', 6]] }]);
 });
 
 test('edad y día no salen si algún grupo tiene menos de 5', async () => {
@@ -139,4 +139,14 @@ test('en producción solo se enciende con las dos llaves puestas, y sin la prueb
   const config = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'wrangler.toml'), 'utf8');
   assert.doesNotMatch(config, /^(?!\s*#).*(REPORTES_PRUEBA|CONSULTORIO_PRUEBA|vigia-dengue-reportes-staging|75d2b828)/m);
   assert.strictEqual(/^\s*REPORTES_ANONIMOS\s*=/m.test(config), R.PRODUCCION);
+});
+
+test('el campo trampa no guarda nada y el resumen trae el código del distrito', async () => {
+  const { recibir, resumen } = await import('../servidor/reportes.mjs');
+  const env = { ...encendida(), REPORTES_CLAVE: undefined, REPORTES_PRUEBA: 'on' };
+  assert.strictEqual((await recibir(post({ ...bueno, web: 'https://spam.example' }), env, AHORA)).status, 201);
+  const en = () => new Request(`https://${R.HOST_PRUEBA}/api/reportes/resumen`);
+  await recibir(post(bueno), env, AHORA);
+  const x = await (await resumen(en(), env)).json();
+  assert.deepStrictEqual([x.filas.length, x.filas[0].casos, x.filas[0].codigo, x.parcial], [1, 1, CASTILLA, false]);
 });
