@@ -119,7 +119,7 @@ node --test pruebas/*.test.js
 
 ## Camas de dengue
 
-La app no guarda ni copia cifras de camas. Enlaza el tablero público «Tablero de camas dengue» del Minsa (fuente RENOXI-CAMAS; visto el 30/12/2026), que da camas por región y establecimiento, sin teléfonos y sin una vía para que otra app lea los datos. No encontramos una fuente oficial de camas en tiempo real.
+La lista de hospitales muestra las camas libres que daba el «Tablero de camas dengue» del Minsa (fuente RENOXI-CAMAS) al 29/12/2026, siempre con esa fecha, y enlaza el tablero. No se actualizan solas: el tablero no ofrece una vía para que otra app lea los datos, así que se copian a mano ([cómo](docs/datos-hospitales.md)). No encontramos una fuente oficial de camas en tiempo real.
 
 ## Autor
 

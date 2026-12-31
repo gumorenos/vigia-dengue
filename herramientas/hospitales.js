@@ -3,8 +3,10 @@
      1. El registro RENIPRESS de Susalud (datos abiertos), en CSV separado por «;».
      2. data/uviclin-AAAA-MM-DD.csv, los establecimientos con unidad de dengue
         (UVICLIN) copiados del tablero de camas del Minsa.
+     3. data/camas-AAAA-MM-DD.csv, las camas por establecimiento del mismo
+        tablero: hospitalización (todas las enfermedades) y unidad de dengue.
    Uso:
-     node herramientas/hospitales.js RENIPRESS.csv 2026-11-30 data/uviclin-2026-12-29.csv
+     node herramientas/hospitales.js RENIPRESS.csv 2026-11-30 data/uviclin-2026-12-29.csv data/camas-2026-12-29.csv
    El CSV del registro no se guarda en el repositorio: pesa mucho y cambia.
    También escribe public/distritos.js, desde data/distritos-2020.json
    (IGN, publicados por OCHA, licencia CC BY-IGO). */
@@ -33,7 +35,9 @@ function filas(texto, sep = ';') {
 
 const PUBLICOS = { MINSA: 'M', 'GOBIERNO REGIONAL': 'R', ESSALUD: 'E' };
 /* Hospitales para un solo tipo de atención: no sirven como lista general. */
-const ESPECIALIDAD = /MENTAL|PSIQUI|OFTALMO|REHABILITACI|GERIATR|VICTOR LARCO|MATERNO|MADRE NI|PEDIATR|ESPECIALIDADES QUIR|MEDICINA INTERNA|ALTA COMPLEJIDAD|NEOPL|ONCOL/;
+/* \b antes de MENTAL: sin eso, «Departamental» dejaba fuera a hospitales
+   generales como los de Cusco y Huancavelica. */
+const ESPECIALIDAD = /\bMENTAL|PSIQUI|OFTALMO|REHABILITACI|GERIATR|VICTOR LARCO|MATERNO|MADRE NI|PEDIATR|ESPECIALIDADES QUIR|MEDICINA INTERNA|ALTA COMPLEJIDAD|NEOPL|ONCOL/;
 /* Rebagliati y Almenara figuran como III-2 (instituto), pero son hospitales generales. */
 const TAMBIEN = new Set(['00008720', '00009251']);
 const sinTildes = t => t.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -118,7 +122,19 @@ function distritos(indice) {
     .sort((a, b) => orden(a[1], b[1]) || orden(a[2], b[2]) || orden(a[3], b[3]));
 }
 
-function armar(registro, uviclin, lugares) {
+/* [camas libres, camas en total] de un establecimiento, o 0 si el tablero no
+   lo trae. */
+function libres(total, ocupadas) {
+  return total ? [Math.max(0, total - ocupadas), Number(total)] : 0;
+}
+
+/* El tablero todavía usa el código antiguo del Hospital Regional de Ayacucho,
+   que el registro dio de baja y reemplazó por otro. */
+const MISMO = { '00003543': '00035125' };
+const camasDe = c => c ? [libres(Number(c.hosp_camas), Number(c.hosp_ocupadas)), libres(Number(c.uviclin_camas), Number(c.uviclin_ocupadas))] : [0, 0];
+
+function armar(registro, uviclin, lugares, camas = []) {
+  const porCama = new Map(camas.map(c => { const k = c.codigo.padStart(8, '0'); return [MISMO[k] || k, c]; }));
   const con = new Set(uviclin.map(u => u.codigo.padStart(8, '0')));
   const centro = centros(registro);
   const elegidos = registro.filter(f => f.ESTADO === 'ACTIVO' && (esHospital(f) || con.has(f.COD_IPRESS)));
@@ -133,7 +149,7 @@ function armar(registro, uviclin, lugares) {
     /* Departamento y provincia se escriben como en la lista de distritos, para
        que la búsqueda por lugar coincida. */
     return [donde ? donde[1] : nombrePropio(f.DEPARTAMENTO), donde ? donde[2] : nombrePropio(f.PROVINCIA), donde ? donde[3] : nombrePropio(f.DISTRITO), nombre(f, hosp), hosp, PUBLICOS[f.INSTITUCION] || '', dir,
-      telefono(f.TELEFONO, f.DEPARTAMENTO), p ? Number(p[0].toFixed(5)) : 0, p ? Number(p[1].toFixed(5)) : 0, con.has(f.COD_IPRESS) ? 1 : 0, codigo];
+      telefono(f.TELEFONO, f.DEPARTAMENTO), p ? Number(p[0].toFixed(5)) : 0, p ? Number(p[1].toFixed(5)) : 0, con.has(f.COD_IPRESS) ? 1 : 0, codigo, ...camasDe(porCama.get(f.COD_IPRESS))];
   });
   const orden = (a, b) => a.localeCompare(b, 'es');
   lista.sort((a, b) => orden(a[0], b[0]) || orden(a[1], b[1]) || b[10] - a[10] || b[4] - a[4] || orden(a[3], b[3]));
@@ -146,7 +162,9 @@ function archivo(lista, fechaRegistro, fechaTablero) {
    Registro RENIPRESS de Susalud (datos abiertos) y tablero de camas de dengue del Minsa.
    Columnas: departamento, provincia, distrito, nombre, es hospital, institución
    (M Minsa, R Gobierno Regional, E EsSalud), dirección, teléfono, latitud,
-   longitud, con UVICLIN, código del distrito. */
+   longitud, con UVICLIN, código del distrito, camas de hospitalización
+   [libres, total] y camas de la unidad de dengue [libres, total]; 0 si el
+   tablero no las trae. */
 (function (raiz) {
   const datos = { registro: '${fechaRegistro}', tablero: '${fechaTablero}', lista: [
 ${lista.map(x => JSON.stringify(x)).join(',\n')}
@@ -174,16 +192,17 @@ ${lugares.map(x => JSON.stringify(x)).join(',\n')}
 module.exports = { filas, telefono, nombre, esHospital, distritos, armar };
 
 if (require.main === module) {
-  const [csv, fechaRegistro, csvUviclin] = process.argv.slice(2);
+  const [csv, fechaRegistro, csvUviclin, csvCamas] = process.argv.slice(2);
   const fechaTablero = /(\d{4}-\d{2}-\d{2})/.exec(path.basename(csvUviclin || ''));
-  if (!csv || !/^\d{4}-\d{2}-\d{2}$/.test(fechaRegistro || '') || !fechaTablero) {
-    console.error('Uso: node herramientas/hospitales.js registro.csv AAAA-MM-DD data/uviclin-AAAA-MM-DD.csv');
+  if (!csv || !/^\d{4}-\d{2}-\d{2}$/.test(fechaRegistro || '') || !fechaTablero || !path.basename(csvCamas || '').includes(fechaTablero[1])) {
+    console.error('Uso: node herramientas/hospitales.js registro.csv AAAA-MM-DD data/uviclin-AAAA-MM-DD.csv data/camas-AAAA-MM-DD.csv (las dos del mismo día)');
     process.exit(1);
   }
   const lugares = distritos(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'distritos-2020.json'), 'utf8')));
-  const { lista, fuera } = armar(filas(fs.readFileSync(csv, 'utf8')), filas(fs.readFileSync(csvUviclin, 'utf8')), lugares);
+  const { lista, fuera } = armar(filas(fs.readFileSync(csv, 'utf8')), filas(fs.readFileSync(csvUviclin, 'utf8')), lugares, filas(fs.readFileSync(csvCamas, 'utf8')));
   fs.writeFileSync(path.join(__dirname, '..', 'public', 'distritos.js'), archivoDistritos(lugares));
   fs.writeFileSync(path.join(__dirname, '..', 'public', 'hospitales.js'), archivo(lista, fechaRegistro, fechaTablero[1]));
   console.log(`${lista.length} establecimientos, ${lista.filter(x => x[10]).length} con UVICLIN, ${lista.filter(x => !x[7]).length} sin teléfono, ${lista.filter(x => !x[8]).length} sin punto en el mapa, ${lista.filter(x => !lugares.some(d => d[0] === x[11])).length} sin distrito conocido`);
+  console.log(`Con camas de hospitalización: ${lista.filter(x => x[12]).length}. Con camas de la unidad de dengue: ${lista.filter(x => x[13]).length}. Con alguna de las dos: ${lista.filter(x => x[12] || x[13]).length}`);
   for (const f of fuera) console.log(`Con UVICLIN en el tablero pero no activo en el registro: ${f.NOMBRE} (${f.ESTADO})`);
 }

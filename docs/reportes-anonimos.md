@@ -12,10 +12,12 @@ Una base D1 de Cloudflare guarda una fila por envío: departamento, distrito, se
 
 Para frenar envíos repetidos hay una tabla aparte (`frenos`) con una marca de la conexión: un resumen (SHA-256) de la dirección revuelta con un número al azar del día y, si existe, la clave secreta. No se puede unir con un reporte. Sirve solo ese día y las marcas viejas se borran cuando llega el siguiente envío. Quien tenga acceso a la base el mismo día podría adivinar una dirección probando muchas; con la clave secreta puesta, además necesitaría la clave.
 
-`reportes.html` muestra el conteo por semana y distrito (la edad y el día se guardan, pero todavía no se muestran). No son casos confirmados ni reemplazan la vigilancia oficial.
+`reportes.html` muestra el conteo por semana y distrito y, debajo, cuántos hay de cada rango de edad y de cada día de enfermedad. No son casos confirmados ni reemplazan la vigilancia oficial.
+
+Un botón pinta en un mapa los distritos de la semana más reciente: más fuerte el color, más reportes. El mapa solo se carga al tocarlo y pide las imágenes a OpenStreetMap. Si hay demasiados grupos para una sola respuesta (más de 500), la página avisa que los resultados son parciales.
 
 - **En la prueba:** se ve sin clave y desde 1 reporte. Cualquiera con la dirección de staging puede enviar y ver.
-- **De verdad:** pide una clave y los grupos con menos de 5 reportes no aparecen.
+- **De verdad:** pide una clave y los grupos con menos de 5 reportes no aparecen. La edad o el día de un grupo solo se muestran si cada valor presente tiene 5 o más, y las alarmas, si restando del total no se puede señalar a nadie.
 
 ## Falta antes de encenderlo de verdad
 
@@ -30,6 +32,7 @@ Para frenar envíos repetidos hay una tabla aparte (`frenos`) con una marca de l
 - Hasta 20 envíos aceptados por conexión al día. Varias personas pueden compartir una conexión (redes móviles, una posta), por eso no es más bajo.
 - No se aceptan envíos hechos desde otra página web. Un programa puede saltarse esta revisión.
 - Solo se aceptan los campos conocidos, con distritos de la lista oficial.
+- Un campo oculto que una persona no ve. Si llega lleno, el envío lo hizo un programa: se responde como si nada y no se guarda.
 
 ## Cómo está armada la prueba
 

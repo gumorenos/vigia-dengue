@@ -51,7 +51,9 @@ button, .boton { font: inherit; font-weight: 600; border: 0; border-radius: 0; b
 .rojo-texto { color: var(--rojo-texto); }
 :focus-visible { outline: 3px solid var(--acento); outline-offset: 2px; }
 h1:focus { outline: none; }
-svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg { display: block; overflow: visible; }
+/* El mapa fija su propio tamaño para los distritos; no se lo cambies. */
+svg:not(.leaflet-zoom-animated) { width: 100%; height: auto; }
 svg.icono { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: square; stroke-linejoin: miter; }
 #app > button:not(.enlace), #app > .boton:not(.enlace), #app > label.boton:not(.enlace), .pantalla > button:not(.enlace) { margin-inline: -20px; min-height: 62px; font-size: 1.1875rem; font-weight: 800; }
 #app > button:not(.enlace) + button:not(.enlace), #app > button:not(.enlace) + .boton:not(.enlace), #app > .boton:not(.enlace) + .boton:not(.enlace), #app > .boton:not(.enlace) + button:not(.enlace), #app > button:not(.enlace) + label.boton:not(.enlace) { margin-top: -9px; }
@@ -230,6 +232,9 @@ tr > :first-child { position: sticky; left: 0; background: var(--fondo); font-we
 .fuera ul { margin: 6px 0 0; padding-left: 18px; font-size: 0.875rem; }
 .fuera li > span:first-child { color: var(--suave); }
 table.reportes { width: 100%; } .reportes th, .reportes td { min-width: 0; white-space: normal; padding-inline: 4px; }
+.reportes tbody tr:not(.reparto) > td { border-bottom: 0; }
+.reportes tr.reparto > td { position: static; font-weight: 400; border-right: 0; padding-top: 0; }
+.reparto p { margin: 0 0 4px; }
 th.febril { background: var(--claro); } th.critica { background: var(--amarillo); color: var(--sobre-amarillo); } th.recuperacion { background: var(--verde-suave); }
 
 /* Navegación y aviso con "Deshacer" */
@@ -290,6 +295,9 @@ nav a:focus-visible { outline: 3px solid var(--amarillo); outline-offset: -6px; 
 
 /* Panel del médico */
 #app.panel { max-width: 960px; }
+.panel-prueba { margin: 0; text-align: center; }
+.nota.prueba { margin: 0; background: var(--amarillo-suave); color: var(--tinta); padding: 8px 12px; font-weight: 700; }
+.panel-prueba[hidden] { display: none; }
 .panel .fila { display: flex; flex-wrap: wrap; gap: 2px; }
 .panel .fila > * { flex: 1 1 180px; }
 .panel .columnas { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
@@ -376,6 +384,7 @@ input::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
 .lugar h3 { margin: 0 0 4px; font-size: 1.25rem; }
 .lugar p { margin: 0 0 4px; }
 .lugar .uviclin { font-weight: 800; color: var(--acento); }
+.lugar .camas { font-weight: 800; }
 .lugar .acciones { display: grid; gap: 2px; margin: 12px -20px -18px; }
 .lugar .acciones .boton { margin: 0; }
 .lugar .acciones .nota { padding: 0 20px 6px; }

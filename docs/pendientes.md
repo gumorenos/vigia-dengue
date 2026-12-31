@@ -11,8 +11,17 @@ Estado al 31/12/2026.
 - Cambios pedidos tras comentarios médicos: líquidos, prevención del zancudo, fase de peligro, un solo signo de alarma basta y automedicación.
 - Reporte anónimo por distrito: **en prueba solo en staging**, apagado en producción ([detalle](reportes-anonimos.md)).
 - Diseño nuevo, gráfico de temperatura con los días 3 a 7 marcados, PDF creado por la app, lista de hospitales y ubicación.
-- Modo noche: sigue al celular y se puede cambiar en «Más» (en `staging`).
+- Modo noche: sigue al celular y se puede cambiar en «Más».
+- Hospitales con UVICLIN primero y cómo llegar, líquidos, prevención, PDF sin nombre ni teléfono salvo que se marque la casilla, contraste, impresión y carga con mala señal.
+- Dictado: entiende frases de cuidadores; un «no» de la frase anterior no borra la temperatura que sigue.
 - Frenos básicos del reporte anónimo y borrador de consentimiento (en `staging`).
+- Reglas en prueba, por validar (presión, llenado capilar, orina rojiza, hematocrito, 48 horas sin fiebre, aviso del remedio para la temperatura): solo en `staging` ([sección N](reglas-revision-medica.md)).
+- Panel del médico y «Compartir con mi médico» en Cloudflare, con datos inventados (en `staging`). PDF para la historia clínica desde el panel.
+- Aviso en el panel cuando alguien pasa a signo de alarma: número en la pestaña y aviso del navegador mientras la página siga abierta (en `staging`).
+- Al dejar de compartir se borra del consultorio lo que envió el paciente; quedan su nombre, el alta y las pruebas del torniquete (en `staging`).
+- Reportes: mapa por distrito, trampa contra envíos automáticos y aviso cuando la lista se corta (en `staging`).
+- Camas libres por hospital en la lista, con la fecha del dato.
+- El autor de la cartilla dio su permiso (lo confirmó Gustavo el 30/12/2026).
 
 ## Falta
 
@@ -20,9 +29,10 @@ Estado al 31/12/2026.
 
 - Probar en un celular real: PDF, dictado y GPS.
 - Pasar [la hoja de reglas](reglas-revision-medica.md) a un médico.
-- Pedir permiso al autor de la cartilla.
+- Poner la clave del panel del médico (`VIGIA_CLAVE_MEDICO`) en Cloudflare, proyecto de prueba.
 - Encargar la revisión legal y decidir quién responde por los reportes anónimos.
-- Elegir el correo de contacto para errores.
+- Dar el correo de contacto para errores.
+- Decidir si los reportes anónimos se quedan apagados en producción.
 
 ### Validación médica
 
@@ -33,20 +43,19 @@ Estado al 31/12/2026.
 
 ### Permisos y regulación
 
-- Permiso del autor de la cartilla para nombrarlo y para usar su formato.
 - Si la app necesita registro o autorización ante DIGEMID como software de uso médico.
 - Ley 29733: consentimiento, política de privacidad y registro del banco de datos, si algún dato sale del celular.
 
 ### Hospitales
 
 - Lista de hospitales y UVICLIN: publicada (ver [datos de hospitales](datos-hospitales.md)). Falta probar los teléfonos y actualizarla cada mes.
+- Camas libres por hospital: la app muestra las del tablero del Minsa al 29/12/2026. No se actualizan solas: hay que volver a copiarlas.
 
 ### Sin construir
 
-- Correo de contacto para errores (postergado).
-- Reporte anónimo, antes de encenderlo de verdad: revisión de un abogado ([borrador](consentimiento-y-ley-29733.md)), quién responde por los datos y quién lo lee. Ya tiene frenos básicos; para abrirlo al público conviene un verificador de personas.
-- Servidor para datos reales: HTTPS, una cuenta por médico, registro de accesos, copias de la base y su costo.
-- Qué queda en el consultorio cuando el paciente deja de compartir.
+- Botón de errores: espera el correo.
+- Reporte anónimo, antes de encenderlo de verdad: revisión de un abogado ([borrador](consentimiento-y-ley-29733.md)), quién responde por los datos y quién lo lee. Ya tiene frenos básicos; para abrirlo al público conviene un verificador de personas (Turnstile), que pide una clave creada por Gustavo en Cloudflare.
+- Panel con datos reales: una cuenta por médico, registro de quién entra y qué ve, plazo para borrar, copias de la base, revisión legal y decidir quién responde por los datos. El de `staging` es solo para mostrar.
 - Enlace con la historia clínica: la descarga actual es provisional.
 
 ### Piloto
