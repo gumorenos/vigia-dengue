@@ -1,6 +1,6 @@
 # Qué está hecho y qué falta
 
-Estado al 30/12/2026.
+Estado al 31/12/2026.
 
 ## Hecho
 
@@ -10,13 +10,19 @@ Estado al 30/12/2026.
 - Aviso de versión nueva con fecha y atribución.
 - Cambios pedidos tras comentarios médicos: líquidos, prevención del zancudo, fase de peligro, un solo signo de alarma basta y automedicación.
 - Reporte anónimo por distrito: **en prueba solo en staging**, apagado en producción ([detalle](reportes-anonimos.md)).
-- Diseño nuevo, gráfico de temperatura con los días 3 a 7 marcados y PDF creado por la app (en `staging`).
+- Diseño nuevo, gráfico de temperatura con los días 3 a 7 marcados, PDF creado por la app, lista de hospitales y ubicación.
+- Modo noche: sigue al celular y se puede cambiar en «Más» (en `staging`).
+- Frenos básicos del reporte anónimo y borrador de consentimiento (en `staging`).
 
 ## Falta
 
-### Antes de publicar un cambio
+### Solo depende de Gustavo o de un médico
 
-- Probarlo en un celular real, incluido el botón PDF y el dictado.
+- Probar en un celular real: PDF, dictado y GPS.
+- Pasar [la hoja de reglas](reglas-revision-medica.md) a un médico.
+- Pedir permiso al autor de la cartilla.
+- Encargar la revisión legal y decidir quién responde por los reportes anónimos.
+- Elegir el correo de contacto para errores.
 
 ### Validación médica
 
@@ -33,11 +39,10 @@ Estado al 30/12/2026.
 
 ### Hospitales
 
-- Lista de hospitales y UVICLIN: hecha en staging (ver [datos de hospitales](datos-hospitales.md)). Falta probar los teléfonos, actualizarla cada mes y decidir si va a producción.
+- Lista de hospitales y UVICLIN: publicada (ver [datos de hospitales](datos-hospitales.md)). Falta probar los teléfonos y actualizarla cada mes.
 
 ### Sin construir
 
-- Modo noche.
 - Correo de contacto para errores (postergado).
 - Reporte anónimo, antes de encenderlo de verdad: revisión de un abogado ([borrador](consentimiento-y-ley-29733.md)), quién responde por los datos y quién lo lee. Ya tiene frenos básicos; para abrirlo al público conviene un verificador de personas.
 - Servidor para datos reales: HTTPS, una cuenta por médico, registro de accesos, copias de la base y su costo.

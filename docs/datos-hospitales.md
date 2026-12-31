@@ -2,7 +2,7 @@
 
 Revisado el 30/12/2026.
 
-## Qué hay en la app (30/12/2026, staging)
+## Qué hay en la app (30/12/2026)
 
 Pantalla «Hospitales y teléfonos» (Ayuda e información). La lista va dentro de la app, así que sirve sin internet.
 

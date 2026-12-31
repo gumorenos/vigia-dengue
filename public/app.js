@@ -18,7 +18,7 @@
   const CLAVE_REPORTE = 'vigia-dengue:reporte';
   const CLAVE_LETRA = 'vigia-dengue:letra';
   /* Preferencias, no datos de salud: «Borrar todos los datos» las deja. */
-  const PREFERENCIAS = ['vigia-dengue:idioma', CLAVE_LETRA];
+  const PREFERENCIAS = ['vigia-dengue:idioma', CLAVE_LETRA, 'vigia-dengue:noche'];
   const app = document.getElementById('app');
   const capa = document.getElementById('capa');
   const hoja = document.getElementById('impresion');
@@ -687,6 +687,7 @@
       </div>
       <div class="segmentos" role="group" aria-label="Idioma / Language" data-sin-traducir>${[['es', 'Español'], ['en', 'English']].map(([k, t]) => `<button type="button" data-accion="idioma" data-valor="${k}" lang="${k}" aria-pressed="${I.actual() === k}">${t}</button>`).join('')}</div>
       <button type="button" data-accion="letra" aria-pressed="${letraGrande()}">Letra grande</button>
+      ${window.Tema ? `<button type="button" data-accion="noche" aria-pressed="${window.Tema.activo()}">Modo noche</button>` : ''}
       ${I.actual() === 'en' ? '<p class="nota" data-sin-traducir>The summary for your doctor, the printed chart and reminders stay in Spanish. This translation is pending review.</p>' : ''}
       <p class="nota autoria">Vigía Dengue es un proyecto gratuito para la comunidad, hecho por Gustavo MS.</p>
       <p class="nota autoria">Inspirada en la cartilla de seguimiento del Dr. Juan C. Celis Salinas.</p>
@@ -1263,6 +1264,7 @@
       escribir(CLAVE_LETRA, si);
       pintarEnSitio();
     },
+    noche() { window.Tema.alternar(); pintarEnSitio(); },
     actualizar() { location.reload(); },
     'enviar-ahora'() { if (estado.vinculo) { estado.vinculo.pendiente = true; guardarLibro(); enviarPendientes(); } },
     'cancelar-compartir'() { consentimiento = null; sesion(CLAVE_INVITACION, null); ir('mas'); },
@@ -1502,7 +1504,7 @@
   tomarInvitacion();
   /* Al actualizar con mala señal puede llegar la portada anterior, que no pide
      los archivos nuevos: se cargan aquí y se vuelve a pintar. */
-  for (const [nombre, archivo] of [['Distritos', 'distritos.js'], ['Ubicacion', 'ubicacion.js'], ['Mapa', 'mapa.js']]) {
+  for (const [nombre, archivo] of [['Tema', 'tema.js'], ['Distritos', 'distritos.js'], ['Ubicacion', 'ubicacion.js'], ['Mapa', 'mapa.js']]) {
     if (window[nombre]) continue;
     const s = document.createElement('script');
     s.src = archivo;

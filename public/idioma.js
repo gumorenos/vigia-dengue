@@ -69,7 +69,7 @@
     'Marca que aceptas enviar estos datos.': 'Check that you agree to send this data.',
     'Hoy ya se enviaron muchos reportes desde tu conexión. Prueba mañana.': 'Too many reports were sent from your connection today. Try tomorrow.',
     'El reporte anónimo solo se envía cuando tocas «Enviar», y no lleva tu nombre.': 'The anonymous report is sent only when you tap "Send", and does not include your name.',
-    'Hay una versión nueva.': 'There is a new version.', 'Actualizar': 'Update', 'Letra grande': 'Large text',
+    'Hay una versión nueva.': 'There is a new version.', 'Actualizar': 'Update', 'Modo noche': 'Night mode', 'Letra grande': 'Large text',
     // General
     'Hoy': 'Today', 'Resumen': 'Summary', 'Más': 'More', 'Secciones': 'Sections', 'Volver': 'Back', 'Cancelar': 'Cancel', 'Guardar': 'Save', 'Borrar': 'Delete', 'Cerrar': 'Close', 'Listo': 'Done', 'Sí': 'Yes', 'No': 'No',
     'Toca otra vez para confirmar': 'Tap again to confirm', 'Deshacer': 'Undo', 'Anotado': 'Saved', 'Anotar': 'Add', 'Sin datos': 'No data', 'Sin dato': 'No data',

@@ -10,7 +10,7 @@ La persona marca que acepta, toca «Enviar reporte anónimo» y se manda solo: c
 
 Una base D1 de Cloudflare guarda una fila por envío: departamento, distrito, semana, rango de edad, día y alarma. El reporte no lleva la dirección de internet ni la hora exacta, aunque Cloudflare ve la dirección al recibir el envío, como en cualquier página.
 
-Para frenar envíos repetidos hay una tabla aparte (`frenos`) con una marca de la conexión: un resumen (SHA-256) de la dirección revuelta con un número al azar del día y, si existe, la clave secreta. No se puede unir con un reporte. Sirve solo ese día y las marcas viejas se borran con el siguiente envío o consulta. Quien tenga acceso a la base el mismo día podría adivinar una dirección probando muchas; con la clave secreta puesta, además necesitaría la clave.
+Para frenar envíos repetidos hay una tabla aparte (`frenos`) con una marca de la conexión: un resumen (SHA-256) de la dirección revuelta con un número al azar del día y, si existe, la clave secreta. No se puede unir con un reporte. Sirve solo ese día y las marcas viejas se borran cuando llega el siguiente envío. Quien tenga acceso a la base el mismo día podría adivinar una dirección probando muchas; con la clave secreta puesta, además necesitaría la clave.
 
 `reportes.html` muestra el conteo por semana y distrito (la edad y el día se guardan, pero todavía no se muestran). No son casos confirmados ni reemplazan la vigilancia oficial.
 
