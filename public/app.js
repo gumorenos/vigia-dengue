@@ -99,7 +99,7 @@
     temp: '<path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z"/>',
     orina: '<path d="M12 3s-6 6.7-6 11a6 6 0 0 0 12 0c0-4.3-6-11-6-11z"/>',
     vaso: '<path d="M6 4h12l-1.5 16h-9zM6.6 10h10.8"/>',
-    mas: '<path d="M12 5v14M5 12h14"/>',
+    voz: '<path d="M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM6 11a6 6 0 0 0 12 0M12 17v4M8.5 21h7"/>',
     atras: '<path d="M15 5l-7 7 7 7"/>',
     seguir: '<path d="M9 5l7 7-7 7"/>',
     cerrar: '<path d="M6 6l12 12M18 6 6 18"/>',
@@ -594,8 +594,9 @@
       ${ronda('anotar-temp', 'temp', 'Temperatura', temp && (temp.temp != null ? `${temp.temp}°` : temp.fiebre === 'si' ? 'Con fiebre' : 'Sin fiebre'), temp && cuando(temp.ts), tempDudosa)}
       ${ronda('anotar-orina', 'orina', 'Orina', ori && (ori.ml == null ? 'Sin medir' : `${ori.ml} mL`), ori && cuando(ori.ts), orinaAlerta)}
       ${ronda('anotar-liquido', 'vaso', 'Líquidos', `${miles(liq.total)} mL`, 'hoy')}
-      ${ronda('anotar-otros', 'mas', 'Pulso, análisis', 'Otros')}
-    </div>`;
+      ${ronda('dictar', 'voz', 'o escribir', 'Dictar')}
+    </div>
+    <div class="lista">${enlaceFila('anotar-otros', '¿Fuiste a un control?', 'Anota el pulso, la presión o los análisis')}</div>`;
     if (ori && flujo == null && ori.ml != null && ori.horas && !f.peso) h += `<p class="nota">Falta tu peso (en Datos del paciente) para calcular la orina por hora.</p>`;
 
     h += `<div class="liquidos"><a href="#anotar-liquido" class="liq-dato"><span>Líquidos de hoy: <b>${miles(liq.total)} mL</b>${liq.meta ? ` <i>de ${miles(liq.meta)}</i>` : ''}</span>
@@ -617,18 +618,18 @@
   /* Las veces que orinó hoy, según lo anotado. Un "0 mL" no cuenta. */
   const orinasDeHoy = () => estado.orina.filter(o => o.ml !== 0 && L.fechaLocal(o.ts) === L.fechaLocal(Date.now())).length;
 
-  /* Lo que se anota menos seguido. */
+  /* Lo que mide el personal de salud: va aparte de lo que se anota en casa. */
   function vistaAnotarOtros() {
     const pa = ultimo(estado.registros, r => r.pas != null || r.pulso != null);
     const plt = ultimo(estado.lab, l => l.plt != null);
     const lab = ultimo(estado.lab);
     const detPa = pa && [pa.pas != null && `${pa.pas}/${pa.pad}`, pa.pulso != null && `${pa.pulso} lpm`, cuando(pa.ts)].filter(Boolean).join(' · ');
     const detLab = plt ? `${miles(plt.plt)} plaquetas · ${cuando(plt.ts)}` : lab && `Anotado · ${cuando(lab.ts)}`;
-    return `${barraAlta('Otros datos')}
+    return `${barraAlta('Del control')}
+      <p class="donde">Llena solo lo que te midieron. No lo necesitas para revisar las señales de alarma.</p>
       <div class="lista">
         ${enlaceFila('anotar-pulso', 'Pulso y presión', detPa || 'Sin datos')}
         ${enlaceFila('anotar-lab', 'Análisis', detLab || 'Sin datos')}
-        ${enlaceFila('dictar', 'Dictar o escribir', 'Varios datos en una frase')}
       </div>`;
   }
 
