@@ -76,6 +76,13 @@
     'La app aún no está aprobada por médicos. No reemplaza al médico. Con una señal de alarma, ve al centro de salud u hospital, o llama al': 'Not validated by a doctor and does not replace one. With warning signs, go to a health facility or call',
     'Hoy.': 'Today.', 'Tienes fiebre.': 'You have a fever.', 'La fiebre bajó.': 'The fever went down.', 'Sin fiebre hoy.': 'No fever today.', 'Ve al hospital.': 'Go to hospital.',
     'Todavía no pasó: ahora hay que cuidarse más.': 'It is not over: now watch more closely.',
+    'Revisa la temperatura.': 'Check the temperature.', 'Revisa la temperatura': 'Check the temperature', 'Anotar de nuevo': 'Enter it again',
+    'Si te sientes mal, ve al hospital sin esperar.': 'If you feel unwell, go to hospital without waiting.',
+    'Sin fiebre hoy. Sigue vigilando': 'No fever today. Keep watching', 'Ya tuviste fiebre. El peligro suele llegar cuando se va.': "You already had a fever. The danger often comes when it goes away.",
+    'Desmarca lo que esté mal.': 'Uncheck whatever is wrong.', 'Anotado. Revisa la temperatura y la fiebre': 'Saved. Check the temperature and the fever',
+    'Si pasa eso, ve al hospital sin esperar.': 'If that is happening, go to hospital without waiting.', 'Sí, hay esa señal': 'Yes, that sign is there',
+    'Ver hospitales y teléfonos': 'See hospitals and phone numbers',
+    'Revisa: respondiste Sí a una señal que no quedó en la lista.': 'Check: you answered Yes to a sign that was not kept in the list.',
     'hoy': 'today', 'Fiebre': 'Fever', 'Crítica': 'Critical', 'Recuperación': 'Recovery', 'Anota la temperatura para ver la curva.': 'Log your temperature to see the curve.',
     'Pulso, análisis': 'Pulse, labs', 'Varios datos en una frase': 'Several entries in one sentence',
     'Desliza para ajustar': 'Swipe to adjust', 'Escribir el número': 'Type the number',
@@ -280,8 +287,14 @@
   const LAB = [[/plaquetas/g, 'platelets'], [/leucocitos/g, 'white cells'], [/Hto /g, 'Hct '], [/TGO /g, 'AST '], [/TGP /g, 'ALT '], [/PCR /g, 'PCR '], [/leptospirosis: Sí/g, 'leptospirosis: yes'],
     [/Positivo/g, 'positive'], [/Negativo/g, 'negative'], [/No hecho/g, 'not done'], [/Por evaluar/g, 'to be evaluated'], [/Descartada/g, 'ruled out'], [/Sin evaluar/g, 'not evaluated']];
 
+  const FALTA_SENAL = / \(revisar: falta la señal en lo anotado\)$/;
+  const conSenal = t => FALTA_SENAL.test(t) ? `${frase(t.replace(FALTA_SENAL, ''))} (check: the sign is missing from the entries)` : frase(t);
+
   /* Frases con datos dentro. El orden importa: primero las más precisas. */
   const PATRONES = [
+    [/^Anotaste ([\d.]+) °C y no marcaste si tienes fiebre\. Revisa el dato\.$/, (m, t) => `You logged ${t} °C and did not mark whether you have a fever. Check the entry.`],
+    [/^Anotaste ([\d.]+) °C y marcaste que no tienes fiebre\. Revisa ambos datos\.$/, (m, t) => `You logged ${t} °C and marked that you have no fever. Check both entries.`],
+    [/^Anotaste ([\d.]+) °C y que no tienes fiebre, pero con ([\d.]+) °C marcaste que sí\. Revisa ambos datos\.$/, (m, t, a) => `You logged ${t} °C and no fever, but at ${a} °C you marked yes. Check both entries.`],
     [/^Día (\d+): vigila aunque se vaya la fiebre$/, (m, n) => `Day ${n}: keep watch even if the fever goes away`],
     [/^Orina anotada hoy: (\d+) (?:vez|veces)\.$/, (m, n) => `Urine logged today: ${n} ${n === '1' ? 'time' : 'times'}.`],
     [/^(\d\d:\d\d) · suero oral$/, (m, h) => `${h} · rehydration salts`],
@@ -327,7 +340,7 @@
     [/^Última: (\S+)$/, (m, f) => `Last: ${f}`],
     [/^Última copia: (\S+) a las (\S+)\. Tiene datos de salud: guárdala en un lugar seguro\.$/, (m, f, h) => `Last backup: ${f} at ${h}. It contains health data: keep it somewhere safe.`],
     [/^Hora (\d)$/, (m, n) => `Time ${n}`],
-    [/^Copia restaurada: (\d+) paciente\(s\) y (\d+) anotación\(es\) que faltaban\.( Lo recuperado también se envía al consultorio\.)?$/, (m, p, a, envio) => `Backup restored: ${p} patient(s) and ${a} missing entries.${envio ? ' What was recovered is also sent to the clinic.' : ''}`],
+    [/^Copia restaurada: (\d+) paciente\(s\) y (\d+) anotación\(es\) que faltaban\.(?: No se trajo lo que habías borrado o corregido \((\d+)\)\.)?( Lo recuperado también se envía al consultorio\.)?$/, (m, p, a, om, envio) => `Backup restored: ${p} patient(s) and ${a} missing entries.${om ? ` What you had deleted or corrected was not brought back (${om}).` : ''}${envio ? ' What was recovered is also sent to the clinic.' : ''}`],
     [/^Este código es para (.+)\. Si no vas a compartir los datos de esa persona, toca «No compartir»\.$/, (m, n) => `This code is for ${n}. If you are not going to share that person's data, tap “Do not share”.`],
     [/^Se envían la ficha y las anotaciones de (.+)\.$/, (m, n) => `The profile and entries for ${n} are sent.`],
     [/^Enviado (.+)\.$/, (m, c) => `Sent ${frase(c)}.`],
@@ -351,11 +364,11 @@
     [/^Orina (\d+ mL)$/, (m, v) => `Urine ${v}`],
     [/^Orina: (.+)$/, (m, v) => `Urine: ${frase(v)}`],
     [/^(\d+ mL) en (\S+ h)$/, (m, v, h) => `${v} in ${h}`],
-    [/^Alarma: (.+)$/, (m, s) => `Alarm: ${frase(s)}`],
-    [/^Preguntas de alarma: (.+)$/, (m, t) => `Warning-sign questions: ${({ 'con un Sí': 'one Yes', 'con dudas': 'unsure', 'No a los 8 signos': 'No to all 8', 'incompleto': 'incomplete' })[t] || t}`],
+    [/^Alarma: (.+)$/, (m, s) => `Alarm: ${conSenal(s)}`],
+    [/^Preguntas de alarma: (.+)$/, (m, t) => { const falta = FALTA_SENAL.test(t), k = t.replace(FALTA_SENAL, ''); return `Warning-sign questions: ${({ 'con un Sí': 'one Yes', 'con dudas': 'unsure', 'No a los 8 signos': 'No to all 8', 'incompleto': 'incomplete' })[k] || k}${falta ? ' (check: the sign is missing from the entries)' : ''}`; }],
     [/^Análisis: (.*)$/, (m, t) => `Lab: ${LAB.reduce((r, [de, a]) => r.replace(de, a), t)}`],
-    [/^((?:con fiebre|sin fiebre|[\d.]+ °C|pulso \d+|llenado \S+ s|PA \d+\/\d+)(?:, (?:con fiebre|sin fiebre|[\d.]+ °C|pulso \d+|llenado \S+ s|PA \d+\/\d+))*)$/, (m, t) => t.replace('con fiebre', 'fever').replace('sin fiebre', 'no fever').replace('pulso', 'pulse').replace('llenado', 'refill').replace('PA ', 'BP ')],
-    [/^(Sí|No) (\d\d:\d\d)$/, (m, r, h) => `${r === 'Sí' ? 'Yes' : 'No'} ${h}`],
+    [/^((?:(?:con|sin) fiebre(?: \(revisar: no coincide con la temperatura\))?|[\d.]+ °C|pulso \d+|llenado \S+ s|PA \d+\/\d+)(?:, (?:(?:con|sin) fiebre(?: \(revisar: no coincide con la temperatura\))?|[\d.]+ °C|pulso \d+|llenado \S+ s|PA \d+\/\d+))*)$/, (m, t) => t.replace('(revisar: no coincide con la temperatura)', '(check: does not match the temperature)').replace('con fiebre', 'fever').replace('sin fiebre', 'no fever').replace('pulso', 'pulse').replace('llenado', 'refill').replace('PA ', 'BP ')],
+    [/^(Sí|No)( \(revisar\))? (\d\d:\d\d)$/, (m, r, v, h) => `${r === 'Sí' ? 'Yes' : 'No'}${v ? ' (check)' : ''} ${h}`],
     [/^(Temperatura|Plaquetas|Hematocrito) por día de enfermedad$/, (m, t) => `${frase(t)} by day of illness`],
     [/^Plaquetas \(\/mm³\)$/, () => 'Platelets (/mm³)'],
     [/^Día (\d+)\.$/, (m, d) => `Day ${d}.`],

@@ -417,7 +417,9 @@
     const d = dictado && dictado.paciente === estado.id ? dictado : null;
     const signos = d && d.alarmas.length ? `<div class="bloque rojo" role="alert"><h2>Mencionaste una señal de alarma</h2>
         <p>${d.alarmas.map(a => esc(L.nombreSigno(a))).join(', ')}. No se anota solo.</p>
-        ${boton('elegir-signo', 'Sí, la tengo', 'peligro lleno')}</div>` : '';
+        <p><strong>Si pasa eso, ve al hospital sin esperar.</strong></p>
+        <div class="columna">${boton('elegir-signo', 'Sí, hay esa señal', 'peligro lleno')}${boton('ver-hospitales', 'Ver hospitales y teléfonos')}</div></div>` : '';
+    const duda = d ? dudaDictado(d.items) : null;
     return `${barraAlta('Dictar o escribir')}
       <form id="f-dictar" class="entrada" novalidate>
         <label for="t-dictado">Cuenta lo que quieres anotar<textarea id="t-dictado" name="t-dictado" rows="4" placeholder="Temperatura 38 y medio, tomé dos vasos, oriné 300">${esc(textoDictado)}</textarea></label>
@@ -428,9 +430,17 @@
       ${d ? (d.items.length ? `<h2>Esto entendí</h2><form id="f-confirmar" class="entrada" novalidate>
           <div class="lista">${d.items.map((x, i) => `<label class="renglon casilla" for="d-${i}"><span>${esc(x.etiqueta)}</span><input type="checkbox" id="d-${i}" name="d-${i}" checked></label>`).join('')}</div>
           ${d.items.some(x => x.datos.temp != null) && !d.items.some(x => x.datos.fiebre) ? `<fieldset><legend>¿Tienes fiebre?</legend>${fichas('d-fiebre', [['si', 'Sí'], ['no', 'No']])}</fieldset>` : ''}
+          ${duda ? `<div class="bloque ambar" role="alert"><p>${esc(L.avisoFiebre(duda))}</p><p>Desmarca lo que esté mal.</p></div>` : ''}
           <p class="error" role="alert"></p><button class="principal">Guardar lo marcado</button></form>`
       : '<p>No entendí ningún dato. Prueba como en el ejemplo o usa los botones de Hoy.</p>') : ''}
       ${d && d.omitido ? '<p class="nota" role="status">Hay algo que no propongo porque no quedó claro. Anótalo con los botones de Hoy.</p>' : ''}`;
+  }
+
+  /* Lo que se dictó sobre la fiebre no coincide: se avisa antes de guardar. */
+  function dudaDictado(items) {
+    const r = { ts: Date.now() };
+    for (const x of items) if (x.lista === 'registros') Object.assign(r, x.datos);
+    return L.fiebreDudosa(r, estado.registros);
   }
 
   function escuchar() {
@@ -453,7 +463,7 @@
   const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
   const fechaHoy = () => { const h = new Date(); return `${DIAS[h.getDay()]} ${h.getDate()} ${MESES[h.getMonth()]}`; };
   /* La segunda línea del titular, según lo anotado hoy sobre la fiebre. */
-  const TITULARES = { falta: '¿Tienes fiebre?', con_fiebre: 'Tienes fiebre.', bajo: 'La fiebre bajó.', sin_fiebre: 'Sin fiebre hoy.' };
+  const TITULARES = { falta: '¿Tienes fiebre?', con_fiebre: 'Tienes fiebre.', revisar: 'Revisa la temperatura.', bajo: 'La fiebre bajó.', despues: 'Sin fiebre hoy.', sin_fiebre: 'Sin fiebre hoy.' };
 
   function ronda(hash, dibujo, nombre, valor, cuandoFue, aviso, unidad) {
     return `<a class="ronda${aviso ? ' aviso' : ''}" href="#${hash}"><i>${icono(dibujo)}</i><b>${valor || 'Anotar'}</b><span>${nombre}</span>${unidad ? `<small>${unidad}</small>` : ''}${cuandoFue ? `<small>${cuandoFue}</small>` : ''}</a>`;
@@ -465,6 +475,7 @@
     const s = L.estadoHoy(estado, ahora);
     const dia = L.diaEnfermedad(f.inicio, ahora);
     const temp = ultimo(estado.registros, r => r.temp != null || r.fiebre);
+    const tempDudosa = !!temp && !!L.fiebreDudosa(temp, estado.registros);
     const ori = ultimo(estado.orina);
     const flujo = ori && L.flujoUrinario(ori.ml, f.peso, ori.horas);
     const riesgo = L.motivosRiesgo(f);
@@ -474,13 +485,14 @@
     const liq = L.liquidosDelDia(estado, ahora);
     const alarma = s.control.tipo === 'alarma';
 
-    let h = libro.pacientes.filter(p => p !== estado && p.alarmas.length).map(p =>
+    let h = libro.pacientes.filter(p => p !== estado && L.senales(p).length).map(p =>
       `<div class="bloque rojo"><h2>${esc(nombreDe(p))} tiene una señal de alarma anotada</h2>${boton('activar', 'Ver ahora', 'peligro', p.id)}</div>`).join('');
     const segunda = alarma ? '<em>Ve al hospital.</em>' : `<em>${TITULARES[s.fiebre.tipo]}</em>`;
     const sub = !alarma && s.fiebre.tipo === 'bajo' ? 'Todavía no pasó: ahora hay que cuidarse más.' : s.detalle;
     /* La curva va en la franja de arriba. Si hay avisos, baja debajo de ellos
        para que no queden escondidos. */
-    const hayAvisos = meds.length || L.mencionaMetamizol(f.medicamentos) || orina || riesgo.length || alarma || !(dia >= 1) || dia > 10;
+    const revisar = s.fiebre.tipo === 'revisar';
+    const hayAvisos = meds.length || L.mencionaMetamizol(f.medicamentos) || orina || riesgo.length || alarma || revisar || !(dia >= 1) || dia > 10;
     const curva = V.curva(estado, ahora);
     h += `<header class="titular hoy${alarma ? ' roja' : ''}" role="status">${marca(fechaHoy())}<h1>${dia >= 1 ? `Día ${dia}` : 'Hoy'}<br>${segunda}</h1><p>${esc(sub)}</p>${hayAvisos ? '' : curva}</header>`;
     const revisado = s.control.tipo === 'todo_no';
@@ -490,6 +502,8 @@
     /* Con una alarma, qué hacer va pegado al titular. */
     if (alarma) h += acciones;
     h += bajoFranja();
+    /* La temperatura y lo marcado no coinciden: se pide revisar, sin tranquilizar. */
+    if (revisar) h += `<div class="bloque ambar">${alarma ? `<h3>Revisa la temperatura</h3><p>${esc(L.avisoFiebre(s.fiebre))}</p>` : '<p>Si te sientes mal, ve al hospital sin esperar.</p>'}<p class="nota">Falta que un médico apruebe esto.</p><a class="boton" href="#anotar-temp">Anotar de nuevo</a></div>`;
     if (!(dia >= 1)) h += `<div class="bloque ambar"><p>Falta el día en que empezaste a sentirte mal.</p><a class="boton" href="#ficha">Completar la ficha</a></div>`;
     else if (dia > 10) h += `<p class="nota">La app llega hasta el día 10. Habla con tu médico.</p>`;
 
@@ -518,7 +532,7 @@
     if (vigilar) h += `<div class="bloque ambar"><h3>Día ${dia}: vigila aunque se vaya la fiebre</h3><p>Lo más peligroso suele empezar cuando baja la fiebre, entre el día 3 y el 7. Que se vaya la fiebre no quiere decir que ya pasó el peligro.</p><p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa.</p></div>`;
 
     h += `<h2 class="que-anotar">¿Qué quieres anotar?</h2><div class="rondas">
-      ${ronda('anotar-temp', 'temp', 'Temperatura', temp && (temp.temp != null ? `${temp.temp}°` : temp.fiebre === 'si' ? 'Con fiebre' : 'Sin fiebre'), temp && cuando(temp.ts))}
+      ${ronda('anotar-temp', 'temp', 'Temperatura', temp && (temp.temp != null ? `${temp.temp}°` : temp.fiebre === 'si' ? 'Con fiebre' : 'Sin fiebre'), temp && cuando(temp.ts), tempDudosa)}
       ${ronda('anotar-orina', 'orina', 'Orina', ori && (ori.ml == null ? 'Sin medir' : `${ori.ml} mL`), ori && cuando(ori.ts), orinaAlerta)}
       ${ronda('anotar-liquido', 'vaso', 'Líquidos', `${miles(liq.total)} mL`, 'hoy')}
       ${ronda('anotar-otros', 'mas', 'Pulso, análisis', 'Otros')}
@@ -740,7 +754,7 @@
   function vistaPacientes() {
     return `<header class="titular">${atras()}<h1>Pacientes</h1><p>Para quien cuida a varias personas.</p></header>
       <div class="lista">${libro.pacientes.map(p => `<button type="button" class="renglon" data-accion="activar" data-valor="${esc(p.id)}"><span><strong>${esc(nombreDe(p))}${p.ejemplo ? ' (ejemplo)' : ''}</strong>
-        <small>${p.alarmas.length ? '<b class="alerta">Señal de alarma anotada</b>' : p === estado ? 'Viendo ahora' : 'Tocar para ver'}</small></span>${icono('seguir')}</button>`).join('')}</div>
+        <small>${L.senales(p).length ? '<b class="alerta">Señal de alarma anotada</b>' : p === estado ? 'Viendo ahora' : 'Tocar para ver'}</small></span>${icono('seguir')}</button>`).join('')}</div>
       ${boton('nuevo-paciente', 'Agregar paciente', 'principal')}`;
   }
 
@@ -846,14 +860,17 @@
 
   const llamar = `<a class="boton principal" href="tel:106">Llamar al SAMU 106</a><p class="nota">Si el botón no llama, marca 106 en tu teléfono. Es gratis.</p>`;
 
+  const verHospitales = () => boton('ver-hospitales', 'Ver hospitales y teléfonos');
+
   function pantallaAlarma() {
-    const a = L.porFecha(estado.alarmas);
+    const a = L.senales(estado);
     if (!a.length) return cerrar();
     pantallaActual = pantallaAlarma;
     abrir('alarma', `<header class="titular"><p><strong>${esc(nombreDe(estado))}</strong></p><h1>Ve ahora al hospital</h1><p>Anotaste una señal de alarma. No esperes tu cita ni que confirmen que es dengue.</p></header>${guarda ? '' : `<p><strong>${NO_GUARDADO}</strong></p>`}
       <div class="tarjeta">${a.map(x => `<p><span class="nota">Señal anotada ${cuando(x.ts)}</span><br><strong>${L.nombreSigno(x.signo)}</strong></p>`).join('')}</div>
+      ${a.some(x => x.porRevisar) ? '<p><strong>Revisa: respondiste Sí a una señal que no quedó en la lista.</strong></p>' : ''}
       ${porConfirmar === 'error-alarma' ? '<p><strong>Bórrala solo si no tienes esa señal. Si dudas, ve al hospital.</strong></p>' : ''}
-      <div class="columna">${llamar}${hospitalesCerca()}${boton('ver-resumen', 'Mostrar resumen al médico')}${boton('error-alarma', 'La marqué por error')}${boton('salir', 'Cerrar', 'enlace')}</div>
+      <div class="columna">${llamar}${verHospitales()}${hospitalesCerca()}${boton('ver-resumen', 'Mostrar resumen al médico')}${boton('error-alarma', 'La marqué por error')}${boton('salir', 'Cerrar', 'enlace')}</div>
       ${camasMinsa()}
       ${avisoMedico()}${estado.vinculo ? '<p class="nota">Compartir no avisa a nadie al instante.</p>' : ''}`);
   }
@@ -862,7 +879,7 @@
     const estadoC = L.estadoControl(estado, Date.now());
     if (estadoC.tipo === 'dudas') {
       abrir('alarma', `<header class="titular"><h1>Si tienes dudas, no esperes</h1><p>No estás seguro sobre: ${estadoC.dudas.join(', ').toLowerCase()}.</p><p>Llama a tu médico ahora o ve al hospital.</p></header>
-        <div class="columna">${llamar}${hospitalesCerca()}${boton('ver-resumen', 'Mostrar resumen al médico')}${boton('salir', 'Cerrar', 'enlace')}</div>
+        <div class="columna">${llamar}${verHospitales()}${hospitalesCerca()}${boton('ver-resumen', 'Mostrar resumen al médico')}${boton('salir', 'Cerrar', 'enlace')}</div>
         ${avisoMedico()}`);
     } else {
       abrir('', `<header class="titular"><h1>${guarda ? 'Anotado' : 'No se guardó'}</h1></header>${guarda ? '' : `<p class="error">${NO_GUARDADO}</p>`}<p>A las ${L.horaLocal(c.ts)} respondiste No a las 8 señales de alarma.</p><p>Si aparece alguna o te sientes peor, anótalo aquí y ve al hospital.</p><p class="nota">Estas preguntas no revisan todo: hay señales que solo ve un médico.</p>${boton('salir', 'Volver', 'principal')}${avisoMedico()}`);
@@ -1026,7 +1043,9 @@
       const r = soloConDatos({ fiebre: f.elements['v-fiebre'].value, temp: leerNumero(f, 'v-temp', 'la temperatura', 30, 45) });
       if (!Object.keys(r).length) throw new Error('Escribe la temperatura o marca si hay fiebre.');
       if (r.temp != null && !r.fiebre) throw new Error('Marca si tienes fiebre: Sí o No.');
-      anotar('registros', { id: nuevoId(), ts: momento(f, 'v'), ...r }, 'Temperatura anotada');
+      const registro = { id: nuevoId(), ts: momento(f, 'v'), ...r };
+      const duda = L.fiebreDudosa(registro, estado.registros);
+      anotar('registros', registro, duda ? 'Anotado. Revisa la temperatura y la fiebre' : 'Temperatura anotada');
     },
     'f-pulso'(f) {
       const r = soloConDatos({
@@ -1144,7 +1163,8 @@
     const alarmas = dictado.alarmas;
     dictado = null; textoDictado = '';
     guardar();
-    brindis(avisoGuardado(elegidos.length === 1 ? 'Anotado' : `${elegidos.length} datos anotados`));
+    const duda = registro.temp != null && L.fiebreDudosa({ ts, ...registro }, estado.registros);
+    brindis(avisoGuardado(duda ? 'Anotado. Revisa la temperatura y la fiebre' : elegidos.length === 1 ? 'Anotado' : `${elegidos.length} datos anotados`));
     if (alarmas.length) { pintarEnSitio(); pantallaElegir(); } else volver();
   }
 
@@ -1240,7 +1260,7 @@
       const r = D.unir(libro, D.leerCopia(await archivo.text()));
       libro = r.libro; elegirActivo(); guardarLibro();
       programarEnvio();
-      avisoMas = avisoGuardado(`Copia restaurada: ${r.pacientes} paciente(s) y ${r.anotaciones} anotación(es) que faltaban.${r.porEnviar ? ' Lo recuperado también se envía al consultorio.' : ''}`);
+      avisoMas = avisoGuardado(`Copia restaurada: ${r.pacientes} paciente(s) y ${r.anotaciones} anotación(es) que faltaban.${r.omitidas ? ` No se trajo lo que habías borrado o corregido (${r.omitidas}).` : ''}${r.porEnviar ? ' Lo recuperado también se envía al consultorio.' : ''}`);
     } catch (err) { avisoMas = err.message; }
     if (estado) ir('copia'); else pintar();
     window.scrollTo(0, 0);
@@ -1296,8 +1316,9 @@
       control.respuestas[s.id] = v;
       const ts = Date.now();
       if (v === 'si') {
-        estado.controles.push({ id: nuevoId(), ts, respuestas: control.respuestas });
-        estado.alarmas.push({ id: nuevoId(), ts, signo: s.id });
+        const c = { id: nuevoId(), ts, respuestas: control.respuestas };
+        estado.controles.push(c);
+        estado.alarmas.push({ id: nuevoId(), ts, signo: s.id, control: c.id });
         control = null; guardar(); pantallaAlarma();
       } else if (control.paso < L.SIGNOS.length - 1) { control.paso++; pintarPregunta(); }
       else {
@@ -1320,11 +1341,11 @@
     },
     'error-alarma'() {
       if (!confirmar('error-alarma', pantallaAlarma)) return;
-      const a = L.porFecha(estado.alarmas).pop();
-      L.quitarAnotacion(estado, 'alarmas', a.id);
+      L.quitarSenal(estado, L.senales(estado).pop());
       guardar(); pantallaAlarma();
     },
     'ver-resumen'() { cerrar(); ir('resumen'); },
+    'ver-hospitales'() { cerrar(); ir('hospitales'); },
     volver() { volver(); },
     'reintentar-guardar'() { if (guardarLibro()) brindis('Guardado'); pintarEnSitio(); },
     pestana(v) { pestanaResumen = v; pintarEnSitio(); },
@@ -1344,7 +1365,7 @@
     deshacer() {
       const u = ultimoAnotado;
       const p = u && libro.pacientes.find(x => x.id === u.paciente);
-      if (p) { p[u.lista] = p[u.lista].filter(x => x.id !== u.id); if (p.vinculo) { p.vinculo.pendiente = true; programarEnvio(); } guardarLibro(); }
+      if (p) { L.quitarAnotacion(p, u.lista, u.id); if (p.vinculo) { p.vinculo.pendiente = true; programarEnvio(); } guardarLibro(); }
       brindis('Se quitó la anotación');
       pintarEnSitio();
     },

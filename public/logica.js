@@ -140,8 +140,22 @@
 
   /* Qué se sabe hoy de los signos de alarma. Solo "todo_no" permite decir que
      se respondió No a todo. */
+  /* Las señales anotadas, y los "Sí" de las preguntas que se quedaron sin su señal
+     (una copia incompleta): cuentan igual y se marcan para revisar. */
+  function senales(estado) {
+    const filas = porFecha(estado.alarmas);
+    const sueltas = [];
+    for (const c of porFecha(estado.controles)) for (const s of SIGNOS) {
+      if (!c.respuestas || c.respuestas[s.id] !== 'si') continue;
+      if (filas.some(a => a.signo === s.id && (a.control === c.id || a.ts === c.ts))) continue;
+      sueltas.push({ id: c.id, ts: c.ts, signo: s.id, porRevisar: true });
+    }
+    return sueltas.length ? porFecha([...filas, ...sueltas]) : filas;
+  }
+  const textoSenal = a => nombreSigno(a.signo) + (a.porRevisar ? ' (revisar: falta la señal en lo anotado)' : '');
+
   function estadoControl(estado, ahora) {
-    const alarmas = porFecha(estado.alarmas);
+    const alarmas = senales(estado);
     if (alarmas.length) return { tipo: 'alarma', alarmas };
     const hoy = delDia(estado.controles, ahora);
     const ultimo = hoy[hoy.length - 1];
@@ -152,14 +166,44 @@
     return todoNo ? { tipo: 'todo_no', ts: ultimo.ts } : { tipo: 'sin_revisar' };
   }
 
+  /* Un número que contradice lo marcado sobre la fiebre. No decide si hay fiebre:
+     solo pide revisar los dos datos. Cifra: la fiebre se considera cedida con 38 °C
+     o menos (Malaysian Family Physician, 2014). Falta que un médico lo apruebe. */
+  const TEMP_REVISAR = 38;
+  const cuentaFiebre = r => r.fiebre === 'si' || r.fiebre === 'no' || r.temp > TEMP_REVISAR;
+  /* `registros` son los del paciente, para comparar con lo que él mismo anotó antes. */
+  function fiebreDudosa(r, registros) {
+    if (r.fiebre === 'si' || r.temp == null) return null;
+    if (r.temp > TEMP_REVISAR) return { temp: r.temp, marcado: r.fiebre === 'no' };
+    if (r.fiebre !== 'no') return null;
+    const si = porFecha(registros).filter(x => x.ts < r.ts && x.fiebre === 'si').pop();
+    return si && si.temp != null && r.temp >= si.temp ? { temp: r.temp, marcado: true, antes: si.temp } : null;
+  }
+  /* "con fiebre" / "sin fiebre", con la marca de revisar, para listas y resúmenes. */
+  function textoFiebre(r, registros) {
+    const t = r.fiebre === 'si' ? 'con fiebre' : r.fiebre === 'no' ? 'sin fiebre' : '';
+    return t && fiebreDudosa(r, registros) ? t + ' (revisar: no coincide con la temperatura)' : t;
+  }
+  function avisoFiebre(d) {
+    if (!d.marcado) return `Anotaste ${d.temp} °C y no marcaste si tienes fiebre. Revisa el dato.`;
+    if (d.antes != null) return `Anotaste ${d.temp} °C y que no tienes fiebre, pero con ${d.antes} °C marcaste que sí. Revisa ambos datos.`;
+    return `Anotaste ${d.temp} °C y marcaste que no tienes fiebre. Revisa ambos datos.`;
+  }
+
   function estadoFiebre(estado, ahora) {
-    const conFiebre = porFecha(estado.registros).filter(r => r.fiebre === 'si' || r.fiebre === 'no');
-    const hoy = conFiebre.filter(r => fechaLocal(r.ts) === fechaLocal(ahora));
+    const todos = porFecha(estado.registros).filter(cuentaFiebre);
+    const hoy = todos.filter(r => fechaLocal(r.ts) === fechaLocal(ahora));
     const ultimo = hoy[hoy.length - 1];
     if (!ultimo) return { tipo: 'falta' };
+    const duda = fiebreDudosa(ultimo, todos);
+    if (duda) return { tipo: 'revisar', ts: ultimo.ts, ...duda };
     if (ultimo.fiebre === 'si') return { tipo: 'con_fiebre', ts: ultimo.ts };
-    const antes = conFiebre.some(r => r.ts < ultimo.ts && r.fiebre === 'si');
-    return { tipo: antes ? 'bajo' : 'sin_fiebre', ts: ultimo.ts };
+    const si = todos.filter(r => r.ts < ultimo.ts && r.fiebre === 'si').pop();
+    if (!si) return { tipo: 'sin_fiebre', ts: ultimo.ts };
+    /* "La fiebre bajó" se dice el día en que pasó de Sí a No. Después se sigue
+       avisando, sin decir que acaba de bajar. */
+    const primerNo = todos.find(r => r.ts > si.ts && r.fiebre === 'no' && !fiebreDudosa(r, todos));
+    return { tipo: fechaLocal(primerNo.ts) === fechaLocal(ahora) ? 'bajo' : 'despues', ts: ultimo.ts };
   }
 
   function estadoHoy(estado, ahora) {
@@ -171,7 +215,9 @@
     const textos = {
       falta: ['neutro', 'Falta anotar si tienes fiebre hoy', 'Anótalo aunque no tengas termómetro.'],
       con_fiebre: ['ambar', 'Tienes fiebre hoy', 'Sigue anotando y revisa las señales de alarma.'],
+      revisar: ['ambar', 'Revisa la temperatura', fiebre.tipo === 'revisar' ? avisoFiebre(fiebre) : ''],
       bajo: ['ambar', 'La fiebre bajó. Vigila de cerca', 'El peligro suele llegar cuando se va la fiebre.'],
+      despues: ['ambar', 'Sin fiebre hoy. Sigue vigilando', 'Ya tuviste fiebre. El peligro suele llegar cuando se va.'],
       sin_fiebre: ['neutro', 'Hoy anotaste que no tienes fiebre', 'Sigue revisando las señales de alarma.']
     };
     const [nivel, titulo, detalle] = textos[fiebre.tipo];
@@ -229,15 +275,37 @@
     const x = (estado[lista] || []).find(e => e.id === id);
     return !!x && (lista === 'alarmas' || (lista === 'controles' && Object.values(x.respuestas || {}).includes('si')));
   }
-  function quitarAnotacion(estado, lista, id) {
+  /* Lo quitado queda apuntado con su código y la hora, para que al traer una copia
+     anterior no vuelva como si nada. */
+  function sacar(estado, lista, x, ahora) {
+    estado[lista] = estado[lista].filter(e => e !== x);
+    estado.borrados = [...(estado.borrados || []), { id: x.id, lista, ts: ahora }];
+  }
+  const delControl = (a, c) => a.control === c.id || a.ts === c.ts;
+  function quitarAnotacion(estado, lista, id, ahora = Date.now()) {
     const x = (estado[lista] || []).find(e => e.id === id);
     if (!x) return;
-    const juntas = esDeAlarma(estado, lista, id);
-    estado[lista] = estado[lista].filter(e => e !== x);
-    if (juntas) {
-      const otra = lista === 'alarmas' ? 'controles' : 'alarmas';
-      estado[otra] = estado[otra].filter(e => e.ts !== x.ts);
+    if (lista === 'alarmas') {
+      sacar(estado, lista, x, ahora);
+      for (const c of (estado.controles || []).filter(c => delControl(x, c))) {
+        if (!c.respuestas || c.respuestas[x.signo] !== 'si') continue;
+        /* Si esas preguntas tienen otro Sí, se quita solo esta respuesta. */
+        if (Object.values(c.respuestas).filter(v => v === 'si').length > 1) delete c.respuestas[x.signo];
+        else sacar(estado, 'controles', c, ahora);
+      }
+      return;
     }
+    const juntas = esDeAlarma(estado, lista, id);
+    sacar(estado, lista, x, ahora);
+    if (juntas) for (const a of (estado.alarmas || []).filter(a => delControl(a, x))) sacar(estado, 'alarmas', a, ahora);
+  }
+  /* "La marqué por error", también para un Sí que se quedó sin su señal. */
+  function quitarSenal(estado, senal, ahora = Date.now()) {
+    if (!senal.porRevisar) return quitarAnotacion(estado, 'alarmas', senal.id, ahora);
+    const c = (estado.controles || []).find(e => e.id === senal.id);
+    if (!c) return;
+    if (Object.values(c.respuestas).filter(v => v === 'si').length > 1) delete c.respuestas[senal.signo];
+    else sacar(estado, 'controles', c, ahora);
   }
 
   const textoOrina = o => o.ml == null ? 'orinó, sin medir' : `${o.ml} mL${o.horas != null ? ` en ${o.horas} h` : ''}`;
@@ -265,15 +333,16 @@
     const dia = diaEnfermedad(f.inicio, ahora);
     if (dia >= 1) L.push(`Inicio de síntomas: ${fechaDMA(f.inicio)} (hoy es el día ${dia})`);
     L.push('');
-    L.push('Señales de alarma: ' + (estado.alarmas.length ? '' : lineaControl(estadoControl(estado, ahora))));
-    porFecha(estado.alarmas).forEach(a => L.push(`- ${cuando(a.ts)}: ${nombreSigno(a.signo)}`));
+    const alarmas = senales(estado);
+    L.push('Señales de alarma: ' + (alarmas.length ? '' : lineaControl(estadoControl(estado, ahora))));
+    alarmas.forEach(a => L.push(`- ${cuando(a.ts)}: ${textoSenal(a)}`));
     const bloque = (titulo, lista, fila) => {
       if (!lista.length) return;
       L.push('', titulo);
       porFecha(lista).forEach(x => L.push(`- ${cuando(x.ts)}: ${fila(x)}`));
     };
     bloque('Controles', estado.registros, r => [
-      r.fiebre === 'si' ? 'con fiebre' : r.fiebre === 'no' ? 'sin fiebre' : null,
+      textoFiebre(r, estado.registros),
       r.temp != null && `${r.temp} °C`, r.pulso != null && `pulso ${r.pulso}`,
       r.llenado != null && `llenado capilar ${r.llenado} s`,
       (r.pas != null && r.pad != null) && `PA ${r.pas}/${r.pad}`
@@ -333,7 +402,7 @@
   }
 
   function vacio() {
-    return { ejemplo: false, ficha: { nombre: '', edad: null, telefono: '', peso: null, talla: null, dm: false, hta: false, gestante: false, obesidad: false, riesgoSocial: false, otro: '', medicamentos: '', inicio: '', metaLiquidos: null }, registros: [], orina: [], lab: [], liquidos: [], controles: [], alarmas: [] };
+    return { ejemplo: false, ficha: { nombre: '', edad: null, telefono: '', peso: null, talla: null, dm: false, hta: false, gestante: false, obesidad: false, riesgoSocial: false, otro: '', medicamentos: '', inicio: '', metaLiquidos: null }, registros: [], orina: [], lab: [], liquidos: [], controles: [], alarmas: [], borrados: [] };
   }
 
   /* ---------- Para el panel del médico ----------
@@ -345,10 +414,13 @@
     const motivos = [];
     let nivel = 0;
     const sumar = (n, texto) => { motivos.push({ n, texto }); nivel = Math.max(nivel, n); };
-    for (const a of porFecha(estado.alarmas)) sumar(3, nombreSigno(a.signo));
+    for (const a of senales(estado)) sumar(3, nombreSigno(a.signo) + (a.porRevisar ? ' (revisar)' : ''));
     const control = estadoControl(estado, ahora);
     if (control.tipo === 'dudas') sumar(2, 'Tiene dudas sobre signos de alarma');
-    if (estadoFiebre(estado, ahora).tipo === 'bajo') sumar(2, 'La fiebre bajó hoy');
+    const fiebre = estadoFiebre(estado, ahora).tipo;
+    if (fiebre === 'revisar') sumar(2, 'Temperatura y fiebre no coinciden: revisar');
+    if (fiebre === 'bajo') sumar(2, 'La fiebre bajó hoy');
+    if (fiebre === 'despues') sumar(2, 'Sin fiebre hoy, después de haber tenido');
     const orina = avisoOrina(estado, ahora);
     if (orina && orina.tipo === 'atraso') sumar(2, 'Sin orina anotada en 6 h o más');
     if (orina && orina.tipo === 'hueco') sumar(2, 'Más de 6 h entre una orina y otra');
@@ -358,7 +430,7 @@
     if (meds.length) sumar(2, 'Anotó ' + meds.join(', '));
     const riesgo = motivosRiesgo(f);
     if (riesgo.length) sumar(1, 'Riesgo: ' + riesgo.join(', '));
-    if (estadoFiebre(estado, ahora).tipo === 'con_fiebre') sumar(1, 'Con fiebre hoy');
+    if (fiebre === 'con_fiebre') sumar(1, 'Con fiebre hoy');
     if (exposicionLepto(f.exposicion)) sumar(1, 'Posible exposición a leptospirosis');
     const tiempos = ['registros', 'orina', 'lab', 'liquidos', 'controles', 'alarmas'].flatMap(k => (estado[k] || []).map(x => x.ts));
     const ultimo = tiempos.length ? Math.max(...tiempos) : null;
@@ -393,11 +465,12 @@
     ['abdomen', /dolor[^.,;]{0,20}(barriga|estomago|abdomen|abdominal|panza)|(barriga|estomago|abdomen)[^.,;]{0,12}duele|duele[^.,;]{0,20}(barriga|estomago|abdomen|panza)/],
     ['vomitos', /vomit/],
     ['sangrado', /sangr|moreton|(sali\w+|tengo) (unos |muchos )?morados|(menstruacion|regla)[^.,;]{0,12}abundante|abundante (menstruacion|regla)/],
-    ['sueno', /somnol|mucho sueno|muy dormid|no despierta|irritab|decai|inquiet|letarg/],
+    ['sueno', /somnol|mucho sueno|muy dormid|no (se |lo |la )?(quiere |puedo |puede )?(despierta|despertar)|no reacciona|irritab|decai|inquiet|letarg/],
     ['mareo', /mare[oa]|desmay/],
-    ['respirar', /(dificultad|cuesta|trabajo)[^.,;]{0,12}respirar|falta (de )?aire|falta el aire|no puedo respirar|me ahogo|ahogando/],
-    ['orina', /orin\w* (muy )?poc|no (he |pude |puedo )?(ido a )?(orinado|orinar|orine|orino)\b|no (he )?(hecho|hice) (pis|pichi)|sin orinar/],
-    ['frio', /(manos|pies|piernas|brazos) (muy )?(frias|frios|heladas|helados)|extremidades frias/]
+    ['respirar', /(dificultad|cuesta|trabajo)[^.,;]{0,12}respirar|falta (de )?aire|falta el aire|no (puedo|puede) respirar|(me|se) ahoga|me ahogo|ahogando/],
+    /* En primera persona y como lo cuenta quien cuida ("no orina desde ayer"). */
+    ['orina', /(orin\w*|hac\w* (pis|pichi)) (muy |bien )?poc|poc[oa] (orina|pis|pichi)|no (se )?(me |le )?((he|ha|han|pude|pudo|puedo|puede|quiere) )?(ido a )?(orinado|orinar|orina|orinan|orine|orino)\b|no ((he|ha|han|quiere|puede) )?(ido a )?(hecho|hacer|hace|hago|hice|hizo) (el |la )?(pis|pichi)\b|(sin|dejo de) (orinar|hacer (pis|pichi))|no ((ha|han) )?(moja|mojado|mojo) (el |los |su |un )?panal|panal(es)? secos?/],
+    ['frio', /(manos|pies|piernas|brazos) (estan? |se sienten? )?(muy )?(frias|frios|heladas|helados)|(frias|frios|heladas|helados) (las |los |sus |mis )?(manos|pies|piernas|brazos)|extremidades frias/]
   ];
   function normalizar(texto) {
     let t = String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -568,7 +641,7 @@
     return { pas: a, pad: b, presion: Math.round((a + b) / 2), petequias: n, positiva: n >= TORNIQUETE.positivaDesde };
   }
 
-  const api = { SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, prioridad, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
+  const api = { SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, prioridad, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

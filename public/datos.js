@@ -39,7 +39,7 @@
       for (const s of L.SIGNOS) if (x.respuestas && RESPUESTAS.includes(x.respuestas[s.id])) r[s.id] = x.respuestas[s.id];
       return Object.keys(r).length ? { respuestas: r } : null;
     },
-    alarmas: x => L.SIGNOS.some(s => s.id === x.signo) ? { signo: x.signo } : null
+    alarmas: x => L.SIGNOS.some(s => s.id === x.signo) ? { signo: x.signo, ...(idValido(x.control) ? { control: x.control } : {}) } : null
   };
 
   function limpiarPaciente(p) {
@@ -75,6 +75,10 @@
         return datos && { id: idValido(x.id) ? x.id : nuevoId(), ts: x.ts, ...datos };
       }).filter(Boolean);
     }
+    /* Lo que se quitó a propósito (ver unir). */
+    limpio.borrados = (Array.isArray(p.borrados) ? p.borrados : [])
+      .filter(b => b && idValido(b.id) && Object.prototype.hasOwnProperty.call(LIMPIAR, b.lista) && Number.isFinite(b.ts) && b.ts >= 0 && b.ts <= FECHA_MAXIMA)
+      .map(b => ({ id: b.id, lista: b.lista, ts: b.ts })).slice(-500);
     return limpio;
   }
 
@@ -112,24 +116,35 @@
     return libro;
   }
 
-  /* Suma lo de la copia sin borrar ni cambiar lo que ya está en el celular. */
+  /* Suma lo de la copia sin borrar ni cambiar lo que ya está en el celular. Lo que
+     se quitó a propósito no vuelve: una corrección vale más que una copia anterior. */
   function unir(libro, otro) {
     const res = limpiarLibro(JSON.parse(JSON.stringify(libro)));
-    let pacientes = 0, anotaciones = 0, porEnviar = false;
+    let pacientes = 0, anotaciones = 0, omitidas = 0, porEnviar = false;
     for (const p of otro.pacientes) {
       const mio = res.pacientes.find(x => x.id === p.id);
       if (!mio) { res.pacientes.push(p); pacientes++; continue; }
+      const quitado = new Set(mio.borrados.map(b => b.lista + ':' + b.id));
+      /* Una señal cuyo "Sí" ya se corrigió en este celular. */
+      const corregida = a => mio.controles.some(c => (a.control === c.id || a.ts === c.ts) && c.respuestas[a.signo] !== 'si');
       for (const clave of Object.keys(LIMPIAR)) {
         const ya = new Set(mio[clave].map(x => x.id));
-        for (const x of p[clave]) if (!ya.has(x.id)) {
+        for (const x of p[clave]) {
+          if (ya.has(x.id)) continue;
+          if (quitado.has(clave + ':' + x.id) || (clave === 'alarmas' && corregida(x))) { omitidas++; continue; }
           mio[clave].push(x); anotaciones++;
           /* Lo recuperado también tiene que llegar al consultorio. */
           if (mio.vinculo) mio.vinculo.pendiente = porEnviar = true;
         }
       }
+      /* Se guarda también lo quitado en la copia, si aquí no está. */
+      for (const b of p.borrados) {
+        if (!quitado.has(b.lista + ':' + b.id) && !mio[b.lista].some(x => x.id === b.id)) mio.borrados.push(b);
+      }
+      mio.borrados = mio.borrados.slice(-500);
     }
     if (!res.activo && res.pacientes[0]) res.activo = res.pacientes[0].id;
-    return { libro: res, pacientes, anotaciones, porEnviar };
+    return { libro: res, pacientes, anotaciones, omitidas, porEnviar };
   }
 
   /* Una fila por dato, para abrir en una hoja de cálculo. */
@@ -138,7 +153,7 @@
     const datos = [];
     const agregar = (x, dato, valor, unidad) => { if (valor != null && valor !== '') datos.push({ ts: x.ts, dato, valor, unidad: unidad || '' }); };
     for (const r of p.registros) {
-      agregar(r, 'Fiebre', r.fiebre === 'si' ? 'Sí' : r.fiebre === 'no' ? 'No' : null);
+      agregar(r, 'Fiebre', r.fiebre ? (r.fiebre === 'si' ? 'Sí' : 'No') + (L.fiebreDudosa(r, p.registros) ? ' (revisar)' : '') : null);
       agregar(r, 'Temperatura', r.temp, '°C'); agregar(r, 'Pulso', r.pulso, 'por minuto'); agregar(r, 'Llenado capilar', r.llenado, 's');
       agregar(r, 'Presión máxima', r.pas, 'mmHg'); agregar(r, 'Presión mínima', r.pad, 'mmHg');
     }
@@ -151,7 +166,7 @@
       agregar(l, 'Hematocrito', l.hto, '%'); agregar(l, 'Leucocitos', l.leu, '/mm3'); agregar(l, 'Plaquetas', l.plt, '/mm3');
       agregar(l, 'TGO', l.tgo, 'U/L'); agregar(l, 'TGP', l.tgp, 'U/L'); agregar(l, 'NS1', l.ns1); agregar(l, 'IgM', l.igm); agregar(l, 'PCR', l.pcr); agregar(l, 'Leptospirosis', l.lepto);
     }
-    for (const a of p.alarmas) agregar(a, 'Signo de alarma', L.nombreSigno(a.signo));
+    for (const a of L.senales(p)) agregar(a, 'Signo de alarma', L.textoSenal(a));
     for (const x of L.porFecha(datos)) filas.push([L.fechaDMA(L.fechaLocal(x.ts)), L.horaLocal(x.ts), L.diaEnfermedad(p.ficha.inicio, x.ts) ?? '', x.dato, x.valor, x.unidad]);
     const celda = v => {
       let t = String(v);
