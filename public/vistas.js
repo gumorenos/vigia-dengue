@@ -130,9 +130,10 @@
       ...p.controles.map(c => {
         const r = L.SIGNOS.map(s => c.respuestas[s.id]);
         const t = r.includes('si') ? 'con un Sí' : r.includes('nose') ? 'con dudas' : r.filter(v => v === 'no').length === 8 ? 'No a los 8 signos' : 'incompleto';
-        return { ...c, l: 'controles', t: `Preguntas de alarma: ${t}` };
+        const falta = L.senales(p).some(a => a.porRevisar && a.id === c.id);
+        return { ...c, l: 'controles', t: `Preguntas de alarma: ${t}${falta ? ' (revisar: falta la señal en lo anotado)' : ''}` };
       }),
-      ...p.registros.map(r => ({ ...r, l: 'registros', t: [r.fiebre && (r.fiebre === 'si' ? 'con fiebre' : 'sin fiebre'), r.temp != null && `${r.temp} °C`, r.pulso != null && `pulso ${r.pulso}`, r.llenado != null && `llenado ${r.llenado} s`, r.pas != null && `PA ${r.pas}/${r.pad}`].filter(Boolean).join(', ') })),
+      ...p.registros.map(r => ({ ...r, l: 'registros', t: [L.textoFiebre(r, p.registros), r.temp != null && `${r.temp} °C`, r.pulso != null && `pulso ${r.pulso}`, r.llenado != null && `llenado ${r.llenado} s`, r.pas != null && `PA ${r.pas}/${r.pad}`].filter(Boolean).join(', ') })),
       ...p.orina.map(o => ({ ...o, l: 'orina', t: `Orina: ${L.textoOrina(o)}` })),
       ...p.liquidos.map(x => ({ ...x, l: 'liquidos', t: `Líquido: ${x.ml} mL${x.sro ? ' · suero oral' : ''}` })),
       ...p.lab.map(l => ({ ...l, l: 'lab', t: 'Análisis: ' + textoLab(l) }))
@@ -142,7 +143,7 @@
   function tablaCartilla(p, paraImprimir) {
     const f = p.ficha;
     const porDia = l => Array.from({ length: 10 }, (_, i) => L.porFecha(l).filter(x => L.diaEnfermedad(f.inicio, x.ts) === i + 1));
-    const R = porDia(p.registros), O = porDia(p.orina), Q = porDia(p.liquidos), Lb = porDia(p.lab), A = porDia(p.alarmas);
+    const R = porDia(p.registros), O = porDia(p.orina), Q = porDia(p.liquidos), Lb = porDia(p.lab), A = porDia(L.senales(p));
     const clase = d => ({ Febril: 'febril', 'Crítica': 'critica', 'Recuperación': 'recuperacion' }[L.faseCartilla(d)] || '');
     const fila = (nombre, datos, fn) => `<tr><td>${nombre}</td>${datos.map(dia => `<td>${dia.map(fn).filter(v => v !== '' && v != null && v !== false).map(esc).join('<br>')}</td>`).join('')}</tr>`;
     const val = (k, sufijo) => x => x[k] != null && x[k] !== '' ? `${x[k]}${sufijo || ''}` : '';
@@ -157,7 +158,7 @@
       <ul>${fuera.map(x => `<li><span>${fechaCorta(x.ts)} ${L.horaLocal(x.ts)}</span> <span>${esc(x.t)}</span></li>`).join('')}</ul></div>` : '';
     return `<div${paraImprimir ? '' : ' class="desliza" tabindex="0" aria-label="Cartilla por días"'}><table><tr><th>Día</th>${R.map((_, i) => `<th class="${clase(i + 1)}">D${i + 1}<br>${L.faseCartilla(i + 1) || '&nbsp;'}</th>`).join('')}</tr>
       <tr><td>Fecha</td>${R.map((_, i) => `<td>${inicio ? fechaCorta(inicio.getTime() + i * 86400000) : ''}</td>`).join('')}</tr>
-      ${fila('Fiebre', R, x => x.fiebre ? `${x.fiebre === 'si' ? 'Sí' : 'No'} ${L.horaLocal(x.ts)}` : '')}
+      ${fila('Fiebre', R, x => x.fiebre ? `${x.fiebre === 'si' ? 'Sí' : 'No'}${L.fiebreDudosa(x, p.registros) ? ' (revisar)' : ''} ${L.horaLocal(x.ts)}` : '')}
       ${fila('Temperatura', R, val('temp', ' °C'))}
       ${fila('Pulso', R, val('pulso'))}
       ${fila('Llenado capilar', R, val('llenado', ' s'))}
@@ -166,7 +167,7 @@
       ${fila('Flujo (mL/kg/h)', O, x => L.flujoUrinario(x.ml, f.peso, x.horas))}
       ${fila('Color', O, val('color'))}
       ${fila('Líquidos (mL)', Q.map(dia => dia.length ? [{ ml: dia.reduce((s, x) => s + x.ml, 0) }] : []), x => x.ml)}
-      ${fila('Signo de alarma', A, x => L.nombreSigno(x.signo))}
+      ${fila('Signo de alarma', A, L.textoSenal)}
       ${fila('Hematocrito (%)', Lb, val('hto'))}${fila('Leucocitos', Lb, val('leu'))}${fila('Plaquetas', Lb, val('plt'))}
       ${fila('TGO / TGP', Lb, x => x.tgo != null || x.tgp != null ? `${x.tgo ?? '?'} / ${x.tgp ?? '?'}` : '')}
       ${fila('NS1', Lb, val('ns1'))}${fila('IgM', Lb, val('igm'))}${fila('PCR', Lb, val('pcr'))}${fila('Leptospirosis', Lb, val('lepto'))}
@@ -193,7 +194,7 @@
     const [temp] = ultimos(p.registros, 'temp');
     const orina = L.porFecha(p.orina).pop();
     const flujo = orina ? L.flujoUrinario(orina.ml, f.peso, orina.horas) : null;
-    const alarmas = L.porFecha(p.alarmas);
+    const alarmas = L.senales(p);
     const control = L.porFecha(p.controles).pop();
     const dudas = control ? L.SIGNOS.filter(s => control.respuestas[s.id] === 'nose').map(s => s.nombre) : [];
     const todoNo = control && L.SIGNOS.every(s => control.respuestas[s.id] === 'no');
@@ -206,7 +207,7 @@
 
     const resumen = [
       { titulo: 'Día de enfermedad', valor: dia >= 1 ? String(dia) : 'Sin fecha', detalle: fechaCorta(ahora) },
-      temp ? { titulo: 'Última temperatura', valor: `${temp.temp} °C`, detalle: cuandoPdf(temp.ts) } : { titulo: 'Última temperatura', valor: 'Sin anotar', detalle: '' },
+      temp ? { titulo: 'Última temperatura', valor: `${temp.temp} °C`, detalle: cuandoPdf(temp.ts) + (L.fiebreDudosa(temp, p.registros) ? ' · revisar fiebre' : ''), alerta: !!L.fiebreDudosa(temp, p.registros) } : { titulo: 'Última temperatura', valor: 'Sin anotar', detalle: '' },
       orina ? { titulo: 'Último flujo de orina', valor: flujo != null ? String(flujo) : L.textoOrina(orina), detalle: (flujo != null ? 'mL/kg/h · ' : '') + cuandoPdf(orina.ts) }
         : { titulo: 'Último flujo de orina', valor: 'Sin anotar', detalle: '' },
       cajaLab('Plaquetas', 'plt', miles),
@@ -217,7 +218,7 @@
     /* Solo las columnas de los días con algo anotado; si son pocos, se completa
        hasta 5 para que la tabla no quede estirada. */
     const conDatos = new Set();
-    for (const lista of [p.registros, p.orina, p.liquidos, p.lab, p.alarmas]) for (const x of lista) {
+    for (const lista of [p.registros, p.orina, p.liquidos, p.lab, alarmas]) for (const x of lista) {
       const d = L.diaEnfermedad(f.inicio, x.ts);
       if (d >= 1 && d <= 10) conDatos.add(d);
     }
@@ -228,12 +229,12 @@
       dias.sort((a, b) => a - b);
     }
     const porDia = l => dias.map(d => L.porFecha(l).filter(x => L.diaEnfermedad(f.inicio, x.ts) === d));
-    const R = porDia(p.registros), O = porDia(p.orina), Q = porDia(p.liquidos), Lb = porDia(p.lab), A = porDia(p.alarmas);
+    const R = porDia(p.registros), O = porDia(p.orina), Q = porDia(p.liquidos), Lb = porDia(p.lab), A = porDia(alarmas);
     const fila = (nombre, datos, fn) => [nombre, datos.map(x => x.map(fn).filter(hay).map(String))];
     const val = (k, sufijo) => x => hay(x[k]) ? `${x[k]}${sufijo || ''}` : '';
     const grupos = [
       ['Signos vitales', [
-        fila('Fiebre', R, x => x.fiebre ? `${x.fiebre === 'si' ? 'Sí' : 'No'} ${L.horaLocal(x.ts)}` : ''),
+        fila('Fiebre', R, x => x.fiebre ? `${x.fiebre === 'si' ? 'Sí' : 'No'}${L.fiebreDudosa(x, p.registros) ? ' (revisar)' : ''} ${L.horaLocal(x.ts)}` : ''),
         fila('Temperatura (°C)', R, val('temp')),
         fila('Pulso', R, val('pulso')),
         fila('Llenado capilar', R, val('llenado', ' s')),
@@ -244,7 +245,7 @@
         fila('Flujo (mL/kg/h)', O, x => L.flujoUrinario(x.ml, f.peso, x.horas)),
         fila('Color de la orina', O, val('color')),
         ['Líquidos (mL)', Q.map(x => x.length ? [String(x.reduce((s, y) => s + y.ml, 0))] : [])],
-        fila('Signo de alarma', A, x => L.nombreSigno(x.signo))
+        fila('Signo de alarma', A, L.textoSenal)
       ]],
       ['Laboratorio', [
         fila('Hematocrito (%)', Lb, val('hto')),
@@ -270,7 +271,7 @@
         `Medicamentos: ${raya(f.medicamentos)}`
       ],
       resumen,
-      alarmas: alarmas.map(a => `${L.nombreSigno(a.signo)} (${cuandoPdf(a.ts)})`),
+      alarmas: alarmas.map(a => `${L.textoSenal(a)} (${cuandoPdf(a.ts)})`),
       dias: dias.map(d => `D${d} · ${fechaCorta(inicio.getTime() + (d - 1) * 86400000)}`),
       /* Los colores de cada día son los de la cartilla en papel. */
       fases: dias.map(d => L.faseCartilla(d) || ''),

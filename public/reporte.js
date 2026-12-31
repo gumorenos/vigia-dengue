@@ -36,7 +36,7 @@
       semana: semana(ahora),
       edad: rangoEdad(f.edad),
       dia: dia >= 1 ? (dia > 10 ? '11+' : String(dia)) : null,
-      alarma: paciente.alarmas.length > 0
+      alarma: L.senales(paciente).length > 0
     };
   }
 

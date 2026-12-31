@@ -41,13 +41,14 @@ Si tiene poco tiempo, empiece por la sección H (cifras sin aviso) y la K (difer
 
 | Cuándo | Qué dice o hace la app | Fuente | Su decisión |
 | --- | --- | --- | --- |
-| C1. Cómo sabe si hay fiebre | El paciente responde Sí o No. La app no decide por el número del termómetro. | Equipo | ☐ De acuerdo ☐ Cambiar |
+| C1. Cómo sabe si hay fiebre | El paciente responde Sí o No. La app no decide por el número del termómetro; solo pide revisar cuando el número contradice lo marcado (ver C8). | Equipo | ☐ De acuerdo ☐ Cambiar |
 | C2. Hoy no respondió | «¿Tienes fiebre? Anótalo aunque no tengas termómetro.» | Equipo | ☐ De acuerdo ☐ Cambiar |
 | C3. Hoy «Sí» | «Tienes fiebre. Sigue anotando y revisa las señales de alarma.» | Equipo | ☐ De acuerdo ☐ Cambiar |
-| C4. Hoy «No» después de un «Sí» | «La fiebre bajó. Todavía no pasó: ahora hay que cuidarse más.» El mensaje vuelve a salir en los días siguientes cada vez que marca «No», porque la app mira cualquier «Sí» anterior. | Cartilla (la fase crítica se relaciona con la desaparición de la fiebre). Texto: equipo. | ☐ De acuerdo ☐ Cambiar |
+| C4. Hoy «No» después de un «Sí» | El día en que pasó de «Sí» a «No»: «La fiebre bajó. Todavía no pasó: ahora hay que cuidarse más.» En los días siguientes, si sigue en «No»: «Sin fiebre hoy. Ya tuviste fiebre. El peligro suele llegar cuando se va.» | Cartilla (la fase crítica se relaciona con la desaparición de la fiebre). Texto: equipo. | ☐ De acuerdo ☐ Cambiar |
 | C5. Tabla por días | D1 a D4 «Febril», D5 y D6 «Crítica», D7 sin rótulo, D8 a D10 «Recuperación», con la nota de que la fase crítica no ocurre necesariamente en días fijos. La cartilla no tiene columna D7; la app la agrega para no perder ese día. | Cartilla | ☐ De acuerdo ☐ Cambiar |
 | C6. Después del día 10 | «La app llega hasta el día 10. Habla con tu médico.» | Equipo | ☐ De acuerdo ☐ Cambiar |
 | C7. Gráficos de temperatura | Pinta los días 3 a 7 con «Más cuidado» y dice: «Días 3 al 7: más cuidado, sobre todo si baja la fiebre. No son fijos: vigila siempre.» Incluye los D5 y D6 que la cartilla rotula «Crítica». La tabla por días no cambia (ver K5). | NTS 211 (rango de días). Texto: equipo. | ☐ De acuerdo ☐ Cambiar |
+| C8. Temperatura y respuesta que no coinciden | Si la temperatura anotada es más de 38 °C y no marcó «Sí», o si marca «No» con una temperatura igual o mayor que la de su último «Sí», la app no tranquiliza: «Revisa la temperatura» y «Si te sientes mal, ve al hospital sin esperar». Guarda lo anotado sin cambiarlo y lo marca «(revisar)» en el resumen, la tabla, el PDF y el panel. La cifra de 38 °C solo sirve para pedir la revisión. | Malaysian Family Physician 2014;9(2):2-10 (la fiebre se considera cedida con 38 °C o menos). Falta aprobación médica. | ☐ De acuerdo ☐ Cambiar la cifra: ____ |
 
 ## D. Grupos de riesgo
 
@@ -125,7 +126,7 @@ La cartilla solo pregunta «¿Puedo tener leptospirosis?». Las cuatro preguntas
 | Regla | Qué hace | Fuente | Su decisión |
 | --- | --- | --- | --- |
 | J1. «Signo de alarma» | El paciente anotó alguno. | Equipo | ☐ De acuerdo ☐ Cambiar |
-| J2. «Revisar pronto» | Dudas sobre un signo, la fiebre bajó hoy, 6 horas o más sin orina anotada (o más de 6 horas entre dos), 0 mL de orina anotado, metamizol, antiinflamatorio o corticoide. | Equipo | ☐ De acuerdo ☐ Cambiar |
+| J2. «Revisar pronto» | Dudas sobre un signo, temperatura y fiebre que no coinciden, sin fiebre después de haber tenido, la fiebre bajó hoy, 6 horas o más sin orina anotada (o más de 6 horas entre dos), 0 mL de orina anotado, metamizol, antiinflamatorio o corticoide. | Equipo | ☐ De acuerdo ☐ Cambiar |
 | J3. «Vigilar» | Grupo de riesgo, fiebre hoy, posible exposición a leptospirosis, sin anotaciones o ninguna en más de un día. | Equipo | ☐ De acuerdo ☐ Cambiar |
 | J4. Prueba del torniquete (solo profesionales) | Presión en el punto medio entre sistólica y diastólica, 5 minutos, 2 de espera, positiva desde 10 petequias por pulgada cuadrada. | Guía del CDC. No la contrastamos con la norma peruana. | ☐ De acuerdo ☐ Cambiar |
 
