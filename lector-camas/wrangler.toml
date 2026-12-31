@@ -1,0 +1,14 @@
+# Lector diario de camas. Se publica aparte de la app, con:
+#   npx wrangler deploy -c lector-camas/wrangler.toml
+name = "vigia-dengue-camas"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[triggers]
+# 8:00 y 18:00 de Lima.
+crons = ["0 13,23 * * *"]
+
+[[kv_namespaces]]
+binding = "CAMAS"
+id = "c27eb9951c674687befb7ab50ce1039c"

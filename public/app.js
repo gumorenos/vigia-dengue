@@ -216,7 +216,7 @@
   const mapa = q => 'https://www.google.com/maps/search/' + encodeURIComponent(q);
   const AFUERA = 'target="_blank" rel="noopener noreferrer"';
   const hospitalesCerca = (clase = '') => `<a class="boton${clase}" href="${mapa('hospital con emergencia cerca de mí')}" ${AFUERA}>Con señal de alarma: hospitales cerca</a>`;
-  /* Tablero público del Minsa. La app no copia sus cifras: pueden no estar al día. */
+  /* Tablero público del Minsa, de donde salen las camas de cada establecimiento. */
   const TABLERO_CAMAS = 'https://app.powerbi.com/view?r=eyJrIjoiODhjODhjN2ItMTFlYy00M2VjLWE2ZDAtNjAzODc1MzMwMmE1IiwidCI6Ijc5MDVjMWZjLTkzM2MtNDUyYS04YjgzLWIyZTU2NDU1ZDE2YSIsImMiOjl9';
   const camasMinsa = () => `<p class="nota"><a href="${TABLERO_CAMAS}" ${AFUERA}>Camas de dengue que reporta el Minsa</a>. Las cifras pueden no estar al día. No esperes ni dejes de ir por lo que digan.</p>`;
 
@@ -233,6 +233,33 @@
   let limites = null; // promesa con los límites, se piden solo al usar el GPS
   const unicos = lista => [...new Set(lista)];
   const distritos = () => window.Distritos || [];
+
+  /* Las camas se leen dos veces al día del tablero del Minsa en un servidor
+     aparte, que solo entrega esos números. El pedido no lleva nada de la
+     persona. Sin internet queda la última lectura, con su fecha. */
+  const LECTOR_CAMAS = 'https://vigia-dengue-camas.gumorenos.workers.dev/';
+  const CLAVE_CAMAS = 'vigia-dengue:camas';
+  let pedidoCamas = 0;
+  function datosCamas() {
+    const guardada = leer(CLAVE_CAMAS);
+    return { lectura: window.Camas.sirve(guardada, H.tablero) ? guardada : null, base: H.tablero, hoy: L.fechaLocal(Date.now()) };
+  }
+  function pedirCamas() {
+    if (Date.now() - pedidoCamas < 10 * 60000) return;
+    pedidoCamas = Date.now();
+    fetch(LECTOR_CAMAS).then(r => r.ok ? r.json() : null).then(nueva => {
+      const antes = leer(CLAVE_CAMAS);
+      if (!window.Camas.sirve(nueva, H.tablero) || (antes && antes.leido === nueva.leido)) return;
+      if (escribir(CLAVE_CAMAS, nueva)) repintarHospitales();
+    }).catch(() => {});
+  }
+  function notaCamas({ lectura, base, hoy }) {
+    const revisada = lectura && L.fechaLocal(Date.parse(lectura.leido));
+    return `<p class="nota">${lectura ? `Última revisión de las camas en el tablero del Minsa: ${L.fechaDMA(revisada)}.` : `Las camas son las del tablero del Minsa del ${L.fechaDMA(base)}. Con internet se ponen al día.`}</p>
+      ${lectura && window.Camas.vieja(revisada, hoy) ? '<p class="nota">Hace varios días que no se pueden revisar. Pueden haber cambiado mucho.</p>' : ''}
+      <p class="nota">«2 de 12» quiere decir que, de 12 camas, 2 estaban libres el día que dice.</p>
+      <p class="nota">Las camas cambian cada día. No esperes ni dejes de ir por lo que digan.</p>`;
+  }
   const lugarDe = codigo => distritos().find(d => d[0] === codigo);
   /* El más cercano va primero siempre, para que una unidad de dengue lejana no
      lo tape. Después, las unidades de dengue más cercanas y luego el resto. El
@@ -247,13 +274,13 @@
     return { primero, uviclin, resto, todos: [...primero, ...uviclin, ...resto] };
   }
 
-  function listaPorUbicacion(fecha) {
+  function listaPorUbicacion(datos) {
     const aqui = ubicacion.distrito && lugarDe(ubicacion.distrito);
     /* Los que no tienen punto no salen por cercanía: se muestran aparte. */
     const sinPunto = aqui ? H.lista.filter(x => !x[8] && x[0] === aqui[1] && x[1] === aqui[2]) : [];
     const lejos = ubicacion.margen > 1000 ? `<p class="nota">La ubicación no es exacta. Puede fallar por unos ${Math.round(ubicacion.margen / 1000)} km.</p>` : '';
     const { primero, uviclin, resto, todos } = cercanos();
-    const tarjetas = (lista) => lista.map(c => V.lugar(c.x, fecha, c.km, todos.indexOf(c) + 1)).join('');
+    const tarjetas = (lista) => lista.map(c => V.lugar(c.x, datos, c.km, todos.indexOf(c) + 1)).join('');
     return `${aqui ? `<p class="donde">Parece que estás en <strong data-sin-traducir>${esc(aqui[3])}</strong>.<br><span>Provincia de</span> <span data-sin-traducir>${esc(aqui[2])}, ${esc(aqui[1])}</span></p>` : ''}${lejos}
       ${mapaAbierto ? '<div id="mapa" class="mapa" data-sin-traducir></div>' : boton('ver-mapa', 'Ver el mapa aquí')}
       <p class="nota">El mapa usa internet. Quien da el mapa puede ver la zona donde estás.</p>
@@ -261,12 +288,12 @@
       ${tarjetas(primero)}
       ${uviclin.length ? `<h2>Unidades de dengue más cercanas</h2>${tarjetas(uviclin)}` : ''}
       ${resto.length ? `<h2>Otros cercanos</h2>${tarjetas(resto)}` : ''}
-      ${sinPunto.length ? `<h2>También en tu provincia</h2><p class="nota">No sabemos a qué distancia están.</p>${sinPunto.map(x => V.lugar(x, fecha)).join('')}` : ''}
+      ${sinPunto.length ? `<h2>También en tu provincia</h2><p class="nota">No sabemos a qué distancia están.</p>${sinPunto.map(x => V.lugar(x, datos)).join('')}` : ''}
       ${aqui ? boton('mi-provincia', 'Ver todos los de mi provincia') : ''}
       ${boton('por-departamento', 'Elegir otro lugar')}`;
   }
 
-  function listaPorLugar(fecha) {
+  function listaPorLugar(datos) {
     const departamentos = unicos(distritos().map(d => d[1]));
     const departamento = departamentos.includes(leer(CLAVE_DEPARTAMENTO)) ? leer(CLAVE_DEPARTAMENTO) : '';
     const delDep = distritos().filter(d => d[1] === departamento);
@@ -277,7 +304,7 @@
     const { enDep, enProv, enDist, resto } = V.porLugar(H.lista, departamento, provincia, distrito);
     const opciones = (lista, elegido) => lista.map(([valor, texto]) => `<option value="${esc(valor)}"${valor === elegido ? ' selected' : ''} data-sin-traducir>${esc(texto)}</option>`).join('');
     const campo = (id, nombre, primera, lista, elegido) => `<label for="${id}">${nombre}<select id="${id}" name="${id}"><option value="">${primera}</option>${opciones(lista, elegido)}</select></label>`;
-    const tarjetas = lista => lista.map(x => V.lugar(x, fecha)).join('');
+    const tarjetas = lista => lista.map(x => V.lugar(x, datos)).join('');
     let filas = '';
     if (departamento && !provincia) filas = tarjetas(enDep);
     else if (provincia && !enProv.length) filas = `<p class="donde">En esa provincia no hay ninguno en la lista. Estos son los del departamento.</p>${tarjetas(enDep)}`;
@@ -293,19 +320,20 @@
   }
 
   function vistaHospitales() {
-    const fecha = L.fechaDMA(H.tablero);
+    pedirCamas();
+    const datos = datosCamas();
     const conGps = typeof ubicacion === 'object' && ubicacion !== null;
     return `<header class="titular">${atras()}<h1>Centros de atención y unidades de dengue</h1><p>Con señal de alarma, ve al más cercano. No esperes.</p></header>
       ${conGps ? '' : boton('cerca-de-mi', ubicacion === 'buscando' ? 'Buscando dónde estás…' : 'Usar mi ubicación (GPS)', 'principal')}
       ${ubicacion === 'sin-permiso' ? '<p class="error" role="alert">No diste permiso para ver tu ubicación. Elige tu departamento.</p>' : ''}
       ${ubicacion === 'error' ? '<p class="error" role="alert">No se pudo saber dónde estás. Elige tu departamento.</p>' : ''}
       <p class="nota">Tu ubicación no se guarda ni se envía.</p>
-      <p class="nota">Las camas cambian cada día. No esperes ni dejes de ir por lo que digan.</p>
-      ${conGps ? listaPorUbicacion(fecha) : listaPorLugar(fecha)}
+      ${notaCamas(datos)}
+      ${conGps ? listaPorUbicacion(datos) : listaPorLugar(datos)}
       <a class="boton" href="tel:106">Llamar al SAMU 106</a>
       <p class="nota">Hay hospitales del Minsa, de gobiernos regionales y de EsSalud, y centros con unidad de dengue. No hay clínicas privadas. Puede faltar alguno.</p>
       <p class="nota">El centro de salud Castilla (Piura) no está: el registro de Susalud lo da de baja.</p>
-      <p class="nota">Datos: registro de Susalud al ${L.fechaDMA(H.registro)} y tablero de dengue del Minsa al ${fecha}. No hemos probado los teléfonos.</p>
+      <p class="nota">Datos: registro de Susalud al ${L.fechaDMA(H.registro)} y lista de unidades de dengue del Minsa al ${L.fechaDMA(H.tablero)}. No hemos probado los teléfonos.</p>
       <p class="nota">Límites de distritos: IGN, publicados por OCHA (CC BY-IGO).</p>`;
   }
 

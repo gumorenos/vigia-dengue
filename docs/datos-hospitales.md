@@ -1,25 +1,35 @@
 # Datos de hospitales: cómo conseguirlos
 
-Revisado el 30/12/2026 (camas con fecha de corte 29/12/2026).
+Revisado el 30/12/2026.
 
 ## Qué hay en la app (30/12/2026)
 
 Pantalla «Centros de atención y unidades de dengue» (Ayuda e información). La lista va dentro de la app, así que sirve sin internet.
 
 - **Qué incluye:** 278 establecimientos: hospitales generales del Minsa, de gobiernos regionales y de EsSalud, y los que el tablero de camas de dengue del Minsa muestra con UVICLIN (89). No incluye clínicas privadas ni hospitales de una sola especialidad.
-- **Camas libres:** 182 establecimientos muestran el dato del tablero del Minsa al 29/12/2026: 141 camas de hospital (de cualquier enfermedad) y 89 camas de la unidad de dengue. No se actualiza solo.
+- **Camas libres:** se leen solas del tablero del Minsa dos veces al día (ver abajo), cada cifra con su fecha. La app lleva además una copia del 29/12/2026 para cuando no hay internet: 182 establecimientos (141 con camas de hospital, de cualquier enfermedad, y 89 con camas de la unidad de dengue).
 - **Qué no promete:** no dice que haya emergencia, atención ni camas libres en ese momento.
-- **Camas que no están:** el tablero trae 156 establecimientos con camas de hospital. 15 son institutos u hospitales de una sola especialidad, que la lista no incluye.
+- **Camas que no están:** el 29/12 el tablero traía 156 establecimientos con camas de hospital. 15 son institutos u hospitales de una sola especialidad, que la lista no incluye.
 - **Código antiguo:** el tablero todavía usa el código dado de baja del Hospital Regional de Ayacucho; la herramienta lo pasa al código vigente.
 - **Dado de baja:** de los 90 UVICLIN del tablero, el 2100 (E.S. Castilla, Piura) figura como «BAJA DEFINITIVA» en el registro y no se muestra.
 - **Huecos:** 12 sin teléfono y 7 sin punto en el mapa (no salen en «los más cercanos»; si el GPS da su provincia, se muestran aparte). De los 7, en 5 el registro no trae coordenadas y en 2 (Camaná y Llata) el punto cae en otro departamento, así que se descarta: Hospital de Camaná, Hospital Daniel A. Carrión (Callao), Hospital de Llata, Hospital Almanzor Aguinaga (Chiclayo), Hospital II Cañete, Hospital Dos de Mayo (Lima) y Hospital II Pucallpa.
 - **Sin probar:** nadie ha llamado a los teléfonos.
 
-### Cómo actualizarla
+### Lectura diaria de las camas
+
+`lector-camas/worker.mjs` corre en Cloudflare (plan gratis), como el Worker `vigia-dengue-camas`, con un horario a las 8:00 y 18:00 de Lima. Entra por el enlace público del tablero, sin claves, y guarda la lectura en un espacio KV. La app la pide al abrir la pantalla de hospitales; el pedido no lleva datos de la persona.
+
+- **Qué lee:** por establecimiento y por día, «Total camas» y «Camas ocupadas» (página HOSPITALIZACIÓN, todas las enfermedades) y «Camas ofertadas» y «Camas ocupadas» (página UVICLIN). Libres = total menos ocupadas. Toma el último día reportado de los 3 últimos.
+- **Fechas:** la de cada cifra es el día al que el tablero la asigna. La de «última revisión» es cuando el lector la leyó.
+- **Si falla:** se conserva la lectura anterior, con su fecha. No la reemplaza por una con menos de 100 hospitales o 40 unidades, ni por una más antigua. Con más de dos días, la app avisa.
+- **Sin garantía:** no es una vía oficial. Si el Minsa publica un tablero nuevo, hay que cambiar el enlace y los identificadores que están al inicio de `worker.mjs`.
+- **Publicar un cambio:** `npx wrangler deploy -c lector-camas/wrangler.toml`. Es aparte del despliegue de la app.
+
+### Cómo actualizar la lista
 
 1. Bajar el CSV del mes de RENIPRESS (datos abiertos, licencia ODC-BY).
 2. Leer del tablero del Minsa los códigos con UVICLIN y guardarlos en `data/uviclin-AAAA-MM-DD.csv`.
-3. Del mismo tablero y del mismo día, copiar a `data/camas-AAAA-MM-DD.csv` las camas y las ocupadas por establecimiento: página HOSPITALIZACIÓN (tabla «Oferta regular y ocupación dengue») y página UVICLIN. Se abren las regiones hasta ver cada establecimiento y se comprueba que las sumas cuadren con los totales.
+3. Del mismo tablero y del mismo día (copia sin internet), copiar a `data/camas-AAAA-MM-DD.csv` las camas y las ocupadas por establecimiento: página HOSPITALIZACIÓN (tabla «Oferta regular y ocupación dengue») y página UVICLIN. Se abren las regiones hasta ver cada establecimiento y se comprueba que las sumas cuadren con los totales.
 4. `node herramientas/hospitales.js <registro.csv> <fecha del registro> data/uviclin-AAAA-MM-DD.csv data/camas-AAAA-MM-DD.csv`
 5. `node herramientas/version.js && node --test pruebas/*.test.js`
 
@@ -36,7 +46,7 @@ Pantalla «Centros de atención y unidades de dengue» (Ayuda e información). L
 | --- | --- | --- |
 | Teléfono, dirección y coordenadas de cada establecimiento | [RENIPRESS en datos abiertos](https://www.datosabiertos.gob.pe/dataset/registro-nacional-de-entidades-prestadoras-de-servicios-de-salud-renipress) (CSV mensual, licencia ODC-BY) | No dice cuáles tienen unidad de dengue. Falta revisar cuántos teléfonos vienen llenos. |
 | Qué establecimientos tienen unidad de dengue (UVICLIN) y sus camas | Tablero «camas dengue» del Minsa, enlazado en la app | Sin teléfonos y sin una vía oficial para que otra app lea los datos. |
-| Camas por establecimiento | Tablero «camas dengue» del Minsa | Es el corte de un día, no tiempo real. La app lo muestra con su fecha y sin prometer que siga así. |
+| Camas por establecimiento | Tablero «camas dengue» del Minsa | Es el corte de un día, no tiempo real. La app lo lee dos veces al día y lo muestra con su fecha, sin prometer que siga así. |
 | Camas disponibles en tiempo real | No encontramos una fuente oficial | La app no las muestra. |
 
 ## Camino
