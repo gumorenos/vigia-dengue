@@ -1,6 +1,9 @@
 /* Uso sin internet. Primero la red, para que un cambio en las reglas llegue
-   apenas haya conexión; si no hay o demora, la copia guardada. */
-const VERSION = 'vigia-dengue-5fc1cf3b2a';
+   apenas haya conexión; si no hay o demora, la copia guardada. Si la portada ya
+   demoró, sus archivos salen de la copia sin volver a esperar. */
+const ESPERA = 2000;
+let lentoHasta = 0;
+const VERSION = 'vigia-dengue-f4ffe43f7a';
 const ARCHIVOS = ['./', 'estilos.css', 'tema.js', 'fuentes/archivo-400.woff2', 'fuentes/archivo-600.woff2', 'fuentes/archivo-800.woff2', 'dibujos.js', 'version.js', 'idioma.js', 'logica.js', 'datos.js', 'vistas.js', 'compartir.js', 'reporte.js', 'pdf.js', 'hospitales.js', 'distritos.js', 'ubicacion.js', 'mapa.js', 'app.js', 'manifest.webmanifest',
   'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png', 'iconos/apple-touch-icon.png'];
 
@@ -24,13 +27,17 @@ self.addEventListener('fetch', e => {
     /* Una dirección que no existe puede responder con la portada: no vale en el
        lugar de un archivo ni se guarda como si lo fuera. */
     const sirve = r => r.ok && (e.request.mode === 'navigate' || !/text\/html/.test(r.headers.get('content-type') || ''));
+    const navega = e.request.mode === 'navigate';
+    let llego = false;
     const red = fetch(e.request, { cache: 'no-cache' }).then(r => {
+      llego = true;
       if (sirve(r) && !url.search) cache.put(e.request, r.clone());
       return r;
     });
     const guardado = await cache.match(e.request, { ignoreSearch: true }) || (e.request.mode === 'navigate' ? await cache.match('./') : undefined);
     if (!guardado) return red;
-    const espera = new Promise(ok => setTimeout(() => ok(guardado), 3000));
+    if (!navega && Date.now() < lentoHasta) { e.waitUntil(red.catch(() => {})); return guardado; }
+    const espera = new Promise(ok => setTimeout(() => { if (navega && !llego) lentoHasta = Date.now() + 10000; ok(guardado); }, ESPERA));
     return Promise.race([red.then(r => sirve(r) ? r : guardado), espera]).catch(() => guardado);
   })());
 });

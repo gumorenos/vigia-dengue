@@ -4,7 +4,7 @@ Revisado el 30/12/2026.
 
 ## Qué hay en la app (30/12/2026)
 
-Pantalla «Hospitales y teléfonos» (Ayuda e información). La lista va dentro de la app, así que sirve sin internet.
+Pantalla «Centros de atención y unidades de dengue» (Ayuda e información). La lista va dentro de la app, así que sirve sin internet.
 
 - **Qué incluye:** 276 establecimientos: hospitales generales del Minsa, de gobiernos regionales y de EsSalud, y los que el tablero de camas de dengue del Minsa muestra con UVICLIN (89). No incluye clínicas privadas ni hospitales de una sola especialidad.
 - **Qué no promete:** no dice que haya emergencia, camas ni atención en ese momento.

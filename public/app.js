@@ -234,18 +234,33 @@
   const unicos = lista => [...new Set(lista)];
   const distritos = () => window.Distritos || [];
   const lugarDe = codigo => distritos().find(d => d[0] === codigo);
-  const cercanos = () => V.masCercanos(H.lista, ubicacion.lat, ubicacion.lon);
+  /* El más cercano va primero siempre, para que una unidad de dengue lejana no
+     lo tape. Después, las unidades de dengue más cercanas y luego el resto. El
+     número de cada uno es el mismo en la lista y en el mapa. */
+  function cercanos() {
+    const { lat, lon } = ubicacion;
+    const todos = V.masCercanos(H.lista, lat, lon);
+    const primero = todos.slice(0, 1);
+    const otro = c => !primero.some(p => p.x === c.x);
+    const uviclin = V.masCercanos(H.lista.filter(x => x[10]), lat, lon, 4).filter(otro).slice(0, 3);
+    const resto = todos.filter(c => otro(c) && !uviclin.some(u => u.x === c.x));
+    return { primero, uviclin, resto, todos: [...primero, ...uviclin, ...resto] };
+  }
 
   function listaPorUbicacion(fecha) {
     const aqui = ubicacion.distrito && lugarDe(ubicacion.distrito);
     /* Los que no tienen punto no salen por cercanía: se muestran aparte. */
     const sinPunto = aqui ? H.lista.filter(x => !x[8] && x[0] === aqui[1] && x[1] === aqui[2]) : [];
     const lejos = ubicacion.margen > 1000 ? `<p class="nota">La ubicación no es exacta. Puede fallar por unos ${Math.round(ubicacion.margen / 1000)} km.</p>` : '';
+    const { primero, uviclin, resto, todos } = cercanos();
+    const tarjetas = (lista) => lista.map(c => V.lugar(c.x, fecha, c.km, todos.indexOf(c) + 1)).join('');
     return `${aqui ? `<p class="donde">Parece que estás en <strong data-sin-traducir>${esc(aqui[3])}</strong>.<br><span>Provincia de</span> <span data-sin-traducir>${esc(aqui[2])}, ${esc(aqui[1])}</span></p>` : ''}${lejos}
       ${mapaAbierto ? '<div id="mapa" class="mapa" data-sin-traducir></div>' : boton('ver-mapa', 'Ver el mapa aquí')}
       <p class="nota">El mapa usa internet. Quien da el mapa puede ver la zona donde estás.</p>
-      <h2>Los más cercanos a ti</h2><p class="nota">Solo entre los de esta lista. La distancia es en línea recta.</p>
-      ${cercanos().map((c, i) => V.lugar(c.x, fecha, c.km, i + 1)).join('')}
+      <h2>El más cercano a ti</h2><p class="nota">Solo entre los de esta lista. La distancia es en línea recta.</p>
+      ${tarjetas(primero)}
+      ${uviclin.length ? `<h2>Unidades de dengue más cercanas</h2>${tarjetas(uviclin)}` : ''}
+      ${resto.length ? `<h2>Otros cercanos</h2>${tarjetas(resto)}` : ''}
       ${sinPunto.length ? `<h2>También en tu provincia</h2><p class="nota">No sabemos a qué distancia están.</p>${sinPunto.map(x => V.lugar(x, fecha)).join('')}` : ''}
       ${aqui ? boton('mi-provincia', 'Ver todos los de mi provincia') : ''}
       ${boton('por-departamento', 'Elegir otro lugar')}`;
@@ -280,7 +295,7 @@
   function vistaHospitales() {
     const fecha = L.fechaDMA(H.tablero);
     const conGps = typeof ubicacion === 'object' && ubicacion !== null;
-    return `<header class="titular">${atras()}<h1>Hospitales y teléfonos</h1><p>Con señal de alarma, ve al más cercano. No esperes.</p></header>
+    return `<header class="titular">${atras()}<h1>Centros de atención y unidades de dengue</h1><p>Con señal de alarma, ve al más cercano. No esperes.</p></header>
       ${conGps ? '' : boton('cerca-de-mi', ubicacion === 'buscando' ? 'Buscando dónde estás…' : 'Usar mi ubicación (GPS)', 'principal')}
       ${ubicacion === 'sin-permiso' ? '<p class="error" role="alert">No diste permiso para ver tu ubicación. Elige tu departamento.</p>' : ''}
       ${ubicacion === 'error' ? '<p class="error" role="alert">No se pudo saber dónde estás. Elige tu departamento.</p>' : ''}
@@ -288,6 +303,7 @@
       ${conGps ? listaPorUbicacion(fecha) : listaPorLugar(fecha)}
       <a class="boton" href="tel:106">Llamar al SAMU 106</a>
       <p class="nota">Hay hospitales del Minsa, de gobiernos regionales y de EsSalud, y centros con unidad de dengue. No hay clínicas privadas. Puede faltar alguno.</p>
+      <p class="nota">El centro de salud Castilla (Piura) no está: el registro de Susalud lo da de baja.</p>
       <p class="nota">Datos: registro de Susalud al ${L.fechaDMA(H.registro)} y tablero de dengue del Minsa al ${fecha}. No hemos probado los teléfonos.</p>
       <p class="nota">Límites de distritos: IGN, publicados por OCHA (CC BY-IGO).</p>`;
   }
@@ -321,7 +337,7 @@
     return `<header class="titular">${atras()}<h1>Ayuda e información</h1></header>
       <h2>Dónde atenderte</h2>
       ${hospitalesCerca(' principal')}
-      <a class="boton" href="#hospitales">Lista de hospitales con teléfono</a>
+      <a class="boton" href="#hospitales">Centros de atención y unidades de dengue</a>
       <a class="boton" href="${mapa('centro de salud cerca de mí')}" ${AFUERA}>Sin señal de alarma: centros de salud cerca</a>
       <a class="boton" href="tel:106">Llamar al SAMU 106</a>
       <a class="boton" href="tel:113">Orientación: Línea 113 del Minsa</a>
@@ -418,7 +434,7 @@
     const signos = d && d.alarmas.length ? `<div class="bloque rojo" role="alert"><h2>Mencionaste una señal de alarma</h2>
         <p>${d.alarmas.map(a => esc(L.nombreSigno(a))).join(', ')}. No se anota solo.</p>
         <p><strong>Si pasa eso, ve al hospital sin esperar.</strong></p>
-        <div class="columna">${boton('elegir-signo', 'Sí, hay esa señal', 'peligro lleno')}${boton('ver-hospitales', 'Ver hospitales y teléfonos')}</div></div>` : '';
+        <div class="columna">${boton('elegir-signo', 'Sí, hay esa señal', 'peligro lleno')}${boton('ver-hospitales', 'Ver hospitales y unidades de dengue')}</div></div>` : '';
     const duda = d ? dudaDictado(d.items) : null;
     return `${barraAlta('Dictar o escribir')}
       <form id="f-dictar" class="entrada" novalidate>
@@ -542,7 +558,7 @@
     h += `<div class="liquidos"><a href="#anotar-liquido" class="liq-dato"><span>Líquidos de hoy: <b>${miles(liq.total)} mL</b>${liq.meta ? ` <i>de ${miles(liq.meta)}</i>` : ''}</span>
         ${liq.meta ? `<span class="barra" aria-hidden="true"><span style="width:${Math.min(100, liq.total / liq.meta * 100)}%"></span></span>` : ''}
         ${liq.cumplida ? '<small>Llegaste a la meta que indicó tu médico.</small>' : ''}</a>
-      ${boton('vaso', '+ 1 vaso', '', 200)}</div>`;
+      ${boton('vaso', '+ 1 vaso<small>200 mL</small>', 'apilado', 200)}</div>`;
     const veces = orinasDeHoy();
     if (veces) h += `<p class="nota">Orina anotada hoy: ${veces} ${veces === 1 ? 'vez' : 'veces'}.</p>`;
     if (!(dia > 10)) h += `<p class="nota">Cuida a tu casa desde ya: mosquitero de día y de noche, repelente para ti y tu familia, y sin agua estancada.</p>`;
@@ -633,9 +649,13 @@
   function vistaAnotarLiquido() {
     const liq = L.liquidosDelDia(estado, Date.now());
     const hoyL = L.porFecha(estado.liquidos).filter(x => L.fechaLocal(x.ts) === L.fechaLocal(Date.now())).reverse();
+    const suero = hoyL.filter(x => x.sro).reduce((s, x) => s + x.ml, 0);
+    const orinaU = L.porFecha(estado.orina).filter(o => o.ml !== 0).pop();
     return `${barraAlta('Líquidos', `${esc(nombreDe(estado))} · hoy ${miles(liq.total)} mL${liq.meta ? ` de ${miles(liq.meta)}` : ''}`)}
       <label class="casilla" for="q-sro"><input type="checkbox" id="q-sro"${sueroDe === estado.id ? ' checked' : ''}>Es suero oral (sales para rehidratar)</label>
       <div class="rejilla tres">${[['½ vaso', 100], ['1 vaso', 200], ['Botella', 500]].map(([t, v]) => boton('vaso', `${t}<small>${v} mL</small>`, 'apilado alto', v)).join('')}</div>
+      <p class="donde">Suero oral hoy: ${miles(suero)} mL</p>
+      <p class="donde">${orinaU ? `Última orina: ${cuando(orinaU.ts)}` : 'Todavía no anotaste ninguna orina'}</p>
       <p class="nota">Con un toque queda anotado. Mejor suero oral. Si tienes azúcar alta (diabetes), presión alta, mal del corazón o de los riñones, o estás embarazada, pregunta antes a tu médico.</p>
       <p class="nota">Falta que un médico apruebe esto.</p>
       <form id="f-liq" data-paciente="${estado.id}" class="entrada" novalidate>
@@ -674,7 +694,7 @@
       <label class="casilla" for="r-nombre"><input type="checkbox" id="r-nombre"${conNombre === estado.id ? ' checked' : ''}>Incluir nombre y teléfono</label>
       <a class="boton principal" href="${esc(wa.url)}" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
       <div class="acciones">${boton('pdf', 'PDF')}${boton('copiar', 'Copiar')}${navigator.share ? boton('compartir', 'Compartir') : ''}</div>
-      <p class="nota">Tiene datos de tu salud: tú eliges a quién mandarlo. El PDF sí muestra el nombre.${wa.recortado ? ' Como es largo, por WhatsApp no salen las anotaciones más viejas.' : ''}</p>
+      <p class="nota">Tiene datos de tu salud: tú eliges a quién mandarlo. Si no marcas la casilla, no salen tu nombre ni tu teléfono, tampoco en el PDF.${wa.recortado ? ' Como es largo, por WhatsApp no salen las anotaciones más viejas.' : ''}</p>
       <p class="nota" id="copiado" aria-live="polite"></p><textarea id="resumen-texto" rows="10" readonly hidden aria-label="Resumen"></textarea>
       <div class="segmentos" role="group" aria-label="Qué ver">${Object.entries(pestanas).map(([k, [t]]) => `<button type="button" data-accion="pestana" data-valor="${k}" aria-pressed="${k === pestanaResumen}">${t}</button>`).join('')}</div>
       ${pestanas[pestanaResumen][1]()}
@@ -813,6 +833,8 @@
       <label for="c-archivo" class="boton enlace">Ya tengo una copia<input type="file" id="c-archivo" accept=".json,application/json" class="oculto"></label>
       ${avisoMas ? `<p class="error" role="status">${esc(avisoMas)}</p>` : ''}
       <p class="nota">No dice qué tienes. Tus datos quedan en este celular.</p>
+      <h2>Si crees que es dengue, cuida tu casa hoy</h2>
+      <ul><li>Mosquitero, de día y de noche.</li><li>Repelente para el enfermo y su familia.</li><li>Tapa o vacía los baldes y tanques con agua.</li></ul>
       <button type="button" class="enlace" data-accion="idioma" data-valor="${I.actual() === 'en' ? 'es' : 'en'}" data-sin-traducir>${I.actual() === 'en' ? 'Español' : 'English'}</button>
       <p class="nota">Si tienes mucho dolor de barriga, vómitos que no paran, sangrado, mucho sueño o mal genio, mareo o desmayo, falta de aire, orinas muy poco o tienes manos o pies fríos, ve al hospital.</p>`;
   }
@@ -834,7 +856,22 @@
   window.addEventListener('beforeprint', prepararHoja);
 
   /* ---------- Pantallas completas ---------- */
+  /* Para teclado y lector de pantalla: al cerrar, el foco vuelve al botón que
+     abrió la pantalla (o al título, si ese botón ya no está). */
+  let volverA = null;
+  function senaDe(el) {
+    if (!el || !app.contains(el)) return null;
+    if (el.dataset.accion) return `[data-accion="${el.dataset.accion}"]${el.dataset.valor != null ? `[data-valor="${CSS.escape(el.dataset.valor)}"]` : ''}`;
+    return el.getAttribute('href') ? `a[href="${CSS.escape(el.getAttribute('href'))}"]` : el.id ? '#' + CSS.escape(el.id) : null;
+  }
+  function devolverFoco() {
+    let el = volverA && app.querySelector(volverA);
+    if (!el) { el = app.querySelector('h1'); if (el) el.tabIndex = -1; }
+    volverA = null;
+    if (el) el.focus({ preventScroll: true });
+  }
   function abrir(clase, html) {
+    if (capa.hidden) volverA = senaDe(document.activeElement);
     capa.className = clase;
     capa.innerHTML = `<div class="pantalla">${html}</div>`;
     capa.hidden = false;
@@ -843,7 +880,7 @@
     const h = capa.querySelector('h1');
     if (h) { h.id = 'capa-titulo'; h.tabIndex = -1; h.focus(); }
   }
-  function cerrar() { capa.hidden = true; capa.innerHTML = ''; app.inert = false; control = null; porConfirmar = null; pantallaActual = null; pintar(); }
+  function cerrar() { capa.hidden = true; capa.innerHTML = ''; app.inert = false; control = null; porConfirmar = null; pantallaActual = null; pintar(); devolverFoco(); }
   let pantallaActual = null;
 
   function pintarPregunta() {
@@ -860,7 +897,7 @@
 
   const llamar = `<a class="boton principal" href="tel:106">Llamar al SAMU 106</a><p class="nota">Si el botón no llama, marca 106 en tu teléfono. Es gratis.</p>`;
 
-  const verHospitales = () => boton('ver-hospitales', 'Ver hospitales y teléfonos');
+  const verHospitales = () => boton('ver-hospitales', 'Ver hospitales y unidades de dengue');
 
   function pantallaAlarma() {
     const a = L.senales(estado);
@@ -933,7 +970,9 @@
   function ponerMapa() {
     const caja = app.querySelector('#mapa');
     if (!caja) return;
-    window.Mapa.dibujar(caja, ubicacion, cercanos().map((c, i) => ({ lat: c.x[8], lon: c.x[9], numero: i + 1, nombre: c.x[3] })))
+    /* En orden de distancia: el mapa encuadra a los tres primeros. */
+    const lugares = cercanos().todos.map((c, i) => ({ lat: c.x[8], lon: c.x[9], numero: i + 1, nombre: c.x[3], km: c.km })).sort((a, b) => a.km - b.km);
+    window.Mapa.dibujar(caja, ubicacion, lugares)
       .catch(() => { caja.textContent = 'No se pudo abrir el mapa. Revisa tu internet.'; caja.removeAttribute('data-sin-traducir'); });
   }
 
@@ -1400,7 +1439,7 @@
     async pdf() {
       const aviso = document.getElementById('copiado');
       try {
-        const bytes = window.Pdf.hoja(V.modeloHoja(estado, Date.now()));
+        const bytes = window.Pdf.hoja(V.modeloHoja(estado, Date.now(), opcionesResumen()));
         const nombre = `vigia-dengue-${fechaArchivo()}.pdf`;
         /* En el celular se abre «Compartir», que deja guardarlo o enviarlo. */
         if (window.File && navigator.canShare && matchMedia('(pointer: coarse)').matches) {
@@ -1411,7 +1450,7 @@
           }
         }
         descargar(nombre, 'application/pdf', bytes);
-        aviso.textContent = 'PDF guardado en Descargas. Si no aparece, abre la app en Chrome o Safari.';
+        aviso.textContent = 'Se pidió la descarga del PDF. Búscalo en Descargas. Si no está, abre la app en Chrome o Safari.';
       } catch (e) { aviso.textContent = 'No se pudo crear el PDF. Usa Copiar.'; }
     },
     async compartir() {
