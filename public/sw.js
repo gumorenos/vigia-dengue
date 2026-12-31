@@ -3,7 +3,7 @@
    demoró, sus archivos salen de la copia sin volver a esperar. */
 const ESPERA = 2000;
 let lentoHasta = 0;
-const VERSION = 'vigia-dengue-f4ffe43f7a';
+const VERSION = 'vigia-dengue-98344e0132';
 const ARCHIVOS = ['./', 'estilos.css', 'tema.js', 'fuentes/archivo-400.woff2', 'fuentes/archivo-600.woff2', 'fuentes/archivo-800.woff2', 'dibujos.js', 'version.js', 'idioma.js', 'logica.js', 'datos.js', 'vistas.js', 'compartir.js', 'reporte.js', 'pdf.js', 'hospitales.js', 'distritos.js', 'ubicacion.js', 'mapa.js', 'app.js', 'manifest.webmanifest',
   'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png', 'iconos/apple-touch-icon.png'];
 

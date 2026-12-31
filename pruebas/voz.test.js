@@ -72,3 +72,10 @@ test('reconoce las palabras que usan las preguntas de signos', () => {
   }
   assert.deepStrictEqual(alarmas('tomé abundante agua'), []);
 });
+
+test('un «no» de la frase anterior no borra la temperatura que sigue', () => {
+  assert.deepStrictEqual(items('no orina desde ayer, temperatura 39'), ['Temperatura 39 °C']);
+  assert.deepStrictEqual(items('no he orinado, presión 110 sobre 70 y tiene fiebre'), ['Presión 110/70', 'Con fiebre']);
+  assert.deepStrictEqual(items('no tengo temperatura 39'), []);
+  assert.deepStrictEqual(items('no he orinado, 300 mililitros'), []);
+});

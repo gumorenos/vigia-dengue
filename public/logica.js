@@ -536,9 +536,10 @@
       const hereda = !verbos.length && anterior;
       const marca = hereda ? { neg: propio.neg || anterior.neg, duda: propio.duda || anterior.duda, dia: propio.dia || anterior.dia, hora: propio.hora || anterior.hora } : propio;
 
-      /* Presión, pulso, análisis, temperatura y fiebre. */
+      /* Presión, pulso, análisis, temperatura y fiebre. Cada uno se nombra en su
+         trozo: un «no» del trozo anterior («no orina, temperatura 39») no lo niega. */
       const sinDesde = s.replace(DESDE, ' ');
-      const vitalDudoso = marca.neg || marca.duda || OTRO_DIA.test(sinDesde) || OTRA_HORA.test(sinDesde);
+      const vitalDudoso = propio.neg || marca.duda || OTRO_DIA.test(sinDesde) || OTRA_HORA.test(sinDesde);
       for (const [campo, re, leer] of VITALES) {
         for (const m of s.matchAll(re)) {
           const item = leer(m);
@@ -551,7 +552,7 @@
       const sinFiebre = /sin fiebre|no (?:tengo|tiene|hay) fiebre/.test(s);
       const conFiebre = /(?:tengo|tiene|con|hay) (?:mucha |algo de )?fiebre/.test(claro);
       if (sinFiebre || conFiebre) {
-        if (marca.duda || OTRO_DIA.test(sinDesde) || (!sinFiebre && marca.neg)) omitido = true;
+        if (marca.duda || OTRO_DIA.test(sinDesde) || (!sinFiebre && propio.neg)) omitido = true;
         else vital('fiebre', sinFiebre ? { lista: 'registros', datos: { fiebre: 'no' }, etiqueta: 'Sin fiebre' } : { lista: 'registros', datos: { fiebre: 'si' }, etiqueta: 'Con fiebre' });
       }
 
