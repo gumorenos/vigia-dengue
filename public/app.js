@@ -6,6 +6,7 @@
   const V = window.Vistas;
   const C = window.Compartir;
   const R = window.Reporte;
+  const P = window.Provisional;
   const I = window.Idioma;
   const version = window.VIGIA_VERSION || null;
   const letraGrande = () => document.documentElement.classList.contains('letra-grande');
@@ -506,21 +507,28 @@
 
     let h = libro.pacientes.filter(p => p !== estado && L.senales(p).length).map(p =>
       `<div class="bloque rojo"><h2>${esc(nombreDe(p))} tiene una señal de alarma anotada</h2>${boton('activar', 'Ver ahora', 'peligro', p.id)}</div>`).join('');
-    const segunda = alarma ? '<em>Ve al hospital.</em>' : `<em>${TITULARES[s.fiebre.tipo]}</em>`;
-    const sub = !alarma && s.fiebre.tipo === 'bajo' ? 'Todavía no pasó: ahora hay que cuidarse más.' : s.detalle;
+    /* Reglas en prueba (solo en la versión de prueba). */
+    const prov = P.ACTIVO ? P.avisos(estado, ahora) : [];
+    const urgente = !alarma && prov.some(a => a.nivel === 'rojo');
+    const segunda = alarma || urgente ? '<em>Ve al hospital.</em>' : `<em>${TITULARES[s.fiebre.tipo]}</em>`;
+    const sub = urgente ? 'Por un dato que anotaste. No esperes tu cita.'
+      : !alarma && s.fiebre.tipo === 'bajo' ? 'Todavía no pasó: ahora hay que cuidarse más.' : s.detalle;
     /* La curva va en la franja de arriba. Si hay avisos, baja debajo de ellos
        para que no queden escondidos. */
     const revisar = s.fiebre.tipo === 'revisar';
-    const hayAvisos = meds.length || L.mencionaMetamizol(f.medicamentos) || orina || riesgo.length || alarma || revisar || !(dia >= 1) || dia > 10;
+    const hayAvisos = meds.length || L.mencionaMetamizol(f.medicamentos) || orina || riesgo.length || alarma || revisar || prov.length || !(dia >= 1) || dia > 10;
     const curva = V.curva(estado, ahora);
-    h += `<header class="titular hoy${alarma ? ' roja' : ''}" role="status">${marca(fechaHoy())}<h1>${dia >= 1 ? `Día ${dia}` : 'Hoy'}<br>${segunda}</h1><p>${esc(sub)}</p>${hayAvisos ? '' : curva}</header>`;
+    h += `<header class="titular hoy${alarma || urgente ? ' roja' : ''}" role="status">${marca(fechaHoy())}<h1>${dia >= 1 ? `Día ${dia}` : 'Hoy'}<br>${segunda}</h1><p>${esc(sub)}</p>${hayAvisos ? '' : curva}</header>`;
     const revisado = s.control.tipo === 'todo_no';
     const acciones = (s.nivel === 'rojo' ? boton('ver-alarma', 'Ver qué hacer', 'cta peligro lleno')
       : boton('empezar-control', revisado ? 'Revisar otra vez' : 'Revisar señales de alarma', 'cta principal'))
       + boton('elegir-signo', 'Tengo una señal de alarma', 'signo-alarma');
     /* Con una alarma, qué hacer va pegado al titular. */
     if (alarma) h += acciones;
+    if (urgente) h += verHospitales();
     h += bajoFranja();
+    h += prov.map(a => `<div class="bloque ${a.nivel}"><h3>${esc(a.titulo)}</h3><p>${esc(a.texto)}</p><p class="nota">Regla en prueba, por validar por un médico. Fuente: ${esc(a.fuente)}.</p></div>`).join('');
+    if (P.ACTIVO && !alarma && (s.fiebre.tipo === 'bajo' || s.fiebre.tipo === 'despues')) h += `<div class="bloque ambar"><p>${esc(P.NOTA_ALTA)}</p><p class="nota">Por validar por un médico. Fuente: ${esc(P.FUENTES.OPS)}.</p></div>`;
     /* La temperatura y lo marcado no coinciden: se pide revisar, sin tranquilizar. */
     if (revisar) h += `<div class="bloque ambar">${alarma ? `<h3>Revisa la temperatura</h3><p>${esc(L.avisoFiebre(s.fiebre))}</p>` : '<p>Si te sientes mal, ve al hospital sin esperar.</p>'}<p class="nota">Falta que un médico apruebe esto.</p><a class="boton" href="#anotar-temp">Anotar de nuevo</a></div>`;
     if (!(dia >= 1)) h += `<div class="bloque ambar"><p>Falta el día en que empezaste a sentirte mal.</p><a class="boton" href="#ficha">Completar la ficha</a></div>`;
@@ -603,7 +611,7 @@
        <div class="pistas"><span aria-hidden="true">Desliza para ajustar</span>${boton('escribir', 'Escribir el número')}</div>
        <fieldset><legend>¿Tienes fiebre?</legend>${fichas('v-fiebre', [['si', 'Sí'], ['no', 'No']])}</fieldset>
        ${cuandoCampo('v')}
-       <p class="nota">Paracetamol solo si tu médico te lo dijo. Con dengue no tomes ibuprofeno, aspirina ni otros antiinflamatorios.</p>
+       <p class="nota">Paracetamol solo si tu médico te lo dijo. Con dengue no tomes ibuprofeno, aspirina ni otros antiinflamatorios.${P.ACTIVO ? ' ' + P.NOTA_REMEDIO : ''}</p>
        <p class="nota">Falta que un médico apruebe esto.</p>`);
   }
 

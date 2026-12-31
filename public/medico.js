@@ -47,7 +47,15 @@
 
   /* Lo que se sabe de cada paciente a partir de lo que envió. */
   const situacion = p => {
-    if (p.datos) return L.prioridad(p.datos, Date.now());
+    if (p.datos) {
+      const s = L.prioridad(p.datos, Date.now());
+      const P = window.Provisional;
+      const prov = P && P.ACTIVO ? P.avisos(p.datos, Date.now()) : [];
+      if (!prov.length) return s;
+      const nivel = Math.max(s.nivel, prov.some(a => a.nivel === 'rojo') ? 3 : 2);
+      return { ...s, nivel, etiqueta: nivel === s.nivel ? s.etiqueta : nivel === 3 ? 'Revisar ya (regla en prueba)' : 'Revisar pronto',
+        motivos: [...prov.map(a => a.titulo + ' (por validar)'), ...s.motivos] };
+    }
     const motivo = p.dejo ? 'Dejó de compartir' : p.esperaCodigo ? 'Esperando que se vincule' : p.cerrado ? 'Seguimiento cerrado' : 'El código venció';
     return { nivel: -1, etiqueta: 'Sin datos', motivos: [motivo], ultimo: null };
   };

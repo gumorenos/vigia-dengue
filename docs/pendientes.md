@@ -13,6 +13,7 @@ Estado al 31/12/2026.
 - Diseño nuevo, gráfico de temperatura con los días 3 a 7 marcados, PDF creado por la app, lista de hospitales y ubicación.
 - Modo noche: sigue al celular y se puede cambiar en «Más» (en `staging`).
 - Frenos básicos del reporte anónimo y borrador de consentimiento (en `staging`).
+- Reglas en prueba, por validar (presión, llenado capilar, orina rojiza, hematocrito, 48 horas sin fiebre): solo en `staging` ([sección N](reglas-revision-medica.md)).
 - Panel del médico y «Compartir con mi médico» en Cloudflare, con datos inventados (en `staging`). PDF para la historia clínica desde el panel.
 
 ## Falta

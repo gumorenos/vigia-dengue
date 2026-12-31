@@ -91,6 +91,8 @@ Fuente: cartilla, más NTS 211 en lo del metamizol y las 6 horas. El suero oral,
 
 ## H. Cifras que se anotan y no avisan
 
+Esto describe la app publicada. En la versión de prueba, algunas ya avisan: ver la sección N.
+
 La temperatura, el pulso, la presión, el llenado capilar, el flujo urinario, el hematocrito, los leucocitos, las plaquetas, TGO, TGP y NS1, IgM o PCR se guardan y se grafican, **sin ningún aviso**. La app dice: «Los gráficos solo muestran lo que anotaste. No dicen si un número está bien o mal.»
 
 Tampoco avisa el color de la orina, aunque se anote «Rojizo» o «Marrón».
@@ -152,6 +154,23 @@ No fue una revisión regla por regla. Falta validarlos.
 | M3. Orina | Muestra cuántas veces anotó orina en el día, sin calificarlo. | ☐ De acuerdo ☐ Cambiar |
 | M4. Signo de alarma | «No esperes tu cita ni que confirmen que es dengue.» Ofrece llamar al 106, buscar hospitales en el mapa y ver las camas de dengue que reporta el Minsa, con aviso de que pueden no estar al día. | ☐ De acuerdo ☐ Cambiar |
 | M5. Prevención, hasta el día 10 | «Mosquitero de día y de noche, repelente para ti y tu familia, y sin agua estancada.» | ☐ De acuerdo ☐ Cambiar |
+
+## N. Reglas en prueba (solo en la versión de prueba)
+
+No están en la app publicada. Mira la última medida de las últimas 24 horas. Falta validarlas.
+
+| Cuándo | Qué dice la app | Fuente | Su decisión |
+| --- | --- | --- | --- |
+| N1. Presión máxima menor de 90, en adultos o sin edad anotada | «Ve al hospital ahora» | NTS 211 | ☐ De acuerdo ☐ Cambiar |
+| N2. Las dos cifras de presión con 20 o menos de diferencia, a cualquier edad | «Ve al hospital ahora» | NTS 211 | ☐ De acuerdo ☐ Cambiar |
+| N3. Llenado capilar de más de 2 segundos | «Ve al hospital ahora» | NTS 211 | ☐ De acuerdo ☐ Cambiar |
+| N4. Orina «Rojizo» | «Puede ser sangre. Ve al hospital ahora» | Guía de bolsillo del CDC | ☐ De acuerdo ☐ Cambiar |
+| N5. Hematocrito más alto que el anterior, por poco que sea | «Muestra este análisis a tu médico hoy. Si no puedes, ve al hospital» | NTS 211 (signo: hematocrito en aumento). ¿Desde qué subida? | ☐ De acuerdo ☐ Cambiar |
+| N6. Ya bajó la fiebre | «Para dar de alta, la OPS pide, entre otras cosas, 48 horas sin fiebre y sin remedios para la fiebre. Lo decide tu médico.» | Guía de la OPS | ☐ De acuerdo ☐ Cambiar |
+| N7. Ayuda del signo «Sangrado» | Suma «sangre en la orina o heces negras» | Guía de bolsillo del CDC | ☐ De acuerdo ☐ Cambiar |
+| N8. Al anotar la temperatura | «Si ya tomas un remedio recetado, pregunta antes de dejarlo» | Equipo | ☐ De acuerdo ☐ Cambiar |
+
+Sin regla, porque no hallamos una cifra oficial que podamos aplicar: plaquetas, pulso, temperatura, flujo urinario, leucocitos, TGO, TGP, orina «Marrón», presión mínima y presión máxima en niños.
 
 ## L. Lo que no está comprobado
 
