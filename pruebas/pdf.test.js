@@ -75,3 +75,10 @@ test('sin fecha de inicio, lo anotado sale en una lista', () => {
   assert.deepStrictEqual([m.dias.length, m.fuera.length, m.resumen[0].valor], [0, 1, 'Sin fecha']);
   assert.ok(texto(Pdf.hoja(m)).includes('38.4'));
 });
+
+test('la hoja sale sin nombre ni teléfono si no se marcan', () => {
+  const p = vacio({ nombre: 'Paciente Ficticia', telefono: '900000000' });
+  assert.strictEqual(modeloHoja(p, AHORA).nombre, 'Paciente Ficticia');
+  const m = modeloHoja(p, AHORA, { sinNombre: true });
+  assert.ok(!JSON.stringify(m).includes('Ficticia') && !JSON.stringify(m).includes('900000000'));
+});

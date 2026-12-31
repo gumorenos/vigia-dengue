@@ -1,2 +1,2 @@
 /* Lo escribe herramientas/version.js. No editar a mano. */
-self.VIGIA_VERSION = { huella: '7d512ca70f', fecha: '2026-12-30' };
+self.VIGIA_VERSION = { huella: 'f62d3ca5ae', fecha: '2026-12-30' };

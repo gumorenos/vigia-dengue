@@ -133,7 +133,8 @@ details.bloque p { margin-top: 8px; }
 .apilado small { font-size: 0.875rem; font-weight: 400; }
 .alto { min-height: 84px; }
 .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
-.rejilla.tres { grid-template-columns: 1fr 1fr 1fr; margin: 0 -20px; }
+.rejilla.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 -20px; }
+.rejilla.tres button { min-width: 0; overflow-wrap: anywhere; padding-inline: 2px; }
 .que-anotar { margin: 8px 0 0; }
 
 /* Listas de renglones */
@@ -282,6 +283,7 @@ nav a:focus-visible { outline: 3px solid var(--amarillo); outline-offset: -6px; 
 .alarma .columna > .principal { background: #fff; color: var(--rojo); min-height: 76px; font-size: 1.375rem; }
 .alarma .columna > .enlace { background: none; min-height: 48px; font-size: 1rem; }
 .alarma .nota { color: #fff; }
+.alarma .nota.prueba { background: #fff; color: #10262b; }
 .alarma .tarjeta .nota { color: var(--suave); }
 .alarma .pantalla > .aviso-medico { background: none; color: #fff; margin: 0; padding: 0 0 14px; border-top: 0; }
 .autoria { text-align: center; margin-top: 8px; }

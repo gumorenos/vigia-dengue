@@ -176,8 +176,9 @@
 
   /* Lo que sale en el PDF: datos arriba, un resumen de lo último y la tabla con
      los días anotados. Va en español, para el médico. */
-  function modeloHoja(p, ahora) {
-    const f = p.ficha;
+  /* Con `sinNombre` la hoja sale sin nombre ni teléfono, con la raya para llenar. */
+  function modeloHoja(p, ahora, opciones) {
+    const f = opciones && opciones.sinNombre ? { ...p.ficha, nombre: '', telefono: '' } : p.ficha;
     const cuandoPdf = ts => `${fechaCorta(ts)} ${L.horaLocal(ts)}`;
     const hay = v => v != null && v !== '';
     const raya = (v, sufijo) => hay(v) ? `${v}${sufijo || ''}` : '______';
@@ -308,16 +309,17 @@
   /* Los más cercanos en línea recta. Los que no tienen punto en el mapa no entran. */
   const masCercanos = (lista, lat, lon, cuantos = 8) => lista.filter(x => x[8])
     .map(x => ({ x, km: km(lat, lon, x) })).sort((a, b) => a.km - b.km).slice(0, cuantos);
-  const enMapa = x => x[8] ? `https://www.google.com/maps/search/?api=1&query=${x[8]},${x[9]}`
-    : 'https://www.google.com/maps/search/' + encodeURIComponent(`${x[3]}, ${x[2]}, ${x[0]}, Perú`);
+  /* Indicaciones hasta el lugar. Solo va el destino: el punto de partida lo pone
+     Google Maps y la app no lo envía. */
+  const comoLlegar = x => 'https://www.google.com/maps/dir/?api=1&destination=' + (x[8] ? `${x[8]},${x[9]}` : encodeURIComponent(`${x[3]}, ${x[2]}, ${x[0]}, Perú`));
   function lugar(x, fechaTablero, distancia, numero) {
     const lejos = distancia == null ? '' : distancia < 1 ? ' · a menos de 1 km' : ` · a ${Math.round(distancia)} km`;
     return `<article class="lugar"><h3>${numero ? `<span class="numero">${numero}</span> ` : ''}${esc(x[3])}</h3>
       <p class="nota">${[INSTITUCIONES[x[5]], esc(x[2])].filter(Boolean).join(' · ')}${lejos}</p>
       ${x[6] ? `<p class="nota">${esc(x[6])}</p>` : ''}
       ${x[10] ? `<p class="uviclin">Unidad de dengue (UVICLIN), según el Minsa al ${fechaTablero}</p>` : ''}
-      <div class="acciones">${x[7] ? `<a class="boton principal" href="tel:${x[7]}">Llamar ${telefonoTexto(x[7])}</a>` : '<p class="nota">Sin teléfono en el registro.</p>'}
-      <a class="boton" href="${enMapa(x)}" target="_blank" rel="noopener noreferrer">Ver en el mapa</a></div></article>`;
+      <div class="acciones">${x[7] ? `<a class="boton principal" href="tel:${x[7]}">Llamar ${telefonoTexto(x[7])}</a>` : '<p class="nota">Sin teléfono registrado.</p>'}
+      <a class="boton" href="${comoLlegar(x)}" target="_blank" rel="noopener noreferrer">Cómo llegar</a></div></article>`;
   }
 
   raiz.Vistas = { esc, telefonoTexto, masCercanos, porLugar, lugar, fechaCorta, cuando, curva, graficos, tablaCartilla, anotaciones, modeloHoja };
