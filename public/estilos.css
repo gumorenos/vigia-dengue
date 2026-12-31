@@ -384,6 +384,7 @@ input::-webkit-date-and-time-value { text-align: left; min-height: 1.4em; }
 .lugar h3 { margin: 0 0 4px; font-size: 1.25rem; }
 .lugar p { margin: 0 0 4px; }
 .lugar .uviclin { font-weight: 800; color: var(--acento); }
+.lugar .camas { font-weight: 800; }
 .lugar .acciones { display: grid; gap: 2px; margin: 12px -20px -18px; }
 .lugar .acciones .boton { margin: 0; }
 .lugar .acciones .nota { padding: 0 20px 6px; }

@@ -304,6 +304,7 @@
       ${ubicacion === 'sin-permiso' ? '<p class="error" role="alert">No diste permiso para ver tu ubicación. Elige tu departamento.</p>' : ''}
       ${ubicacion === 'error' ? '<p class="error" role="alert">No se pudo saber dónde estás. Elige tu departamento.</p>' : ''}
       <p class="nota">Tu ubicación no se guarda ni se envía.</p>
+      <p class="nota">Las camas cambian cada día. No esperes ni dejes de ir por lo que digan.</p>
       ${conGps ? listaPorUbicacion(fecha) : listaPorLugar(fecha)}
       <a class="boton" href="tel:106">Llamar al SAMU 106</a>
       <p class="nota">Hay hospitales del Minsa, de gobiernos regionales y de EsSalud, y centros con unidad de dengue. No hay clínicas privadas. Puede faltar alguno.</p>

@@ -301,7 +301,9 @@
   }
   /* Una fila de Hospitales.lista: 0 departamento, 1 provincia, 2 distrito,
      3 nombre, 4 es hospital, 5 institución, 6 dirección, 7 teléfono,
-     8 latitud, 9 longitud, 10 con unidad de dengue (UVICLIN), 11 código del distrito. */
+     8 latitud, 9 longitud, 10 con unidad de dengue (UVICLIN), 11 código del distrito,
+     12 camas de hospital [libres, total], 13 camas de dengue [libres, total];
+     0 si el tablero del Minsa no las trae. */
   const INSTITUCIONES = { M: 'Minsa', R: 'Gobierno Regional', E: 'EsSalud' };
   const telefonoTexto = t => /^9\d{8}$/.test(t) ? t.replace(/(\d{3})(\d{3})/, '$1 $2 ')
     : t.startsWith('01') ? `(01) ${t.slice(2, 5)} ${t.slice(5)}` : `(${t.slice(0, 3)}) ${t.slice(3, 6)} ${t.slice(6)}`;
@@ -312,12 +314,19 @@
   /* Indicaciones hasta el lugar. Solo va el destino: el punto de partida lo pone
      Google Maps y la app no lo envía. */
   const comoLlegar = x => 'https://www.google.com/maps/dir/?api=1&destination=' + (x[8] ? `${x[8]},${x[9]}` : encodeURIComponent(`${x[3]}, ${x[2]}, ${x[0]}, Perú`));
+  /* Camas libres según el tablero, siempre con la fecha del dato: no es lo que
+     hay en este momento. */
+  function camas(x, fechaTablero) {
+    const renglon = (texto, c) => c ? `<p class="camas">${texto}: ${c[0]} de ${c[1]}</p>` : '';
+    return x[12] || x[13] ? `${renglon('Camas libres para dengue', x[13])}${renglon('Camas libres de hospital, para cualquier enfermedad', x[12])}<p class="nota">Dato del Minsa del ${fechaTablero}. Hoy puede ser distinto.</p>` : '';
+  }
   function lugar(x, fechaTablero, distancia, numero) {
     const lejos = distancia == null ? '' : distancia < 1 ? ' · a menos de 1 km' : ` · a ${Math.round(distancia)} km`;
     return `<article class="lugar"><h3>${numero ? `<span class="numero">${numero}</span> ` : ''}${esc(x[3])}</h3>
       <p class="nota">${[INSTITUCIONES[x[5]], esc(x[2])].filter(Boolean).join(' · ')}${lejos}</p>
       ${x[6] ? `<p class="nota">${esc(x[6])}</p>` : ''}
       ${x[10] ? `<p class="uviclin">Unidad de dengue (UVICLIN), según el Minsa al ${fechaTablero}</p>` : ''}
+      ${camas(x, fechaTablero)}
       <div class="acciones">${x[7] ? `<a class="boton principal" href="tel:${x[7]}">Llamar ${telefonoTexto(x[7])}</a>` : '<p class="nota">Sin teléfono registrado.</p>'}
       <a class="boton" href="${comoLlegar(x)}" target="_blank" rel="noopener noreferrer">Cómo llegar</a></div></article>`;
   }

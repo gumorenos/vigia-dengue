@@ -20,6 +20,7 @@ Estado al 31/12/2026.
 - Aviso en el panel cuando alguien pasa a signo de alarma: número en la pestaña y aviso del navegador mientras la página siga abierta (en `staging`).
 - Al dejar de compartir se borra del consultorio lo que envió el paciente; quedan su nombre, el alta y las pruebas del torniquete (en `staging`).
 - Reportes: mapa por distrito, trampa contra envíos automáticos y aviso cuando la lista se corta (en `staging`).
+- Camas libres por hospital en la lista, con la fecha del dato.
 - El autor de la cartilla dio su permiso (lo confirmó Gustavo el 30/12/2026).
 
 ## Falta
@@ -48,14 +49,13 @@ Estado al 31/12/2026.
 ### Hospitales
 
 - Lista de hospitales y UVICLIN: publicada (ver [datos de hospitales](datos-hospitales.md)). Falta probar los teléfonos y actualizarla cada mes.
-- Camas libres por hospital: no se encontró un dato oficial, por establecimiento y al día, que la app pueda leer. No se muestra.
+- Camas libres por hospital: la app muestra las del tablero del Minsa al 29/12/2026. No se actualizan solas: hay que volver a copiarlas.
 
 ### Sin construir
 
 - Botón de errores: espera el correo.
 - Reporte anónimo, antes de encenderlo de verdad: revisión de un abogado ([borrador](consentimiento-y-ley-29733.md)), quién responde por los datos y quién lo lee. Ya tiene frenos básicos; para abrirlo al público conviene un verificador de personas (Turnstile), que pide una clave creada por Gustavo en Cloudflare.
 - Panel con datos reales: una cuenta por médico, registro de quién entra y qué ve, plazo para borrar, copias de la base, revisión legal y decidir quién responde por los datos. El de `staging` es solo para mostrar.
-- Aviso al médico por SMS o WhatsApp: son servicios de pago.
 - Enlace con la historia clínica: la descarga actual es provisional.
 
 ### Piloto
