@@ -123,7 +123,7 @@ node --test pruebas/*.test.js
 
 ## Camas de dengue
 
-La lista de hospitales muestra las camas libres que daba el «Tablero de camas dengue» del Minsa (fuente RENOXI-CAMAS) al 29/12/2026, siempre con esa fecha, y enlaza el tablero. No se actualizan solas: el tablero no ofrece una vía para que otra app lea los datos, así que se copian a mano ([cómo](docs/datos-hospitales.md)). No encontramos una fuente oficial de camas en tiempo real.
+La lista de hospitales muestra las camas libres según el «Tablero de camas dengue» del Minsa (fuente RENOXI-CAMAS), cada cifra con su fecha, y enlaza el tablero. Un lector en Cloudflare ([`lector-camas/`](lector-camas/worker.mjs)) las lee dos veces al día por el enlace público del tablero; no es una vía oficial y puede dejar de funcionar ([cómo](docs/datos-hospitales.md)). No encontramos una fuente oficial de camas en tiempo real.
 
 ## Autor
 

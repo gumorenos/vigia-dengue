@@ -15,7 +15,8 @@ test('no lista el establecimiento que el registro marca de baja', () => {
 });
 test('cada fila está completa y los teléfonos se pueden marcar', () => {
   for (const x of H.lista) {
-    assert.strictEqual(x.length, 14);
+    assert.strictEqual(x.length, 15);
+    assert.ok(Number.isInteger(x[14]) && x[14] > 0, x[3]);
     for (const c of [x[12], x[13]]) if (c) assert.ok(c[1] > 0 && c[0] >= 0 && c[0] <= c[1], x[3]);
     assert.ok(x[0] && x[2] && x[3], x.join('|'));
     assert.match(x[7], /^(\d{9})?$/, x[3]);
@@ -24,8 +25,8 @@ test('cada fila está completa y los teléfonos se pueden marcar', () => {
 });
 test('las camas son las del tablero, y «Departamental» no cuenta como hospital de salud mental', () => {
   const uno = nombre => H.lista.find(x => x[3] === nombre);
-  assert.deepStrictEqual(uno('Hospital de Apoyo Departamental Cusco').slice(12), [[73, 290], 0]);
-  assert.deepStrictEqual(uno('Hospital Departamental de Huancavelica').slice(12), [[54, 101], 0]);
+  assert.deepStrictEqual(uno('Hospital de Apoyo Departamental Cusco').slice(12, 14), [[73, 290], 0]);
+  assert.deepStrictEqual(uno('Hospital Departamental de Huancavelica').slice(12, 14), [[54, 101], 0]);
   assert.deepStrictEqual(uno('Hospital Regional de Ayacucho Miguel Ángel Mariscal Llerena')[12], [60, 225]);
   assert.strictEqual(H.lista.filter(x => x[12]).length, 141);
   assert.strictEqual(H.lista.filter(x => x[13]).length, 89);

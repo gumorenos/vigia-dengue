@@ -20,7 +20,7 @@ Estado al 31/12/2026.
 - Aviso en el panel cuando alguien pasa a signo de alarma: número en la pestaña y aviso del navegador mientras la página siga abierta (en `staging`).
 - Al dejar de compartir se borra del consultorio lo que envió el paciente; quedan su nombre, el alta y las pruebas del torniquete (en `staging`).
 - Reportes: mapa por distrito, trampa contra envíos automáticos y aviso cuando la lista se corta (en `staging`).
-- Camas libres por hospital en la lista, con la fecha del dato.
+- Camas libres por hospital en la lista, con la fecha del dato, leídas solas del tablero del Minsa dos veces al día.
 - El autor de la cartilla dio su permiso (lo confirmó Gustavo el 30/12/2026).
 
 ## Falta
@@ -49,7 +49,7 @@ Estado al 31/12/2026.
 ### Hospitales
 
 - Lista de hospitales y UVICLIN: publicada (ver [datos de hospitales](datos-hospitales.md)). Falta probar los teléfonos y actualizarla cada mes.
-- Camas libres por hospital: la app muestra las del tablero del Minsa al 29/12/2026. No se actualizan solas: hay que volver a copiarlas.
+- Camas libres: la lectura diaria usa el enlace público del tablero, sin garantía del Minsa. Si publica uno nuevo, hay que actualizar el lector ([cómo](datos-hospitales.md)).
 
 ### Sin construir
 
