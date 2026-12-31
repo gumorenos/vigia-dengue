@@ -42,7 +42,7 @@ Para frenar envíos repetidos hay una tabla aparte (`frenos`) con una marca de l
 Está preparado pero apagado. No se creó la base de producción ni se puso ninguna clave.
 
 1. Tener lo de la sección «Falta antes de encenderlo de verdad».
-2. Crear otra base D1, distinta de la de prueba. La puede crear Claude cuando se decida.
+2. Crear otra base D1, distinta de la de prueba. Se crea cuando se decida.
 3. Poner en el proyecto de producción (`vigia-dengue`) el secreto `REPORTES_CLAVE`, de 16 caracteres o más, desde el panel de Cloudflare. La pone quien responde por los datos; no va en el repo ni en el chat.
 4. En `public/reporte.js`: `PRODUCCION = true` y el nombre en `RESPONSABLE`. Correr `node herramientas/version.js` y ajustar la prueba que hoy exige que esté apagado fuera de staging.
 5. En el `wrangler.toml` de `main`, reemplazar el bloque de prueba por este:
