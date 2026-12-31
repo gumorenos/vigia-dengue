@@ -18,6 +18,7 @@
   const CLAVE_COPIA = 'vigia-dengue:ultima-copia';
   const CLAVE_REPORTE = 'vigia-dengue:reporte';
   const CLAVE_LETRA = 'vigia-dengue:letra';
+  const CLAVE_AVISOS = 'vigia-dengue:avisos';
   /* Preferencias, no datos de salud: «Borrar todos los datos» las deja. */
   const PREFERENCIAS = ['vigia-dengue:idioma', CLAVE_LETRA, 'vigia-dengue:noche'];
   const app = document.getElementById('app');
@@ -827,18 +828,74 @@
     return dia >= 1 ? Math.max(3, 11 - dia) : 10;
   };
 
+  /* Notificaciones con la app cerrada. Lo guardado aquí: {destino, horas, hasta}. */
+  const avisosActivos = () => { const a = leer(CLAVE_AVISOS); return a && a.destino && Array.isArray(a.horas) && a.hasta > Date.now() ? a : null; };
+
+  function notificaciones() {
+    const soporte = window.Avisos ? window.Avisos.soporte(window) : 'no';
+    if (soporte === 'si') window.Avisos.preparar();
+    return soporte;
+  }
+
   function vistaRecordatorios() {
     const horas = libro.recordatorios.horas;
     const dias = diasSugeridos();
-    return `<header class="titular">${atras()}<h1>Avisos para no olvidar</h1><p>El calendario de tu celular te avisa cada día.</p></header>
+    const soporte = notificaciones();
+    const activos = avisosActivos();
+    return `<header class="titular">${atras()}<h1>Avisos para no olvidar</h1><p>Elige las horas y cómo quieres que te avisemos.</p></header>
       ${avisoMas ? `<div class="bloque" role="status"><p>${esc(avisoMas)}</p></div>` : ''}
+      ${activos ? `<div class="bloque"><h3>Notificaciones activadas</h3><p>Hasta el ${L.fechaDMA(L.fechaLocal(activos.hasta))}, a las ${esc(activos.horas.join(' · '))}.</p>${boton('probar-aviso', 'Enviar un aviso de prueba')}${boton('apagar-avisos', 'Apagar las notificaciones', 'enlace rojo-texto')}</div>` : ''}
+      ${soporte === 'instalar' ? '<div class="bloque"><h3>iPhone</h3><p>Para recibir notificaciones, primero pon la app en la pantalla de inicio y ábrela desde ahí. Necesita iOS 16.4 o más nuevo.</p><a class="boton" href="#instalar">Cómo ponerla</a></div>' : ''}
       <form id="f-recordar" class="entrada" novalidate>
         <div class="dos horas">${[0, 1, 2, 3].map(i => `<label for="r-h${i}">Hora ${i + 1}<input type="time" id="r-h${i}" name="r-h${i}" value="${horas[i] || ''}"></label>`).join('')}</div>
         ${campo('r-dias', 'Por cuántos días', `value="${dias}" inputmode="numeric" autocomplete="off"`)}
-        <p class="error" role="alert"></p><button class="principal">Poner en mi calendario</button></form>
-      <p class="nota">Se descarga un archivo: ábrelo con tu calendario. El aviso no lleva nombre ni datos, pero sí dice «Vigía Dengue».</p>
+        <p class="error" role="alert"></p>
+        ${soporte === 'si' ? `<button class="principal" name="via" value="notificacion">${activos ? 'Guardar las horas nuevas' : 'Avisarme con notificaciones'}</button>` : ''}
+        <button class="${soporte === 'si' ? '' : 'principal'}" name="via" value="calendario">Poner en mi calendario</button></form>
+      ${soporte === 'si' ? '<p class="nota">La notificación llega aunque la app esté cerrada, pero necesita internet y puede demorar. Para eso, un servidor fuera del Perú guarda solo las horas y un código de este celular. No guarda tu nombre ni lo que anotas.</p>' : ''}
+      ${soporte === 'no' ? '<p class="nota">Este navegador no permite notificaciones. Usa el calendario.</p>' : ''}
+      <p class="nota">Con el calendario se descarga un archivo: ábrelo con tu calendario. El aviso no lleva nombre ni datos, pero sí dice «Vigía Dengue».</p>
       <details class="bloque"><summary>Usar Google Calendar</summary><p class="nota">Toca cada hora para agregarla. Si cambias las horas, guarda primero con el botón de arriba.</p>
         <div class="rapidas">${horas.map(h => `<a class="boton" href="${esc(D.enlaceGoogle(h, dias, Date.now()))}" target="_blank" rel="noopener noreferrer">${h}</a>`).join('')}</div></details>`;
+  }
+
+  /* Lo que se muestra al terminar, si la persona sigue en esa pantalla. */
+  function decirAviso(texto) {
+    avisoMas = texto;
+    if (capa.hidden && vistaActual() === 'recordatorios') { pintarEnSitio(); window.scrollTo(0, 0); }
+  }
+
+  let activando = false;
+  async function activarAvisos(horas, dias) {
+    if (activando) return;
+    activando = true;
+    const hasta = Date.now() + dias * 86400000;
+    try {
+      /* Primero el permiso: tiene que pedirse justo al tocar el botón. */
+      const pedido = window.Avisos.activar(horas, hasta);
+      decirAviso('Activando las notificaciones…');
+      const destino = await pedido;
+      escribir(CLAVE_AVISOS, { destino, horas, hasta });
+      decirAviso('Listo. Te avisaremos aunque la app esté cerrada.');
+    } catch (e) { decirAviso(e.message); }
+    activando = false;
+  }
+
+  /* Al abrir la app: las horas al día en el servidor, o se olvida lo que ya no vale. */
+  async function revisarAvisos() {
+    const guardado = leer(CLAVE_AVISOS);
+    if (!guardado || !window.Avisos) return;
+    const activos = avisosActivos();
+    try {
+      const destino = activos && window.Avisos.soporte(window) === 'si' ? await window.Avisos.ponerAlDia(activos) : null;
+      if (destino && destino === activos.destino) return;
+      if (destino) escribir(CLAVE_AVISOS, { ...activos, destino });
+      else {
+        if (guardado.destino) window.Avisos.apagar(guardado.destino);
+        escribir(CLAVE_AVISOS, null);
+      }
+      if (capa.hidden && vistaActual() === 'recordatorios') pintarEnSitio();
+    } catch (e) { /* se intenta la próxima vez */ }
   }
 
   function vistaCopia() {
@@ -862,7 +919,7 @@
 
   function vistaPrivacidad() {
     return `<header class="titular">${atras()}<h1>¿Quién ve tus datos?</h1></header>
-      <div class="bloque"><p>Todo queda en este celular. No necesitas cuenta.</p><p>Salen del celular solo si tú los envías, compartes, imprimes, copias o aceptas compartirlos con tu médico.</p><p>Si pides los hospitales más cercanos, tu ubicación solo se usa en este celular. No se guarda ni se envía.</p><p>Si además abres el mapa de esa pantalla, quien da el mapa (OpenStreetMap) puede ver la zona donde estás.</p>${R.ACTIVO ? '<p>El reporte anónimo solo se envía cuando tocas «Enviar», y no lleva tu nombre.</p>' : ''}</div>
+      <div class="bloque"><p>Lo que anotas queda en este celular. No necesitas cuenta.</p><p>Salen del celular solo si tú los envías, compartes, imprimes, copias o aceptas compartirlos con tu médico.</p><p>Si pides los hospitales más cercanos, tu ubicación solo se usa en este celular. No se guarda ni se envía.</p><p>Si activas las notificaciones, un servidor fuera del Perú guarda solo las horas y un código de este celular, hasta que las apagas o terminan los días.</p><p>Si además abres el mapa de esa pantalla, quien da el mapa (OpenStreetMap) puede ver la zona donde estás.</p>${R.ACTIVO ? '<p>El reporte anónimo solo se envía cuando tocas «Enviar», y no lleva tu nombre.</p>' : ''}</div>
       <p class="nota">La app anota y avisa. No dice qué enfermedad tienes ni reemplaza al médico.</p>
       ${boton('borrar-todo', 'Borrar todos los datos', 'peligro')}`;
   }
@@ -1206,13 +1263,14 @@
     }
   };
 
-  function recordar(form) {
+  function recordar(form, via) {
     const horas = [0, 1, 2, 3].map(i => form.elements['r-h' + i].value).filter(D.horaValida);
     if (!horas.length) throw new Error('Anota al menos una hora.');
     const dias = leerNumero(form, 'r-dias', 'los días', 1, 30, true);
     if (dias === null) throw new Error('Anota cuántos días.');
     libro.recordatorios = D.limpiarRecordatorios({ horas });
     guardarLibro();
+    if (via === 'notificacion') return activarAvisos(libro.recordatorios.horas, dias);
     descargar('vigia-dengue-recordatorios.ics', 'text/calendar', D.ics(libro.recordatorios.horas, dias, Date.now()));
     avisoMas = 'Archivo creado. Ábrelo con tu calendario para agregar los avisos.';
     pintar(); window.scrollTo(0, 0);
@@ -1257,7 +1315,7 @@
     /* Un formulario pintado para otro paciente no se guarda. */
     if (form.dataset.paciente && form.dataset.paciente !== estado.id) return pintar();
     try {
-      if (form.id === 'f-recordar') return recordar(form);
+      if (form.id === 'f-recordar') return recordar(form, e.submitter && e.submitter.value);
       if (form.id === 'f-codigo') return revisarCodigo(form);
       if (form.id === 'f-reporte') return enviarReporte(form);
       if (form.id === 'f-dictar') {
@@ -1368,6 +1426,23 @@
       pintarEnSitio();
     },
     noche() { window.Tema.alternar(); pintarEnSitio(); },
+    async 'apagar-avisos'() {
+      const a = leer(CLAVE_AVISOS);
+      escribir(CLAVE_AVISOS, null);
+      decirAviso('Notificaciones apagadas.');
+      if (a) await window.Avisos.apagar(a.destino);
+    },
+    async 'probar-aviso'() {
+      const a = avisosActivos();
+      if (!a) return;
+      try {
+        const r = await window.Avisos.probar(a.destino);
+        decirAviso(r.ok ? 'Enviamos un aviso de prueba. Debe llegar en unos segundos.' : 'No se pudo enviar el aviso de prueba. Apaga las notificaciones y actívalas otra vez.');
+      } catch (e) {
+        if (e.estado === 404) { await revisarAvisos(); return decirAviso('Espera un momento e inténtalo otra vez.'); }
+        decirAviso(e.estado === 429 ? 'Espera un minuto antes de probar otra vez.' : 'No se pudo enviar. Revisa tu internet.');
+      }
+    },
     actualizar() { location.reload(); },
     'enviar-ahora'() { if (estado.vinculo) { estado.vinculo.pendiente = true; guardarLibro(); enviarPendientes(); } },
     'cancelar-compartir'() { consentimiento = null; sesion(CLAVE_INVITACION, null); ir('mas'); },
@@ -1471,6 +1546,8 @@
     'borrar-todo'() {
       if (libro.pacientes.some(p => p.vinculo)) return brindis('Primero deja de compartir con el médico.');
       if (!confirmar('borrar-todo', pintarEnSitio)) return;
+      const avisos = leer(CLAVE_AVISOS);
+      if (avisos && window.Avisos) window.Avisos.apagar(avisos.destino);
       libro = D.limpiarLibro(null); borrador = {}; avisoMas = ''; danado = false;
       try { Object.keys(localStorage).filter(k => k.startsWith('vigia-dengue:') && !PREFERENCIAS.includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { guarda = false; }
       elegirActivo(); ir('hoy');
@@ -1608,7 +1685,7 @@
   tomarInvitacion();
   /* Al actualizar con mala señal puede llegar la portada anterior, que no pide
      los archivos nuevos: se cargan aquí y se vuelve a pintar. */
-  for (const [nombre, archivo] of [['Tema', 'tema.js'], ['Distritos', 'distritos.js'], ['Ubicacion', 'ubicacion.js'], ['Mapa', 'mapa.js']]) {
+  for (const [nombre, archivo] of [['Tema', 'tema.js'], ['Distritos', 'distritos.js'], ['Ubicacion', 'ubicacion.js'], ['Mapa', 'mapa.js'], ['Avisos', 'avisos.js']]) {
     if (window[nombre]) continue;
     const s = document.createElement('script');
     s.src = archivo;
@@ -1620,6 +1697,8 @@
   buscarVersion();
   if (['compartir', 'mas'].includes(vistaActual())) revisarServidor();
   enviarPendientes();
+  revisarAvisos();
+  window.addEventListener('online', () => { revisarAvisos(); });
   window.addEventListener('online', () => { enviarPendientes(); if (vistaActual() === 'compartir') revisarServidor(); });
 
   /* Sin conexión: solo funciona desde una dirección web segura. */

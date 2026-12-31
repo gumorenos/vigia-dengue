@@ -3,8 +3,8 @@
    demoró, sus archivos salen de la copia sin volver a esperar. */
 const ESPERA = 2000;
 let lentoHasta = 0;
-const VERSION = 'vigia-dengue-d679d938f5';
-const ARCHIVOS = ['./', 'estilos.css', 'tema.js', 'fuentes/archivo-400.woff2', 'fuentes/archivo-600.woff2', 'fuentes/archivo-800.woff2', 'dibujos.js', 'version.js', 'idioma.js', 'logica.js', 'provisional.js', 'datos.js', 'vistas.js', 'compartir.js', 'reporte.js', 'pdf.js', 'hospitales.js', 'camas.js', 'distritos.js', 'ubicacion.js', 'mapa.js', 'app.js', 'manifest.webmanifest',
+const VERSION = 'vigia-dengue-b11da1ebe9';
+const ARCHIVOS = ['./', 'estilos.css', 'tema.js', 'fuentes/archivo-400.woff2', 'fuentes/archivo-600.woff2', 'fuentes/archivo-800.woff2', 'dibujos.js', 'version.js', 'idioma.js', 'logica.js', 'provisional.js', 'datos.js', 'vistas.js', 'compartir.js', 'reporte.js', 'pdf.js', 'hospitales.js', 'camas.js', 'avisos.js', 'distritos.js', 'ubicacion.js', 'mapa.js', 'app.js', 'manifest.webmanifest',
   'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png', 'iconos/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -40,4 +40,14 @@ self.addEventListener('fetch', e => {
     const espera = new Promise(ok => setTimeout(() => { if (navega && !llego) lentoHasta = Date.now() + 10000; ok(guardado); }, ESPERA));
     return Promise.race([red.then(r => sirve(r) ? r : guardado), espera]).catch(() => guardado);
   })());
+});
+
+/* Notificaciones a hora fija (ver avisos.js). Llegan vacías: el texto es este. */
+self.addEventListener('push', e => {
+  e.waitUntil(self.registration.showNotification('Vigía Dengue', { body: 'Es hora de anotar tus controles.', icon: 'iconos/icono-192.png', tag: 'vigia-dengue-aviso', renotify: true }));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(abiertas => abiertas.length ? abiertas[0].focus() : self.clients.openWindow('./')));
 });

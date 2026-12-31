@@ -1,0 +1,16 @@
+# Avisos a hora fija. Se publica aparte de la app:
+#   npx wrangler d1 execute vigia-dengue-avisos --remote --file avisos/esquema.sql
+#   npx wrangler deploy -c avisos/wrangler.toml
+# La clave con la que firma la crea él mismo la primera vez y queda en su base.
+name = "vigia-dengue-avisos"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[triggers]
+crons = ["* * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vigia-dengue-avisos"
+database_id = "c78261cc-cd87-4fc4-85d4-632bcce2ceed"
