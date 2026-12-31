@@ -337,7 +337,7 @@
       <p class="nota">Falta que un médico apruebe esta información.</p>`;
   }
 
-  /* ---------- Reporte anónimo (solo en staging: ver reporte.js) ---------- */
+  /* ---------- Reporte anónimo (hoy solo en staging: ver reporte.js) ---------- */
   let avisoReporte = '';
   let lugarReporte = { departamento: '', distrito: '' };
   function vistaReporte() {
@@ -346,16 +346,25 @@
       ${R.PRUEBA ? '<div class="bloque ambar"><p><strong>Esto es una prueba.</strong></p><p>Usa datos inventados. Cualquiera con la dirección de esta página puede ver lo que llega.</p></div><a class="boton" href="reportes.html">Ver lo que llegó</a>' : ''}`;
     if (estado.ejemplo) return `${cabeza}<div class="bloque"><p>Con los datos de ejemplo no se envía nada.</p></div>`;
     const d = R.armar(estado, lugarReporte.distrito, Date.now());
-    /* En la prueba se puede enviar varias veces; de verdad, una por semana. */
-    if (!R.PRUEBA && (leer(CLAVE_REPORTE) || {})[estado.id] === d.semana) return `${cabeza}<div class="bloque"><p>Ya enviaste el reporte de ${esc(nombreDe(estado))} de esta semana.</p></div>`;
+    /* Uno por paciente y por semana. */
+    if ((leer(CLAVE_REPORTE) || {})[estado.id] === d.semana) return `${cabeza}<div class="bloque"><p>Ya enviaste el reporte de ${esc(nombreDe(estado))} de esta semana.</p></div>`;
     if (!d.edad || !d.dia) return `${cabeza}<div class="bloque ambar"><p>Faltan la edad o la fecha en que empezaron los síntomas.</p><a class="boton" href="#ficha">Completar la ficha</a></div>`;
     return `${cabeza}<div class="bloque"><h3>Se envía solo esto</h3><ul>
         <li>Departamento y distrito</li><li>Semana: ${d.semana}</li><li>Edad: ${d.edad} años</li><li>Día de enfermedad: ${d.dia}</li><li>Signo de alarma: ${d.alarma ? 'sí' : 'no'}</li></ul>
         <p class="nota">No se envían tu nombre, DNI, teléfono ni ubicación. La app no guarda tu dirección de internet con el reporte.</p></div>
       <form id="f-reporte" data-paciente="${estado.id}" class="entrada" novalidate>
         ${campoLugar()}
+        <div class="bloque"><h3>Antes de enviar</h3>
+          <p>Sirve para contar en qué distritos hay más dengue. Si no lo envías, la app funciona igual.</p>
+          <p${R.RESPONSABLE ? ' data-sin-traducir' : ''}>${esc(quienRecibe())}</p>
+          <p>Se guarda fuera del Perú. Como no lleva tu nombre, después no se puede buscar ni borrar.</p>
+          <p>Para frenar envíos repetidos, se guarda una marca de tu conexión que sirve solo por ese día.</p>
+          <p class="nota">Texto en borrador. Falta que lo revise un abogado.</p></div>
+        <label class="casilla" for="x-acepto"><input type="checkbox" id="x-acepto" name="x-acepto">Acepto enviar estos datos</label>
         <p class="error" role="alert">${esc(avisoReporte)}</p><button class="principal">Enviar reporte anónimo</button></form>`;
   }
+
+  const quienRecibe = () => R.RESPONSABLE ? `Los datos los recibe ${R.RESPONSABLE}.` : 'Falta decidir quién recibe los datos.';
 
   /* El lugar se elige de la lista oficial: no hay texto libre. */
   function campoLugar() {
@@ -371,6 +380,7 @@
     const datos = R.armar(estado, lugarReporte.distrito, Date.now());
     const error = form.querySelector('.error');
     if (!datos.distrito) { error.textContent = 'Elige el departamento y el distrito.'; return; }
+    if (!form.querySelector('#x-acepto').checked) { error.textContent = 'Marca que aceptas enviar estos datos.'; return; }
     const id = estado.id, enviar = form.querySelector('button.principal');
     enviar.disabled = true;
     try {
@@ -382,7 +392,7 @@
       if (vistaActual() === 'reporte') pintarEnSitio();
     } catch (e) {
       enviar.disabled = false;
-      error.textContent = e.sinRed ? 'No hay conexión. Inténtalo de nuevo.' : 'No se pudo enviar el reporte.';
+      error.textContent = e.sinRed ? 'No hay conexión. Inténtalo de nuevo.' : e.estado === 429 ? 'Hoy ya se enviaron muchos reportes desde tu conexión. Prueba mañana.' : 'No se pudo enviar el reporte.';
     }
   }
 

@@ -87,8 +87,34 @@ test('la prueba de staging no pide clave, y solo en su dirección', async () => 
   assert.strictEqual((await resumen(en('vigia-dengue.pages.dev'), env)).status, 401);
 });
 
-test('la configuración de prueba no llega a producción', () => {
+test('una conexión no puede enviar sin límite, y la marca dura un día', async () => {
+  const { recibir, MAXIMO_DIA } = await import('../servidor/reportes.mjs');
+  const env = encendida();
+  const desde = ip => new Request('https://x/api/reportes', { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip }, body: JSON.stringify(bueno) });
+  for (let i = 0; i < MAXIMO_DIA; i++) assert.strictEqual((await recibir(desde('203.0.113.7'), env, AHORA)).status, 201);
+  assert.strictEqual((await recibir(desde('203.0.113.7'), env, AHORA)).status, 429);
+  assert.strictEqual((await recibir(desde('203.0.113.8'), env, AHORA)).status, 201);
+  const filas = async sql => (await env.DB.prepare(sql).all()).results;
+  assert.strictEqual((await filas('SELECT * FROM reportes')).length, MAXIMO_DIA + 1);
+  assert.doesNotMatch(JSON.stringify([await filas('SELECT * FROM frenos'), await filas('SELECT * FROM reportes')]), /203\.0\.113/);
+  assert.strictEqual((await recibir(desde('203.0.113.7'), env, AHORA + 86400000)).status, 201);
+  assert.deepStrictEqual((await filas('SELECT dia, veces FROM frenos')).map(x => [x.dia, x.veces]), [['2026-12-31', 1]]);
+  assert.strictEqual((await filas('SELECT * FROM azar')).length, 1);
+});
+
+test('no acepta envíos hechos desde otra página', async () => {
+  const { recibir } = await import('../servidor/reportes.mjs');
+  const desde = origen => new Request('https://x/api/reportes', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origen }, body: JSON.stringify(bueno) });
+  const env = encendida();
+  assert.strictEqual((await recibir(desde('https://otra.example'), env, AHORA)).status, 403);
+  assert.strictEqual(env.DB.usos, 0);
+  assert.strictEqual((await recibir(desde('https://x'), env, AHORA)).status, 201);
+});
+
+test('en producción solo se enciende con las dos llaves puestas, y sin la prueba', () => {
+  if (R.PRODUCCION) assert.ok(R.RESPONSABLE, 'falta decir quién responde por los datos');
   if (process.env.CF_PAGES_BRANCH !== 'main') return;
   const config = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'wrangler.toml'), 'utf8');
-  assert.doesNotMatch(config, /REPORTES_|d1_databases/);
+  assert.doesNotMatch(config, /^(?!\s*#).*(REPORTES_PRUEBA|vigia-dengue-reportes-staging|75d2b828)/m);
+  assert.strictEqual(/^\s*REPORTES_ANONIMOS\s*=/m.test(config), R.PRODUCCION);
 });

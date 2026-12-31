@@ -4,11 +4,13 @@
 
 ## Qué envía
 
-La persona toca «Enviar reporte anónimo» y se manda solo: código del distrito (elegido de una lista), semana epidemiológica, rango de edad, día de enfermedad y si anotó un signo de alarma. Sin nombre, DNI, teléfono ni ubicación. No hay ningún campo de texto libre.
+La persona marca que acepta, toca «Enviar reporte anónimo» y se manda solo: código del distrito (elegido de una lista), semana epidemiológica, rango de edad, día de enfermedad y si anotó un signo de alarma. Sin nombre, DNI, teléfono ni ubicación. No hay ningún campo de texto libre.
 
 ## Qué se guarda y quién lo ve
 
-Una base D1 de Cloudflare guarda una fila por envío: departamento, distrito, semana, rango de edad, día y alarma. No guarda la dirección de internet ni la hora exacta, aunque Cloudflare ve la dirección al recibir el envío, como en cualquier página.
+Una base D1 de Cloudflare guarda una fila por envío: departamento, distrito, semana, rango de edad, día y alarma. El reporte no lleva la dirección de internet ni la hora exacta, aunque Cloudflare ve la dirección al recibir el envío, como en cualquier página.
+
+Para frenar envíos repetidos hay una tabla aparte (`frenos`) con una marca de la conexión: un resumen (SHA-256) de la dirección revuelta con un número al azar del día y, si existe, la clave secreta. No se puede unir con un reporte. Sirve solo ese día y las marcas viejas se borran con el siguiente envío o consulta. Quien tenga acceso a la base el mismo día podría adivinar una dirección probando muchas; con la clave secreta puesta, además necesitaría la clave.
 
 `reportes.html` muestra el conteo por semana y distrito (la edad y el día se guardan, pero todavía no se muestran). No son casos confirmados ni reemplazan la vigilancia oficial.
 
@@ -17,10 +19,17 @@ Una base D1 de Cloudflare guarda una fila por envío: departamento, distrito, se
 
 ## Falta antes de encenderlo de verdad
 
-- Protección contra envíos falsos o repetidos (límite por minuto en Cloudflare o un verificador de personas). Hoy cualquiera podría inflar un distrito.
-- Revisión de la Ley 29733 (datos de salud), texto de consentimiento y responsable de los datos.
+- Que un abogado revise [el borrador de consentimiento y la nota sobre la Ley 29733](consentimiento-y-ley-29733.md) y decidir quién responde por los datos.
+- Si se abre al público, sumar un verificador de personas (Turnstile de Cloudflare). Los frenos de hoy no impiden que alguien invente datos.
 - Acordar con la red de salud o la DIRESA quién lo lee y para qué.
 - La lista de distritos viene de los límites del IGN y puede no incluir los creados después de 2020.
+
+## Frenos que ya tiene
+
+- Un reporte por paciente y por semana en cada celular (se puede saltar borrando los datos de la app).
+- Hasta 20 envíos aceptados por conexión al día. Varias personas pueden compartir una conexión (redes móviles, una posta), por eso no es más bajo.
+- No se aceptan envíos hechos desde otra página web. Un programa puede saltarse esta revisión.
+- Solo se aceptan los campos conocidos, con distritos de la lista oficial.
 
 ## Cómo está armada la prueba
 
@@ -30,6 +39,22 @@ Una base D1 de Cloudflare guarda una fila por envío: departamento, distrito, se
 
 ## Cómo encenderlo de verdad
 
-1. Crear otra base D1, distinta de la de prueba, y conectarla como `DB` en el `wrangler.toml` de `main`, con `REPORTES_ANONIMOS` = `on` y sin `REPORTES_PRUEBA`.
-2. Poner en el proyecto de producción el secreto `REPORTES_CLAVE` (16 caracteres o más), desde el panel de Cloudflare.
-3. Agregar la dirección de producción a `ACTIVO` en `public/reporte.js`, correr `node herramientas/version.js` y ajustar las pruebas que hoy exigen que esté apagado.
+Está preparado pero apagado. No se creó la base de producción ni se puso ninguna clave.
+
+1. Tener lo de la sección «Falta antes de encenderlo de verdad».
+2. Crear otra base D1, distinta de la de prueba. La puede crear Claude cuando se decida.
+3. Poner en el proyecto de producción (`vigia-dengue`) el secreto `REPORTES_CLAVE`, de 16 caracteres o más, desde el panel de Cloudflare. La pone quien responde por los datos; no va en el repo ni en el chat.
+4. En `public/reporte.js`: `PRODUCCION = true` y el nombre en `RESPONSABLE`. Correr `node herramientas/version.js` y ajustar la prueba que hoy exige que esté apagado fuera de staging.
+5. En el `wrangler.toml` de `main`, reemplazar el bloque de prueba por este:
+
+```toml
+[vars]
+REPORTES_ANONIMOS = "on"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vigia-dengue-reportes"
+database_id = "EL_ID_DE_LA_BASE_NUEVA"
+```
+
+Las pruebas detienen la publicación de producción si `main` lleva el bloque de prueba, o si el servidor y la app no están los dos encendidos o los dos apagados.

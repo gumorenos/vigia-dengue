@@ -39,7 +39,7 @@ Estado al 30/12/2026.
 
 - Modo noche.
 - Correo de contacto para errores (postergado).
-- Reporte anónimo: antispam, revisión de la Ley 29733 y quién lo lee, antes de encenderlo de verdad.
+- Reporte anónimo, antes de encenderlo de verdad: revisión de un abogado ([borrador](consentimiento-y-ley-29733.md)), quién responde por los datos y quién lo lee. Ya tiene frenos básicos; para abrirlo al público conviene un verificador de personas.
 - Servidor para datos reales: HTTPS, una cuenta por médico, registro de accesos, copias de la base y su costo.
 - Qué queda en el consultorio cuando el paciente deja de compartir.
 - Enlace con la historia clínica: la descarga actual es provisional.

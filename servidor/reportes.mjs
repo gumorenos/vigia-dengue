@@ -4,6 +4,7 @@ import R from '../public/reporte.js';
 import DISTRITOS from '../public/distritos.js';
 
 export const MINIMO = 5; // un grupo con menos personas no se muestra
+export const MAXIMO_DIA = 20; // envíos aceptados por conexión en un día
 
 /* Código de distrito → [departamento, distrito]. Si el nombre se repite dentro
    del departamento, se agrega la provincia. */
@@ -28,6 +29,26 @@ const TABLA = `CREATE TABLE IF NOT EXISTS reportes (
   departamento TEXT NOT NULL, distrito TEXT NOT NULL, semana TEXT NOT NULL,
   edad TEXT NOT NULL, dia TEXT NOT NULL, alarma INTEGER NOT NULL)`;
 
+const hex = bytes => [...new Uint8Array(bytes)].map(x => x.toString(16).padStart(2, '0')).join('');
+
+/* Freno contra envíos repetidos. No guarda la dirección de internet: guarda una marca
+   revuelta con un número al azar que cambia cada día, en una tabla aparte de los
+   reportes. Las marcas de otros días se borran con el siguiente envío. */
+async function demasiados(request, env, ahora) {
+  const db = env.DB;
+  const dia = new Date(ahora - 5 * 3600000).toISOString().slice(0, 10); // día en el Perú
+  await db.prepare('CREATE TABLE IF NOT EXISTS frenos (marca TEXT PRIMARY KEY, dia TEXT NOT NULL, veces INTEGER NOT NULL)').run();
+  await db.prepare('CREATE TABLE IF NOT EXISTS azar (dia TEXT PRIMARY KEY, valor TEXT NOT NULL)').run();
+  await db.prepare('DELETE FROM frenos WHERE dia < ?').bind(dia).run();
+  await db.prepare('DELETE FROM azar WHERE dia < ?').bind(dia).run();
+  await db.prepare('INSERT OR IGNORE INTO azar (dia, valor) VALUES (?, ?)').bind(dia, hex(crypto.getRandomValues(new Uint8Array(16)))).run();
+  const { results: [azar] } = await db.prepare('SELECT valor FROM azar WHERE dia = ?').bind(dia).all();
+  const texto = [azar.valor, env.REPORTES_CLAVE || '', request.headers.get('CF-Connecting-IP') || ''].join('|');
+  const marca = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto)));
+  const { results: [fila] } = await db.prepare('INSERT INTO frenos (marca, dia, veces) VALUES (?, ?, 1) ON CONFLICT(marca) DO UPDATE SET veces = veces + 1 RETURNING veces').bind(marca, dia).all();
+  return fila.veces > MAXIMO_DIA;
+}
+
 /* Solo se aceptan los campos conocidos y con valores de la lista. */
 export function validar(x, ahora) {
   if (!x || typeof x !== 'object') return null;
@@ -41,6 +62,8 @@ export function validar(x, ahora) {
 export async function recibir(request, env, ahora) {
   if (!encendido(env)) return apagado();
   if (request.method !== 'POST') return responder(405, { error: 'Método no permitido.' });
+  const origen = request.headers.get('Origin');
+  if (origen && origen !== new URL(request.url).origin) return responder(403, { error: 'Envío no admitido.' });
   if (!/^application\/json\b/.test(request.headers.get('Content-Type') || '')) return responder(415, { error: 'Formato no admitido.' });
   let x = null;
   try {
@@ -49,6 +72,7 @@ export async function recibir(request, env, ahora) {
   } catch (e) { /* queda en null */ }
   const fila = validar(x, ahora);
   if (!fila) return responder(400, { error: 'Revisa el distrito y la ficha.' });
+  if (await demasiados(request, env, ahora)) return responder(429, { error: 'Demasiados envíos desde esta conexión.' });
   await env.DB.prepare(TABLA).run();
   await env.DB.prepare('INSERT INTO reportes (departamento, distrito, semana, edad, dia, alarma) VALUES (?, ?, ?, ?, ?, ?)').bind(...fila).run();
   return responder(201, { ok: true });

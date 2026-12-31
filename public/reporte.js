@@ -1,12 +1,18 @@
 /* Reporte anónimo para ver en qué distritos hay más dengue.
-   Solo está encendido en la dirección de prueba (staging). En cualquier otra,
+   Hoy solo está encendido en la dirección de prueba (staging). En cualquier otra,
    la app no muestra la opción ni envía nada. Más en docs/reportes-anonimos.md */
 (function (raiz) {
   'use strict';
   const L = typeof module !== 'undefined' && module.exports ? require('./logica.js') : raiz.Logica;
   const HOST_PRUEBA = 'vigia-dengue-staging.pages.dev';
-  const PRUEBA = !!raiz.location && raiz.location.hostname === HOST_PRUEBA;
-  const ACTIVO = PRUEBA;
+  const HOST_PRODUCCION = 'vigia-dengue.pages.dev';
+  /* Para encenderlo de verdad: PRODUCCION = true y poner quién responde por los datos.
+     Antes, los pasos de docs/reportes-anonimos.md */
+  const PRODUCCION = false;
+  const RESPONSABLE = '';
+  const host = raiz.location ? raiz.location.hostname : '';
+  const PRUEBA = host === HOST_PRUEBA;
+  const ACTIVO = PRUEBA || (PRODUCCION && host === HOST_PRODUCCION);
 
   const EDADES = ['0-4', '5-11', '12-17', '18-59', '60+'];
   const DIAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11+'];
@@ -34,7 +40,7 @@
     };
   }
 
-  const api = { ACTIVO, PRUEBA, HOST_PRUEBA, EDADES, DIAS, rangoEdad, semana, armar };
+  const api = { ACTIVO, PRUEBA, PRODUCCION, RESPONSABLE, HOST_PRUEBA, HOST_PRODUCCION, EDADES, DIAS, rangoEdad, semana, armar };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Reporte = api;
 })(typeof window !== 'undefined' ? window : globalThis);
