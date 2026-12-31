@@ -25,7 +25,7 @@ Cada vez que se sube algo a `staging`, Cloudflare vuelve a publicar solo. Cloudf
 
 Un segundo proyecto de Pages, `vigia-dengue`, sobre el mismo repositorio: rama de producción `main`, el mismo comando de compilación y carpeta de salida `public`. `wrangler.toml` conserva el nombre del proyecto de staging.
 
-Para publicar un cambio: probarlo en `staging` y después llevar esos mismos commits a `main`.
+Para publicar un cambio: probarlo en `staging` y después llevar esos mismos commits a `main`. La excepción es el bloque de prueba del reporte anónimo al final de `wrangler.toml`: se quita en `main` ([por qué](reportes-anonimos.md)).
 
 ## Qué se ve en staging y en producción
 

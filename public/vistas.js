@@ -39,16 +39,16 @@
     separar(puntos, d => X(d + 0.5), 24, 9);
     const marcar = clave === 'temp';
     let g = `<svg viewBox="0 0 340 146" role="img" aria-label="${titulo} por día de enfermedad">`;
-    if (marcar) g += `<rect x="${X(CUIDADO[0])}" y="4" width="${X(CUIDADO[1] + 1) - X(CUIDADO[0])}" height="142" fill="#fff0b8"/>`;
+    if (marcar) g += `<rect x="${X(CUIDADO[0])}" y="4" width="${X(CUIDADO[1] + 1) - X(CUIDADO[0])}" height="142" fill="#fff0b8" class="franja"/>`;
     for (let i = 0; i < 3; i++) {
       const v = min + margen / 2 + (max - min - margen) * i / 2;
-      g += `<line x1="46" x2="320" y1="${Y(v)}" y2="${Y(v)}" stroke="#dcebea"/><text x="40" y="${Y(v) + 4}" text-anchor="end">${formato(v)}</text>`;
+      g += `<line x1="46" x2="320" y1="${Y(v)}" y2="${Y(v)}" stroke="#dcebea" class="guia"/><text x="40" y="${Y(v) + 4}" text-anchor="end">${formato(v)}</text>`;
     }
     for (let d = 1; d <= 10; d++) g += `<text x="${X(d + 0.5)}" y="142" text-anchor="middle">D${d}</text>`;
-    g += `<polyline points="${puntos.map(p => p.x + ',' + Y(p.v)).join(' ')}" fill="none" stroke="${TRAZO}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+    g += `<polyline points="${puntos.map(p => p.x + ',' + Y(p.v)).join(' ')}" fill="none" stroke="${TRAZO}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="trazo"/>`;
     for (const p of puntos) {
       const txt = `D${p.d}, ${cuando(p.ts)}: ${p.v.toLocaleString('es-PE')} ${unidad}`;
-      g += `<circle cx="${p.x}" cy="${Y(p.v)}" r="4.5" fill="${TRAZO}" stroke="#fff" stroke-width="2"/><circle class="toque" cx="${p.x}" cy="${Y(p.v)}" r="13" tabindex="0" data-accion="punto" data-valor="${esc(txt)}"><title>${esc(txt)}</title></circle>`;
+      g += `<circle cx="${p.x}" cy="${Y(p.v)}" r="4.5" fill="${TRAZO}" stroke="#fff" stroke-width="2" class="marcado"/><circle class="toque" cx="${p.x}" cy="${Y(p.v)}" r="13" tabindex="0" data-accion="punto" data-valor="${esc(txt)}"><title>${esc(txt)}</title></circle>`;
     }
     const u = puntos[puntos.length - 1];
     const baja = puntos.length > 1 && puntos[puntos.length - 2].v > u.v && Y(u.v) < 112;
@@ -103,8 +103,10 @@
       g += `<path d="${d}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
       g += puntos.slice(0, -1).map(q => `<circle cx="${q.x}" cy="${y(q.v)}" r="4.5" fill="#fff"/>`).join('');
       g += `<circle cx="${u.x}" cy="${y(u.v)}" r="10" fill="#ffd23f"/>`;
-      const arriba = y(u.v) > 76;
-      g += `<text class="valor-curva ultimo" x="${Math.min(Math.max(u.x, 28), W - 28)}" y="${y(u.v) + (arriba ? -17 : 30)}" text-anchor="middle">${grados(u.v)}</text>`;
+      /* La cifra de ahora va a la derecha del punto, donde la línea no pasa. Si ya
+         no cabe (últimos días), arriba o abajo. */
+      const arriba = y(u.v) > 76, alLado = u.x + 84 <= W;
+      g += `<text class="valor-curva ultimo" x="${alLado ? u.x + 15 : Math.min(u.x, W - 28)}" y="${y(u.v) + (alLado ? 8 : arriba ? -17 : 30)}" text-anchor="${alLado ? 'start' : 'middle'}">${grados(u.v)}</text>`;
       if (puntos.length > 1 && u.x - primero.x > 56) g += `<text class="valor-curva" x="${Math.max(primero.x, 18)}" y="${y(primero.v) - 11}" text-anchor="middle">${grados(primero.v)}</text>`;
     } else {
       g += `<text class="sin" x="${W / 2}" y="${H / 2}" text-anchor="middle">Anota la temperatura para ver la curva.</text>`;

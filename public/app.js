@@ -18,7 +18,7 @@
   const CLAVE_REPORTE = 'vigia-dengue:reporte';
   const CLAVE_LETRA = 'vigia-dengue:letra';
   /* Preferencias, no datos de salud: «Borrar todos los datos» las deja. */
-  const PREFERENCIAS = ['vigia-dengue:idioma', CLAVE_LETRA];
+  const PREFERENCIAS = ['vigia-dengue:idioma', CLAVE_LETRA, 'vigia-dengue:noche'];
   const app = document.getElementById('app');
   const capa = document.getElementById('capa');
   const hoja = document.getElementById('impresion');
@@ -337,31 +337,50 @@
       <p class="nota">Falta que un médico apruebe esta información.</p>`;
   }
 
-  /* ---------- Reporte anónimo (apagado: ver reporte.js) ---------- */
+  /* ---------- Reporte anónimo (hoy solo en staging: ver reporte.js) ---------- */
   let avisoReporte = '';
   let lugarReporte = { departamento: '', distrito: '' };
   function vistaReporte() {
     if (!R.ACTIVO) return vistaMas();
-    const cabeza = `<header class="titular">${atras()}<h1>Reporte anónimo</h1><p>Ayuda a ver dónde hay más dengue. Es opcional.</p></header>`;
+    const cabeza = `<header class="titular">${atras()}<h1>Reporte anónimo</h1><p>Ayuda a ver dónde hay más dengue. Es opcional.</p></header>
+      ${R.PRUEBA ? '<div class="bloque ambar"><p><strong>Esto es una prueba.</strong></p><p>Usa datos inventados. Cualquiera con la dirección de esta página puede ver lo que llega.</p></div><a class="boton" href="reportes.html">Ver lo que llegó</a>' : ''}`;
     if (estado.ejemplo) return `${cabeza}<div class="bloque"><p>Con los datos de ejemplo no se envía nada.</p></div>`;
-    const d = R.armar(estado, lugarReporte, Date.now());
+    const d = R.armar(estado, lugarReporte.distrito, Date.now());
+    /* Uno por paciente y por semana. */
     if ((leer(CLAVE_REPORTE) || {})[estado.id] === d.semana) return `${cabeza}<div class="bloque"><p>Ya enviaste el reporte de ${esc(nombreDe(estado))} de esta semana.</p></div>`;
     if (!d.edad || !d.dia) return `${cabeza}<div class="bloque ambar"><p>Faltan la edad o la fecha en que empezaron los síntomas.</p><a class="boton" href="#ficha">Completar la ficha</a></div>`;
     return `${cabeza}<div class="bloque"><h3>Se envía solo esto</h3><ul>
         <li>Departamento y distrito</li><li>Semana: ${d.semana}</li><li>Edad: ${d.edad} años</li><li>Día de enfermedad: ${d.dia}</li><li>Signo de alarma: ${d.alarma ? 'sí' : 'no'}</li></ul>
         <p class="nota">No se envían tu nombre, DNI, teléfono ni ubicación. La app no guarda tu dirección de internet con el reporte.</p></div>
       <form id="f-reporte" data-paciente="${estado.id}" class="entrada" novalidate>
-        ${lista('x-departamento', 'Departamento', R.DEPARTAMENTOS)}
-        <label for="x-distrito">Distrito<input id="x-distrito" name="x-distrito" autocomplete="off" maxlength="40"></label>
+        ${campoLugar()}
+        <div class="bloque"><h3>Antes de enviar</h3>
+          <p>Sirve para contar en qué distritos hay más dengue. Si no lo envías, la app funciona igual.</p>
+          <p${R.RESPONSABLE ? ' data-sin-traducir' : ''}>${esc(quienRecibe())}</p>
+          <p>Se guarda fuera del Perú. Como no lleva tu nombre, después no se puede buscar ni borrar.</p>
+          <p>Para frenar envíos repetidos, se guarda una marca de tu conexión que sirve solo por ese día.</p>
+          <p class="nota">Texto en borrador. Falta que lo revise un abogado.</p></div>
+        <label class="casilla" for="x-acepto"><input type="checkbox" id="x-acepto" name="x-acepto">Acepto enviar estos datos</label>
         <p class="error" role="alert">${esc(avisoReporte)}</p><button class="principal">Enviar reporte anónimo</button></form>`;
+  }
+
+  const quienRecibe = () => R.RESPONSABLE ? `Los datos los recibe ${R.RESPONSABLE}.` : 'Falta decidir quién recibe los datos.';
+
+  /* El lugar se elige de la lista oficial: no hay texto libre. */
+  function campoLugar() {
+    const op = (valor, texto, elegido) => `<option value="${esc(valor)}"${valor === elegido ? ' selected' : ''} data-sin-traducir>${esc(texto)}</option>`;
+    const delDep = distritos().filter(x => x[1] === lugarReporte.departamento);
+    const provincias = unicos(delDep.map(x => x[2]));
+    return `<label for="x-departamento">Departamento<select id="x-departamento" name="x-departamento"><option value="">Elige</option>${unicos(distritos().map(x => x[1])).map(x => op(x, x, lugarReporte.departamento)).join('')}</select></label>
+      ${delDep.length ? `<label for="x-distrito">Distrito<select id="x-distrito" name="x-distrito"><option value="">Elige</option>${provincias.map(p => `<optgroup label="${esc(p)}" data-sin-traducir>${delDep.filter(x => x[2] === p).map(x => op(x[0], x[3], lugarReporte.distrito)).join('')}</optgroup>`).join('')}</select></label>` : ''}`;
   }
 
   async function enviarReporte(form) {
     if (!R.ACTIVO || estado.ejemplo) return;
-    lugarReporte = { departamento: form.elements['x-departamento'].value, distrito: form.elements['x-distrito'].value };
-    const datos = R.armar(estado, lugarReporte, Date.now());
+    const datos = R.armar(estado, lugarReporte.distrito, Date.now());
     const error = form.querySelector('.error');
-    if (!datos.departamento || !datos.distrito) { error.textContent = 'Elige el departamento y escribe el distrito.'; return; }
+    if (!datos.distrito) { error.textContent = 'Elige el departamento y el distrito.'; return; }
+    if (!form.querySelector('#x-acepto').checked) { error.textContent = 'Marca que aceptas enviar estos datos.'; return; }
     const id = estado.id, enviar = form.querySelector('button.principal');
     enviar.disabled = true;
     try {
@@ -373,7 +392,7 @@
       if (vistaActual() === 'reporte') pintarEnSitio();
     } catch (e) {
       enviar.disabled = false;
-      error.textContent = e.sinRed ? 'No hay conexión. Inténtalo de nuevo.' : 'No se pudo enviar el reporte.';
+      error.textContent = e.sinRed ? 'No hay conexión. Inténtalo de nuevo.' : e.estado === 429 ? 'Hoy ya se enviaron muchos reportes desde tu conexión. Prueba mañana.' : 'No se pudo enviar el reporte.';
     }
   }
 
@@ -668,6 +687,7 @@
       </div>
       <div class="segmentos" role="group" aria-label="Idioma / Language" data-sin-traducir>${[['es', 'Español'], ['en', 'English']].map(([k, t]) => `<button type="button" data-accion="idioma" data-valor="${k}" lang="${k}" aria-pressed="${I.actual() === k}">${t}</button>`).join('')}</div>
       <button type="button" data-accion="letra" aria-pressed="${letraGrande()}">Letra grande</button>
+      ${window.Tema ? `<button type="button" data-accion="noche" aria-pressed="${window.Tema.activo()}">Modo noche</button>` : ''}
       ${I.actual() === 'en' ? '<p class="nota" data-sin-traducir>The summary for your doctor, the printed chart and reminders stay in Spanish. This translation is pending review.</p>' : ''}
       <p class="nota autoria">Vigía Dengue es un proyecto gratuito para la comunidad, hecho por Gustavo MS.</p>
       <p class="nota autoria">Inspirada en la cartilla de seguimiento del Dr. Juan C. Celis Salinas.</p>
@@ -1206,6 +1226,8 @@
     anotarBorrador(e.target);
     if (e.target.matches('.calendario input')) return elegirFecha(e.target);
     if (e.target.id === 'o-fecha' || e.target.id === 'o-hora') ajustarHorasOrina();
+    if (e.target.id === 'x-departamento') { lugarReporte = { departamento: e.target.value, distrito: '' }; avisoReporte = ''; limpiarBorrador(estado.id + ':f-reporte'); return pintarEnSitio(); }
+    if (e.target.id === 'x-distrito') { lugarReporte.distrito = e.target.value; return; }
     if (e.target.id === 'h-departamento') { escribir(CLAVE_DEPARTAMENTO, e.target.value); ubicacion = null; provinciaElegida = distritoElegido = ''; return pintarEnSitio(); }
     if (e.target.id === 'h-provincia') { ubicacion = null; provinciaElegida = e.target.value; distritoElegido = ''; return pintarEnSitio(); }
     if (e.target.id === 'h-distrito') { ubicacion = null; distritoElegido = e.target.value; return pintarEnSitio(); }
@@ -1242,6 +1264,7 @@
       escribir(CLAVE_LETRA, si);
       pintarEnSitio();
     },
+    noche() { window.Tema.alternar(); pintarEnSitio(); },
     actualizar() { location.reload(); },
     'enviar-ahora'() { if (estado.vinculo) { estado.vinculo.pendiente = true; guardarLibro(); enviarPendientes(); } },
     'cancelar-compartir'() { consentimiento = null; sesion(CLAVE_INVITACION, null); ir('mas'); },
@@ -1481,7 +1504,7 @@
   tomarInvitacion();
   /* Al actualizar con mala señal puede llegar la portada anterior, que no pide
      los archivos nuevos: se cargan aquí y se vuelve a pintar. */
-  for (const [nombre, archivo] of [['Distritos', 'distritos.js'], ['Ubicacion', 'ubicacion.js'], ['Mapa', 'mapa.js']]) {
+  for (const [nombre, archivo] of [['Tema', 'tema.js'], ['Distritos', 'distritos.js'], ['Ubicacion', 'ubicacion.js'], ['Mapa', 'mapa.js']]) {
     if (window[nombre]) continue;
     const s = document.createElement('script');
     s.src = archivo;

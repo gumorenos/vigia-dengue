@@ -7,12 +7,13 @@
 
   function tabla(filas, minimo) {
     const t = document.createElement('table');
+    t.className = 'reportes';
     const cabeza = t.createTHead().insertRow();
-    for (const n of ['Semana', 'Departamento', 'Distrito', 'Reportes', 'Con alarma']) cabeza.append(celda('th', n));
+    for (const n of ['Semana', 'Lugar', 'Reportes', 'Con alarma']) cabeza.append(celda('th', n));
     const cuerpo = t.createTBody();
     for (const f of filas) {
       const r = cuerpo.insertRow();
-      for (const v of [f.semana, f.departamento, f.distrito, f.casos, f.alarmas == null ? `menos de ${minimo}` : f.alarmas]) r.append(celda('td', v));
+      for (const v of [f.semana, `${f.distrito}, ${f.departamento}`, f.casos, f.alarmas == null ? `menos de ${minimo}` : f.alarmas]) r.append(celda('td', v));
     }
     const caja = document.createElement('div');
     caja.style.overflowX = 'auto';
@@ -20,17 +21,30 @@
     return caja;
   }
 
-  document.getElementById('f-clave').addEventListener('submit', async e => {
-    e.preventDefault();
+  const formulario = document.getElementById('f-clave');
+
+  /* Con clave vacía solo responde en la prueba: ahí no hace falta escribirla. */
+  async function ver(clave) {
     resultado.replaceChildren();
     aviso.textContent = 'Cargando…';
     try {
-      const r = await fetch('api/reportes/resumen', { cache: 'no-store', headers: { Authorization: 'Bearer ' + document.getElementById('clave').value.trim() } });
+      const r = await fetch('api/reportes/resumen', { cache: 'no-store', headers: clave ? { Authorization: 'Bearer ' + clave } : {} });
       let x = null;
       try { x = await r.json(); } catch (err) { /* sin el servidor de reportes */ }
+      if (r.status === 401 && !clave) { aviso.textContent = ''; return; }
       if (!r.ok || !x || !x.filas) { aviso.textContent = (x && x.error) || 'Los reportes están apagados.'; return; }
-      aviso.textContent = x.filas.length ? `Solo aparecen los distritos con ${x.minimo} reportes o más.` : `Todavía no hay distritos con ${x.minimo} reportes o más.`;
+      if (x.prueba) {
+        formulario.hidden = true;
+        document.getElementById('prueba').hidden = false;
+        aviso.textContent = x.filas.length ? 'En la prueba se ve desde 1 reporte. De verdad, desde 5.' : 'Todavía no llegó ningún reporte.';
+      } else aviso.textContent = x.filas.length ? `Solo aparecen los distritos con ${x.minimo} reportes o más.` : `Todavía no hay distritos con ${x.minimo} reportes o más.`;
       if (x.filas.length) resultado.append(tabla(x.filas, x.minimo));
     } catch (err) { aviso.textContent = 'No hay conexión. Inténtalo de nuevo.'; }
+  }
+
+  formulario.addEventListener('submit', e => {
+    e.preventDefault();
+    ver(document.getElementById('clave').value.trim());
   });
+  ver('');
 })();

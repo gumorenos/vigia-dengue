@@ -92,7 +92,7 @@ node --test pruebas/*.test.js
 | `public/app.js` | Pantallas del paciente |
 | `public/vistas.js` | Gráficos, cartilla y anotaciones (paciente y médico) |
 | `public/compartir.js` | Comunicación con el servidor |
-| `public/reporte.js`, `public/reportes.html`, `functions/`, `servidor/reportes.mjs` | Reporte anónimo por distrito, **apagado** ([cómo encenderlo](docs/reportes-anonimos.md)) |
+| `public/reporte.js`, `public/reportes.html`, `functions/`, `servidor/reportes.mjs` | Reporte anónimo por distrito, en prueba solo en staging y **apagado en producción** ([detalle](docs/reportes-anonimos.md)) |
 | `public/medico.html`, `public/medico.js` | Panel del médico |
 | `public/idioma.js` | Traducción al inglés |
 | `public/vendor/qrcode.js` | Generador de códigos QR (`qrcode-generator` 2.0.4, licencia MIT) |
