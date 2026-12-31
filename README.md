@@ -17,7 +17,7 @@ Fase 0 (prototipo):
 Fase 1:
 
 - Instalable y sin internet (manifiesto y service worker).
-- Recordatorios en el calendario del celular (archivo `.ics` o Google Calendar). No hay recordatorios por mensaje: necesitan un servidor.
+- Avisos a las horas que la persona elige: en el calendario del celular (archivo `.ics` o Google Calendar) o con notificaciones que llegan con la app cerrada (ver [Avisos](#avisos)). No hay recordatorios por SMS ni WhatsApp.
 - Contador de líquidos; la meta solo la pone el médico, la app no propone ninguna.
 - Avisos sobre metamizol y sobre 6 horas sin orina anotada.
 - Varios pacientes para quien cuida.
@@ -41,6 +41,19 @@ Fase 3:
 La revisión regulatoria, el piloto formal y la integración real con un sistema de historia clínica no son código: ver [docs/pendientes.md](docs/pendientes.md).
 
 Los datos se guardan en el navegador (`localStorage`). Salen del celular solo si la persona los envía, comparte, imprime, copia o acepta compartirlos con su médico.
+
+## Avisos
+
+Las notificaciones las envía un Worker de Cloudflare aparte, gratis (`avisos/`, `vigia-dengue-avisos`), que revisa cada minuto a quién le toca.
+
+- Guarda solo la dirección de envío que da el navegador, las horas (en UTC) y hasta cuándo. Ni nombre ni datos de salud.
+- El envío va vacío; el texto, igual para todos, lo pone la app en el celular.
+- Se borra al apagarlas, al borrar todos los datos, al terminar los días o cuando el navegador da la dirección de baja.
+- La clave con la que firma (VAPID) la crea el propio Worker y queda en su base D1. No hay secretos que poner ni claves en el repo.
+- En iPhone necesita iOS 16.4 o más nuevo y la app en la pantalla de inicio.
+- Envía hasta 45 por minuto (límite del plan gratis): con muchos celulares a la misma hora, algunos avisos llegan minutos tarde y, pasados 30 minutos, se saltan.
+
+Para publicarlo: `npx wrangler d1 create vigia-dengue-avisos`, poner el id en `avisos/wrangler.toml`, y los dos comandos que están al inicio de ese archivo.
 
 ## Usarlo
 
