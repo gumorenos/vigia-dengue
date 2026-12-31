@@ -35,7 +35,9 @@
   let llave = null;
   const preparar = () => llave ? Promise.resolve(llave) : pedir('GET', 'clave').then(r => (llave = bytes(r.publica)), () => null);
 
-  const listo = () => Promise.race([navigator.serviceWorker.ready, new Promise((_, mal) => setTimeout(() => mal(new Error('sin app')), 8000))]);
+  /* En algunos celulares el navegador nunca responde: no dejar la pantalla esperando. */
+  const plazo = (promesa, ms) => Promise.race([promesa, new Promise((_, mal) => setTimeout(() => mal(new Error('sin respuesta')), ms))]);
+  const listo = () => plazo(navigator.serviceWorker.ready, 8000);
   const actual = () => listo().then(r => r.pushManager.getSubscription());
 
   const SIN_PERMISO = 'El celular no dejó activar las notificaciones. Actívalas en los ajustes o usa el calendario.';
@@ -48,7 +50,7 @@
       const k = await preparar();
       if (!k) throw new Error(SIN_RED);
       const registro = await listo();
-      sub = await registro.pushManager.getSubscription() || await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k });
+      sub = await registro.pushManager.getSubscription() || await plazo(registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k }), 20000);
     } catch (e) { throw new Error(e.message === SIN_RED ? SIN_RED : 'Este navegador no pudo activar las notificaciones. Usa el calendario.'); }
     try { await pedir('POST', 'avisos', armar(sub.endpoint, horas, hasta, new Date().getTimezoneOffset())); }
     catch (e) { throw new Error(SIN_RED); }
