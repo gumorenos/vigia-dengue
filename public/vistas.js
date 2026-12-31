@@ -333,7 +333,7 @@
     return `<article class="lugar"><h3>${numero ? `<span class="numero">${numero}</span> ` : ''}${esc(x[3])}</h3>
       <p class="nota">${[INSTITUCIONES[x[5]], esc(x[2])].filter(Boolean).join(' · ')}${lejos}</p>
       ${x[6] ? `<p class="nota">${esc(x[6])}</p>` : ''}
-      ${x[10] ? `<p class="uviclin">Unidad de dengue (UVICLIN), según el Minsa al ${L.fechaDMA(datos.base)}</p>` : ''}
+      ${x[10] ? `<p class="uviclin">Unidad de dengue (UVICLIN), según el Minsa</p>` : ''}
       ${camas(x, datos)}
       <div class="acciones">${x[7] ? `<a class="boton principal" href="tel:${x[7]}">Llamar ${telefonoTexto(x[7])}</a>` : '<p class="nota">Sin teléfono registrado.</p>'}
       <a class="boton" href="${comoLlegar(x)}" target="_blank" rel="noopener noreferrer">Cómo llegar</a></div></article>`;
