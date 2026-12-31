@@ -74,7 +74,28 @@ test('el resumen pide clave y esconde grupos de menos de 5', async () => {
   assert.strictEqual((await resumen(leer('otra-clave-cualquiera'), env)).status, 401);
   assert.strictEqual((await resumen(leer('corta'), { ...env, REPORTES_CLAVE: 'corta' })).status, 401);
   const x = await (await resumen(leer(CLAVE), env)).json();
-  assert.deepStrictEqual(x.filas, [{ semana: '2026-S52', departamento: 'Piura', distrito: 'Castilla', casos: 6, alarmas: null }]);
+  assert.deepStrictEqual(x.filas, [{ semana: '2026-S52', departamento: 'Piura', distrito: 'Castilla', casos: 6, alarmas: null, edades: [['18-59', 6]], dias: [['4', 6]] }]);
+});
+
+test('edad y día no salen si algún grupo tiene menos de 5', async () => {
+  const { recibir, resumen } = await import('../servidor/reportes.mjs');
+  const env = encendida();
+  for (let i = 0; i < 6; i++) await recibir(post(bueno), env, AHORA);
+  await recibir(post({ ...bueno, edad: '0-4' }), env, AHORA);
+  const leido = async () => (await (await resumen(leer(CLAVE), env)).json()).filas[0];
+  let fila = await leido();
+  assert.deepStrictEqual([fila.casos, fila.edades, fila.dias], [7, null, [['4', 7]]]);
+  for (let i = 0; i < 4; i++) await recibir(post({ ...bueno, edad: '0-4' }), env, AHORA);
+  fila = await leido();
+  assert.deepStrictEqual(fila.edades, [['0-4', 5], ['18-59', 6]]);
+});
+
+test('las alarmas no salen si restando se puede señalar a alguien', async () => {
+  const { recibir, resumen } = await import('../servidor/reportes.mjs');
+  const env = encendida();
+  for (let i = 0; i < 7; i++) await recibir(post({ ...bueno, alarma: i < 6 }), env, AHORA);
+  const x = await (await resumen(leer(CLAVE), env)).json();
+  assert.strictEqual(x.filas[0].alarmas, null);
 });
 
 test('la prueba de staging no pide clave, y solo en su dirección', async () => {
@@ -84,6 +105,7 @@ test('la prueba de staging no pide clave, y solo en su dirección', async () => 
   const en = host => new Request(`https://${host}/api/reportes/resumen`);
   const x = await (await resumen(en(R.HOST_PRUEBA), env)).json();
   assert.deepStrictEqual([x.prueba, x.minimo, x.filas.length, x.filas[0].casos], [true, 1, 1, 1]);
+  assert.deepStrictEqual([x.filas[0].edades, x.filas[0].dias], [[['18-59', 1]], [['4', 1]]]);
   assert.strictEqual((await resumen(en('vigia-dengue.pages.dev'), env)).status, 401);
 });
 

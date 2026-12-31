@@ -229,6 +229,9 @@ tr > :first-child { position: sticky; left: 0; background: var(--fondo); font-we
 .fuera ul { margin: 6px 0 0; padding-left: 18px; font-size: 0.875rem; }
 .fuera li > span:first-child { color: var(--suave); }
 table.reportes { width: 100%; } .reportes th, .reportes td { min-width: 0; white-space: normal; padding-inline: 4px; }
+.reportes tbody tr:not(.reparto) > td { border-bottom: 0; }
+.reportes tr.reparto > td { position: static; font-weight: 400; border-right: 0; padding-top: 0; }
+.reparto p { margin: 0 0 4px; }
 th.febril { background: var(--claro); } th.critica { background: var(--amarillo); color: var(--sobre-amarillo); } th.recuperacion { background: var(--verde-suave); }
 
 /* Navegación y aviso con "Deshacer" */

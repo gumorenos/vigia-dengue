@@ -12,10 +12,10 @@ Una base D1 de Cloudflare guarda una fila por envío: departamento, distrito, se
 
 Para frenar envíos repetidos hay una tabla aparte (`frenos`) con una marca de la conexión: un resumen (SHA-256) de la dirección revuelta con un número al azar del día y, si existe, la clave secreta. No se puede unir con un reporte. Sirve solo ese día y las marcas viejas se borran cuando llega el siguiente envío. Quien tenga acceso a la base el mismo día podría adivinar una dirección probando muchas; con la clave secreta puesta, además necesitaría la clave.
 
-`reportes.html` muestra el conteo por semana y distrito (la edad y el día se guardan, pero todavía no se muestran). No son casos confirmados ni reemplazan la vigilancia oficial.
+`reportes.html` muestra el conteo por semana y distrito y, debajo, cuántos hay de cada rango de edad y de cada día de enfermedad. No son casos confirmados ni reemplazan la vigilancia oficial.
 
 - **En la prueba:** se ve sin clave y desde 1 reporte. Cualquiera con la dirección de staging puede enviar y ver.
-- **De verdad:** pide una clave y los grupos con menos de 5 reportes no aparecen.
+- **De verdad:** pide una clave y los grupos con menos de 5 reportes no aparecen. La edad o el día de un grupo solo se muestran si cada valor presente tiene 5 o más, y las alarmas, si restando del total no se puede señalar a nadie.
 
 ## Falta antes de encenderlo de verdad
 

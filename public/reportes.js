@@ -5,6 +5,17 @@
   const resultado = document.getElementById('resultado');
   const celda = (t, texto) => { const c = document.createElement(t); c.textContent = texto; return c; };
 
+  const EDADES = { '0-4': '0 a 4 años', '5-11': '5 a 11 años', '12-17': '12 a 17 años', '18-59': '18 a 59 años', '60+': '60 años o más' };
+  const dia = v => v === '11+' ? 'día 11 o más' : 'día ' + v;
+
+  /* «Edad» y «Día de enfermedad», en una línea bajo cada lugar. */
+  function detalle(titulo, pares, nombre, minimo) {
+    const p = document.createElement('p');
+    p.append(celda('strong', titulo + ': '),
+      pares ? pares.map(([v, n]) => `${nombre(v)} (${n})`).join(', ') : `no se muestra, hay grupos de menos de ${minimo}`);
+    return p;
+  }
+
   function tabla(filas, minimo) {
     const t = document.createElement('table');
     t.className = 'reportes';
@@ -13,7 +24,12 @@
     const cuerpo = t.createTBody();
     for (const f of filas) {
       const r = cuerpo.insertRow();
-      for (const v of [f.semana, `${f.distrito}, ${f.departamento}`, f.casos, f.alarmas == null ? `menos de ${minimo}` : f.alarmas]) r.append(celda('td', v));
+      for (const v of [f.semana, `${f.distrito}, ${f.departamento}`, f.casos, f.alarmas == null ? 'no se muestra' : f.alarmas]) r.append(celda('td', v));
+      const d = cuerpo.insertRow();
+      d.className = 'reparto';
+      const c = d.insertCell();
+      c.colSpan = 4;
+      c.append(detalle('Edad', f.edades, v => EDADES[v] || v, minimo), detalle('Día de enfermedad', f.dias, dia, minimo));
     }
     const caja = document.createElement('div');
     caja.style.overflowX = 'auto';

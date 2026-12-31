@@ -84,7 +84,17 @@ function mismaClave(a, b) {
   return distinto === 0;
 }
 
-/* Conteo por semana y distrito, para quien tenga la clave (en prueba no se pide). */
+/* Cuántos reportes hay de cada edad o día. Si alguno de los valores presentes tiene
+   menos del mínimo no se entrega ninguno: restando del total se podría deducir. */
+function reparto(filas, campo, orden, minimo) {
+  const veces = new Map();
+  for (const f of filas) veces.set(f[campo], (veces.get(f[campo]) || 0) + f.veces);
+  const presentes = orden.filter(v => veces.has(v)).map(v => [v, veces.get(v)]);
+  return presentes.some(([, n]) => n < minimo) ? null : presentes;
+}
+
+/* Conteo por semana y distrito, con edad y día de enfermedad, para quien tenga la
+   clave (en prueba no se pide). */
 export async function resumen(request, env) {
   if (!encendido(env)) return apagado();
   if (request.method !== 'GET') return responder(405, { error: 'Método no permitido.' });
@@ -98,5 +108,20 @@ export async function resumen(request, env) {
   await env.DB.prepare(TABLA).run();
   const { results } = await env.DB.prepare(`SELECT semana, departamento, distrito, COUNT(*) AS casos, SUM(alarma) AS alarmas
     FROM reportes GROUP BY semana, departamento, distrito HAVING COUNT(*) >= ? ORDER BY semana DESC, casos DESC LIMIT 500`).bind(minimo).all();
-  return responder(200, { minimo, prueba, filas: results.map(f => ({ ...f, alarmas: prueba || f.alarmas >= MINIMO ? f.alarmas : null })) });
+  const { results: detalle } = await env.DB.prepare(`SELECT semana, departamento, distrito, edad, dia, COUNT(*) AS veces
+    FROM reportes GROUP BY semana, departamento, distrito, edad, dia`).all();
+  const clave = f => [f.semana, f.departamento, f.distrito].join('|');
+  const porGrupo = new Map();
+  for (const d of detalle) {
+    if (!porGrupo.has(clave(d))) porGrupo.set(clave(d), []);
+    porGrupo.get(clave(d)).push(d);
+  }
+  /* Las alarmas tampoco se entregan si el resto del grupo queda por debajo del mínimo. */
+  const sinSenalar = f => f.alarmas >= MINIMO && (f.casos === f.alarmas || f.casos - f.alarmas >= MINIMO);
+  return responder(200, { minimo, prueba, filas: results.map(f => ({
+    ...f,
+    alarmas: prueba || sinSenalar(f) ? f.alarmas : null,
+    edades: reparto(porGrupo.get(clave(f)) || [], 'edad', R.EDADES, minimo),
+    dias: reparto(porGrupo.get(clave(f)) || [], 'dia', R.DIAS, minimo)
+  })) });
 }
