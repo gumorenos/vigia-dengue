@@ -13,6 +13,7 @@ Estado al 31/12/2026.
 - Diseño nuevo, gráfico de temperatura con los días 3 a 7 marcados, PDF creado por la app, lista de hospitales y ubicación.
 - Modo noche: sigue al celular y se puede cambiar en «Más» (en `staging`).
 - Frenos básicos del reporte anónimo y borrador de consentimiento (en `staging`).
+- Panel del médico y «Compartir con mi médico» en Cloudflare, con datos inventados (en `staging`). PDF para la historia clínica desde el panel.
 
 ## Falta
 
@@ -45,7 +46,8 @@ Estado al 31/12/2026.
 
 - Correo de contacto para errores (postergado).
 - Reporte anónimo, antes de encenderlo de verdad: revisión de un abogado ([borrador](consentimiento-y-ley-29733.md)), quién responde por los datos y quién lo lee. Ya tiene frenos básicos; para abrirlo al público conviene un verificador de personas.
-- Servidor para datos reales: HTTPS, una cuenta por médico, registro de accesos, copias de la base y su costo.
+- Panel con datos reales: una cuenta por médico, registro de quién entra y qué ve, plazo para borrar, copias de la base, revisión legal y decidir quién responde por los datos. El de `staging` es solo para mostrar.
+- Aviso al médico cuando llega un signo de alarma: hoy el panel se actualiza solo mientras está abierto. Los avisos del navegador serían gratis; SMS y WhatsApp se pagan.
 - Qué queda en el consultorio cuando el paciente deja de compartir.
 - Enlace con la historia clínica: la descarga actual es provisional.
 

@@ -1,0 +1,116 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { DatabaseSync } = require('node:sqlite');
+
+/* El consultorio de prueba en Cloudflare, con D1 imitada con SQLite en memoria. */
+const CLAVE = 'clave-de-prueba-0123456789';
+const SITIO = 'https://vigia-dengue-staging.pages.dev';
+
+function baseDePrueba() {
+  const db = new DatabaseSync(':memory:');
+  let usos = 0;
+  return {
+    get usos() { return usos; },
+    filas: sql => db.prepare(sql).all(),
+    prepare(sql) {
+      let args = [];
+      const consulta = {
+        bind(...a) { args = a; return consulta; },
+        async run() { usos++; const r = db.prepare(sql).run(...args); return { meta: { changes: Number(r.changes) } }; },
+        async all() { usos++; return { results: db.prepare(sql).all(...args) }; }
+      };
+      return consulta;
+    }
+  };
+}
+const encendido = (mas = {}) => ({ CONSULTORIO_PRUEBA: 'on', VIGIA_CLAVE_MEDICO: CLAVE, DB: baseDePrueba(), ...mas });
+const datos = { ficha: { nombre: 'Persona Inventada', peso: 60 }, registros: [{ ts: 1000, temp: 38, fiebre: 'si' }] };
+
+async function consultorio(env, sitio = SITIO) {
+  const { atender } = await import('../servidor/consultorio.mjs');
+  return async (metodo, ruta, cuerpo, llave, cabeceras = {}, ahora) => {
+    const r = await atender(new Request(sitio + ruta, {
+      method: metodo,
+      headers: { ...(cuerpo ? { 'Content-Type': 'application/json' } : {}), ...(llave ? { Authorization: 'Bearer ' + llave } : {}), 'CF-Connecting-IP': '203.0.113.7', ...cabeceras },
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined
+    }), env, ahora);
+    return { estado: r.status, x: await r.json() };
+  };
+}
+
+test('apagado fuera de la prueba: no toca la base', async () => {
+  for (const [env, sitio] of [[encendido({ CONSULTORIO_PRUEBA: undefined }), SITIO], [encendido(), 'https://vigia-dengue.pages.dev'], [encendido(), 'https://otra.pages.dev']]) {
+    const pedir = await consultorio(env, sitio);
+    for (const ruta of ['/api/estado', '/api/medico/pacientes']) assert.strictEqual((await pedir('GET', ruta, null, CLAVE)).estado, 404);
+    assert.strictEqual(env.DB.usos, 0);
+  }
+});
+
+test('sin la clave puesta, el panel no abre', async () => {
+  const pedir = await consultorio(encendido({ VIGIA_CLAVE_MEDICO: undefined }));
+  assert.strictEqual((await pedir('GET', '/api/estado')).x.falta, 'clave');
+  assert.strictEqual((await pedir('GET', '/api/medico/pacientes')).estado, 503);
+  assert.strictEqual((await pedir('GET', '/api/medico/pacientes', null, CLAVE)).estado, 503);
+  assert.strictEqual((await pedir('POST', '/api/medico/ejemplos', null, CLAVE)).estado, 503);
+});
+
+test('de punta a punta: alta, el paciente comparte, el médico ve y el paciente retira', async () => {
+  const env = encendido();
+  const pedir = await consultorio(env);
+  assert.deepStrictEqual((await pedir('GET', '/api/estado')).x, { servidor: 'vigia-dengue', version: 1, prueba: true });
+  assert.strictEqual((await pedir('GET', '/api/medico/pacientes')).estado, 401);
+
+  const alta = (await pedir('POST', '/api/medico/pacientes', { nombre: 'Persona Inventada' }, CLAVE)).x;
+  assert.strictEqual((await pedir('POST', '/api/invitacion', { codigo: alta.codigo })).x.nombre, 'Persona Inventada');
+  const v = (await pedir('POST', '/api/vincular', { codigo: alta.codigo, acepta: true, datos })).x;
+  assert.ok(v.token.length > 30);
+  assert.strictEqual((await pedir('PUT', '/api/mi', { datos: { ...datos, registros: [...datos.registros, { ts: 2000, temp: 39, fiebre: 'si' }] } }, v.token)).estado, 200);
+
+  const lista = (await pedir('GET', '/api/medico/pacientes', null, CLAVE)).x.pacientes;
+  assert.strictEqual(lista[0].datos.registros.length, 2);
+  assert.ok(!JSON.stringify(env.DB.filas('SELECT * FROM consultorio_pacientes')).includes(v.token), 'la llave no se guarda tal cual');
+
+  assert.strictEqual((await pedir('DELETE', '/api/mi', null, v.token)).estado, 200);
+  assert.strictEqual((await pedir('GET', '/api/medico/pacientes', null, CLAVE)).x.pacientes[0].datos, null);
+  assert.strictEqual((await pedir('PUT', '/api/mi', { datos }, v.token)).estado, 401);
+  assert.strictEqual((await pedir('DELETE', '/api/medico/pacientes/' + alta.id, null, CLAVE)).estado, 200);
+  assert.strictEqual(env.DB.filas('SELECT * FROM consultorio_pacientes').length, 0);
+});
+
+test('pacientes inventados de un toque, sin repetirlos', async () => {
+  const pedir = await consultorio(encendido());
+  assert.strictEqual((await pedir('POST', '/api/medico/ejemplos', null, CLAVE)).x.agregados, 3);
+  assert.strictEqual((await pedir('POST', '/api/medico/ejemplos', null, CLAVE)).x.agregados, 0);
+  const lista = (await pedir('GET', '/api/medico/pacientes', null, CLAVE)).x.pacientes;
+  assert.ok(lista.every(p => /inventad/.test(p.nombre) && p.datos.registros.length));
+});
+
+test('frena los intentos errados sin guardar la dirección, y luego deja entrar', async () => {
+  const env = encendido();
+  const pedir = await consultorio(env);
+  const t = Date.now();
+  for (let i = 0; i < 20; i++) assert.strictEqual((await pedir('GET', '/api/medico/pacientes', null, 'otra-clave-cualquiera', {}, () => t)).estado, 401);
+  assert.strictEqual((await pedir('GET', '/api/medico/pacientes', null, CLAVE, {}, () => t)).estado, 429);
+  assert.strictEqual((await pedir('GET', '/api/medico/pacientes', null, CLAVE, {}, () => t + 11 * 60000)).estado, 200);
+  assert.doesNotMatch(JSON.stringify(env.DB.filas('SELECT * FROM consultorio_frenos')), /203\.0\.113/);
+});
+
+test('no acepta envíos desde otra página ni demasiado grandes', async () => {
+  const pedir = await consultorio(encendido());
+  assert.strictEqual((await pedir('POST', '/api/invitacion', { codigo: 'ZZZZZZZZ' }, null, { Origin: 'https://otra.example' })).estado, 403);
+  assert.strictEqual((await pedir('POST', '/api/invitacion', { codigo: 'Z'.repeat(600000) })).estado, 413);
+});
+
+test('dos envíos a la vez no se pisan', async () => {
+  const env = encendido();
+  const pedir = await consultorio(env);
+  const alta = (await pedir('POST', '/api/medico/pacientes', { nombre: 'A' }, CLAVE)).x;
+  const v = (await pedir('POST', '/api/vincular', { codigo: alta.codigo, acepta: true, datos })).x;
+  await Promise.all([
+    pedir('PUT', '/api/mi', { datos }, v.token),
+    pedir('POST', `/api/medico/pacientes/${alta.id}/torniquete`, { pas: 100, pad: 70, petequias: 3 }, CLAVE)
+  ]);
+  const [p] = (await pedir('GET', '/api/medico/pacientes', null, CLAVE)).x.pacientes;
+  assert.strictEqual(p.torniquetes.length, 1);
+  assert.ok(p.datos);
+});

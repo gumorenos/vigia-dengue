@@ -4,6 +4,7 @@
   'use strict';
   const D = raiz.Datos;
   let haceFalta = null; // null: sin averiguar; true o false
+  let estado = null; // lo que contestó el consultorio al preguntarle
 
   async function pedir(metodo, ruta, cuerpo, llave) {
     let r;
@@ -22,7 +23,7 @@
 
   async function hayServidor() {
     if (haceFalta !== null) return haceFalta;
-    try { haceFalta = (await pedir('GET', 'api/estado')).servidor === 'vigia-dengue'; }
+    try { estado = await pedir('GET', 'api/estado'); haceFalta = estado.servidor === 'vigia-dengue'; }
     catch (e) { if (e.sinRed || e.estado >= 500) return false; haceFalta = false; } // una caída no es un "no hay"
     return haceFalta;
   }
@@ -30,5 +31,9 @@
   /* Lo que se envía: el paciente sin la llave del vínculo. */
   const datosDe = p => { const { vinculo, ...resto } = D.limpiarPaciente(p); return resto; };
 
-  raiz.Compartir = { pedir, hayServidor, datosDe };
+  /* Un consultorio de prueba: solo datos inventados. */
+  const deprueba = () => !!(estado && estado.prueba);
+  const faltaClave = () => !!(estado && estado.falta === 'clave');
+
+  raiz.Compartir = { pedir, hayServidor, datosDe, deprueba, faltaClave };
 })(window);

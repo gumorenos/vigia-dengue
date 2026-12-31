@@ -188,6 +188,7 @@
     'Día': 'Day', 'Fecha': 'Date', 'Fiebre': 'Fever', 'Llenado capilar': 'Capillary refill', 'Presión': 'Pressure', 'Flujo (mL/kg/h)': 'Flow (mL/kg/h)', 'Líquidos (mL)': 'Fluids (mL)', 'Signo de alarma': 'Warning sign', 'Leucocitos': 'White cells', 'Plaquetas': 'Platelets', 'TGO / TGP': 'AST / ALT', 'TGO (U/L)': 'AST (U/L)', 'TGP (U/L)': 'ALT (U/L)',
     'Febril': 'Febrile', 'Crítica': 'Critical', 'Recuperación': 'Recovery',
     // Más
+    'Versión de prueba: usa solo datos inventados.': 'Test version: use made-up data only.',
     'Compartir con mi médico': 'Share with my doctor', 'Con tu permiso': 'With your permission', 'Ayuda e información': 'Help and information', 'Centros de salud, SAMU y consejos': 'Health centres, ambulance and advice',
     'Preguntas de leptospirosis': 'Leptospirosis questions', 'Respondidas': 'Answered', '4 preguntas': '4 questions', 'Datos del paciente': "Patient details", 'Pacientes': 'Patients', 'Cuidar a otra persona': 'Care for someone else',
     'Recordatorios': 'Reminders', 'Copia de seguridad': 'Backup', 'Todavía no hay ninguna': 'None yet', 'Instalar en el celular': 'Install on phone', 'Ya abre sin internet': 'Works offline', 'Para usarla sin internet': 'To use it offline', 'Tus datos': 'Your data', 'Se quedan en este celular': 'It stays on this phone',

@@ -113,7 +113,9 @@
   /* Lo que va justo debajo de la franja en las tres secciones. */
   const bajoFranja = () => `${avisoMedico()}${estado.ejemplo ? `<div class="ejemplo"><span>Datos de ejemplo</span>${boton('borrar-paciente', 'Quitar el ejemplo', 'enlace', estado.id)}</div>` : ''}${problemas}`;
   /* Va en la primera pantalla, en las secciones y en las pantallas de alarma. */
-  const avisoMedico = () => `<p class="aviso-medico">La app aún no está aprobada por médicos. No reemplaza al médico. Con una señal de alarma, ve al centro de salud u hospital, o llama al <a href="tel:106">106</a>.</p>`;
+  const avisoMedico = () => `${avisoPrueba()}<p class="aviso-medico">La app aún no está aprobada por médicos. No reemplaza al médico. Con una señal de alarma, ve al centro de salud u hospital, o llama al <a href="tel:106">106</a>.</p>`;
+  /* En la copia de prueba no debe entrar ningún dato de una persona real. */
+  const avisoPrueba = () => R.PRUEBA || C.deprueba() ? '<p class="nota prueba">Versión de prueba: usa solo datos inventados.</p>' : '';
   const dibujo = window.Dibujos;
   const enlaceFila = (hash, titulo, detalle) => `<a class="renglon" href="#${hash}"><span><strong>${titulo}</strong>${detalle ? `<small>${detalle}</small>` : ''}</span>${icono('seguir')}</a>`;
   const hayHueco = v => v != null && v !== '';
@@ -191,6 +193,7 @@
         <h2>¿Compartir con ${esc(consentimiento.consultorio)}?</h2>
         ${consentimiento.registrado ? `<p>Este código es para ${esc(consentimiento.registrado)}. Si no vas a compartir los datos de esa persona, toca «No compartir».</p>` : ''}
         <p><strong>Qué se envía:</strong> la ficha y las anotaciones de ${esc(nombreDe(estado))}, también lo que anotes después.</p>
+        ${avisoPrueba()}
         <p><strong>Para qué:</strong> para que tu médico siga la evolución.</p>
         <p><strong>Puedes retirarlo:</strong> al dejar de compartir, se borra del consultorio lo que enviaste.</p>
         <p><strong>Qué se queda:</strong> el nombre con el que te registraron y el resultado de la prueba del torniquete, si te la hicieron. Si el consultorio cierra antes el seguimiento, también lo ya enviado.</p></div>

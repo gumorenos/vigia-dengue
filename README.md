@@ -71,9 +71,11 @@ Abre <http://127.0.0.1:8787> (paciente) y <http://127.0.0.1:8787/medico> (médic
 
 **No usarlo con datos reales:** no trae HTTPS y hay una sola clave para todo el consultorio. Compartir no avisa al médico al instante.
 
+En staging el mismo panel corre en Cloudflare, con datos inventados ([cómo abrirlo](docs/despliegue-staging.md#panel-del-médico-en-staging)).
+
 ## Publicarlo para probar (Cloudflare Pages)
 
-La rama `staging` está preparada para Cloudflare Pages; los pasos están en [docs/despliegue-staging.md](docs/despliegue-staging.md). Solo se publica la app del paciente: el panel del médico y el compartir necesitan el servidor.
+La rama `staging` está preparada para Cloudflare Pages; los pasos están en [docs/despliegue-staging.md](docs/despliegue-staging.md). Staging publica además el panel del médico de prueba. Producción solo publica la app del paciente.
 
 Al cambiar archivos de la app, corre `node herramientas/version.js`: actualiza la versión de `public/sw.js` y la fecha que ve la persona. Las pruebas fallan si se olvida.
 
@@ -96,7 +98,9 @@ node --test pruebas/*.test.js
 | `public/medico.html`, `public/medico.js` | Panel del médico |
 | `public/idioma.js` | Traducción al inglés |
 | `public/vendor/qrcode.js` | Generador de códigos QR (`qrcode-generator` 2.0.4, licencia MIT) |
-| `servidor/` | Servidor de pruebas y almacén cifrado |
+| `servidor/nucleo.js` | Reglas del consultorio, iguales en los dos servidores |
+| `servidor/consultorio.mjs`, `functions/api/[[ruta]].js` | Consultorio de prueba en Cloudflare (solo staging) |
+| `servidor/servidor.js`, `servidor/almacen.js` | Servidor de pruebas en una computadora y almacén cifrado |
 | `public/sw.js` | Uso sin internet |
 | `pruebas/` | Pruebas de reglas, datos, dictado, servidor e idioma |
 

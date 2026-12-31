@@ -291,6 +291,9 @@ nav a:focus-visible { outline: 3px solid var(--amarillo); outline-offset: -6px; 
 
 /* Panel del médico */
 #app.panel { max-width: 960px; }
+.panel-prueba { margin: 0; text-align: center; }
+.nota.prueba { margin: 0; background: var(--amarillo-suave); color: var(--tinta); padding: 8px 12px; font-weight: 700; }
+.panel-prueba[hidden] { display: none; }
 .panel .fila { display: flex; flex-wrap: wrap; gap: 2px; }
 .panel .fila > * { flex: 1 1 180px; }
 .panel .columnas { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }

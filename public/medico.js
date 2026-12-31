@@ -58,6 +58,8 @@
   function vistaEntrar() {
     if (servidor === false) return `<header class="titular"><h1>Panel del médico</h1><p>Vigía Dengue · versión de pruebas</p></header>
       <div class="bloque"><p>Aquí no está disponible: el panel necesita el servidor de pruebas.</p><p><a href="./">Ir a la app del paciente</a></p></div>`;
+    if (C.faltaClave()) return `<header class="titular"><h1>Panel del médico</h1><p>Vigía Dengue · versión de pruebas</p></header>
+      <div class="bloque"><p>Todavía no se puede entrar: falta poner la clave del panel en Cloudflare.</p><p>La pone el dueño de la app, una sola vez.</p></div>`;
     return `<header class="titular"><h1>Panel del médico</h1><p>Vigía Dengue · versión de pruebas</p></header>
       <form id="f-entrar" class="entrada" novalidate>
         ${campo('clave', 'Clave del consultorio', 'type="password" autocomplete="current-password"')}
@@ -76,6 +78,7 @@
       ${frescura()}
       <div class="fila">${historial ? '<a class="boton" href="#">Volver a pacientes</a>' : '<a class="boton principal" href="#nuevo">Nuevo paciente</a>'}
         ${boton('actualizar', 'Actualizar')}${historial ? '' : '<a class="boton" href="#historial">Historial</a>'}</div>
+      ${!historial && C.deprueba() && !pacientes.some(p => /\(inventad[oa]\)$/.test(p.nombre)) ? boton('ejemplos', 'Cargar 3 pacientes inventados') : ''}
       ${historial ? '' : '<p class="nota">Ordenados por lo que cada uno anotó. El orden está pendiente de validación médica y no reemplaza la evaluación.</p>'}
       <div class="lista">${lista.length ? lista.map(fila).join('') : `<p class="nota vacio">${historial ? 'Nada en el historial.' : 'Todavía no hay pacientes.'}</p>`}</div>
       ${boton('salir', 'Cerrar sesión', 'enlace')}`;
@@ -134,7 +137,7 @@
       ${torniquetes.length ? `<div class="lista">${torniquetes.map(t => `<div class="renglon"><span><strong>${t.positiva ? 'Positiva' : 'Negativa'}: ${t.petequias} petequias</strong><small>${cuando(t.ts)} · PA ${t.pas}/${t.pad}, manguito a ${t.presion} mmHg</small></span></div>`).join('')}</div>` : ''}
       ${p.cerrado ? '' : `<a class="boton" href="#p=${esc(p.id)}/torniquete">Hacer la prueba</a>`}
       <h2>Acciones</h2><div class="fila">
-        ${sinDatos ? '' : boton('copiar', 'Copiar resumen', 'principal', p.id) + boton('historia', 'Descargar para la historia clínica', '', p.id)}
+        ${sinDatos ? '' : boton('pdf', 'PDF para la historia clínica', 'principal', p.id) + boton('copiar', 'Copiar resumen', '', p.id) + boton('historia', 'Descargar datos (archivo)', '', p.id)}
         ${p.cerrado ? '' : boton('codigo', 'Nuevo código', '', p.id) + boton('cerrar', porConfirmar === 'cerrar' ? 'Sí, cerrar' : 'Cerrar seguimiento', '', p.id)}
         ${boton('borrar', porConfirmar === 'borrar' ? 'Sí, borrar para siempre' : 'Borrar', 'peligro', p.id)}</div>
       ${invitacion && invitacion.id === p.id ? codigoQR() : ''}`;
@@ -179,15 +182,33 @@
     app.innerHTML = html;
   }
 
+  function descargar(nombre, tipo, contenido) {
+    const url = URL.createObjectURL(new Blob([contenido], { type: tipo }));
+    const a = document.createElement('a');
+    a.href = url; a.download = nombre;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const nombreArchivo = (p, fin) => `vigia-dengue-${p.nombre.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').toLowerCase()}.${fin}`;
+
+  /* La prueba del torniquete la hace el consultorio: va aparte de lo que envió el paciente. */
+  const lineasTorniquete = p => (p.torniquetes || []).map(t =>
+    `Prueba del torniquete (${L.fechaDMA(L.fechaLocal(t.ts))} ${L.horaLocal(t.ts)}): ${t.positiva ? 'positiva' : 'negativa'}, ${t.petequias} petequias, PA ${t.pas}/${t.pad}`);
+
+  /* La misma hoja que la app del paciente, con el torniquete del consultorio. */
+  function descargarPdf(p) {
+    const datos = { ...p.datos, ficha: { ...p.datos.ficha, nombre: p.datos.ficha.nombre || p.nombre } };
+    const hoja = V.modeloHoja(datos, Date.now());
+    if (C.deprueba()) hoja.ejemplo = true;
+    hoja.datos.push(...lineasTorniquete(p));
+    descargar(nombreArchivo(p, 'pdf'), 'application/pdf', window.Pdf.hoja(hoja));
+  }
+
   /* El nombre del archivo y el formato son provisionales: falta conectar con el
      sistema de historias clínicas de cada establecimiento. */
   function descargarHistoria(p) {
     const datos = { formato: 'vigia-dengue-provisional-1', generado: new Date().toISOString(), consultorio, paciente: p.datos, torniquetes: p.torniquetes || [] };
-    const url = URL.createObjectURL(new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = `vigia-dengue-${p.nombre.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    descargar(nombreArchivo(p, 'json'), 'application/json', JSON.stringify(datos, null, 2));
   }
 
   const ACCIONES = {
@@ -198,7 +219,7 @@
     reloj() { pararReloj(); finReloj = Date.now() + L.TORNIQUETE.minutos * 60000; reloj = setInterval(tic, 500); tic(); },
     async copiar(id, el) {
       const p = pacientes.find(x => x.id === id);
-      const texto = L.resumenTexto(p.datos, Date.now());
+      const texto = [L.resumenTexto(p.datos, Date.now()), ...lineasTorniquete(p)].join('\n');
       try { await navigator.clipboard.writeText(texto); el.textContent = 'Copiado'; }
       catch (e) {
         const caja = document.createElement('textarea');
@@ -208,6 +229,8 @@
       }
     },
     historia(id) { descargarHistoria(pacientes.find(x => x.id === id)); },
+    pdf(id) { descargarPdf(pacientes.find(x => x.id === id)); },
+    async ejemplos() { await pedir('POST', 'ejemplos'); await cargar(); pintar(); },
     async codigo(id) {
       const p = pacientes.find(x => x.id === id);
       const r = await pedir('POST', `pacientes/${id}/codigo`);
@@ -293,5 +316,12 @@
 
   pintar();
   if (clave) cargar().then(pintar);
-  C.hayServidor().then(hay => { servidor = hay; if (!hay) { salir(); pintar(); } });
+  C.hayServidor().then(hay => {
+    servidor = hay;
+    document.getElementById('aviso-prueba').hidden = !C.deprueba();
+    if (!hay) { salir(); return pintar(); }
+    /* Sin repintar lo que ya se esté escribiendo. */
+    const campoClave = document.getElementById('clave');
+    if (C.faltaClave()) { salir(); pintar(); } else if (clave ? pacientes : campoClave && !campoClave.value) pintar();
+  });
 })();
