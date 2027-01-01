@@ -83,7 +83,9 @@ async function pedir(medidas, conDatos, desde) {
   const r = await fetch(API, {
     method: 'POST',
     headers: { 'X-PowerBI-ResourceKey': clave, 'Content-Type': 'application/json', Accept: 'application/json', ActivityId: crypto.randomUUID(), RequestId: crypto.randomUUID() },
-    body: JSON.stringify(cuerpo(medidas, conDatos, desde))
+    body: JSON.stringify(cuerpo(medidas, conDatos, desde)),
+    /* Si el tablero no contesta, se corta y se intenta en la siguiente hora. */
+    signal: AbortSignal.timeout(20000)
   });
   if (!r.ok) throw new Error('el tablero respondió ' + r.status);
   return decodificar(await r.json());

@@ -222,4 +222,4 @@ function crearNucleo({ claveMedico, consultorio = 'Consultorio de prueba', almac
   };
 }
 
-module.exports = { crearNucleo, frenosEnMemoria, inventados, huella, Fallo, CLAVE_VALIDA, MAXIMO, VENTANA, INTENTOS };
+module.exports = { MAXIMO_PACIENTES, crearNucleo, frenosEnMemoria, inventados, huella, Fallo, CLAVE_VALIDA, MAXIMO, VENTANA, INTENTOS };

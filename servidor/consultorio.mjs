@@ -24,7 +24,8 @@ export const encendido = (request, env) => !!env.DB && (dePrueba(request, env) |
 
 const responder = (estado, cuerpo) => new Response(JSON.stringify(cuerpo), {
   status: estado,
-  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex' }
+  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex',
+    'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'", 'Strict-Transport-Security': 'max-age=31536000' }
 });
 
 /* Otro envío cambió la misma ficha mientras se atendía este: se vuelve a empezar. */
@@ -47,7 +48,8 @@ async function abrir(db) {
       for (const p of datos.pacientes) {
         quedan.add(p.id);
         const fila = antes.get(p.id), texto = JSON.stringify(p);
-        if (!fila) await escribir('INSERT INTO consultorio_pacientes (id, version, datos) VALUES (?, 1, ?)', p.id, texto);
+        /* El tope se comprueba al escribir: dos altas a la vez no lo pasan. */
+        if (!fila) await escribir('INSERT INTO consultorio_pacientes (id, version, datos) SELECT ?, 1, ? WHERE (SELECT COUNT(*) FROM consultorio_pacientes) < ?', p.id, texto, N.MAXIMO_PACIENTES);
         else if (fila.datos !== texto) await escribir('UPDATE consultorio_pacientes SET datos = ?, version = version + 1 WHERE id = ? AND version = ?', texto, p.id, fila.version);
       }
       for (const [id, fila] of antes) if (!quedan.has(id)) await escribir('DELETE FROM consultorio_pacientes WHERE id = ? AND version = ?', id, fila.version);
@@ -103,7 +105,7 @@ export async function atender(request, env, ahora = Date.now) {
         prueba, ...(prueba ? {} : { consultorio: env.CONSULTORIO_NOMBRE || 'tu médico' }), estado: falta ? { falta } : {}
       });
       try { return responder(200, await api(pedido)); }
-      catch (e) { if (!(e instanceof Choque) || intento >= 3) throw e; }
+      catch (e) { if (!(e instanceof Choque) || intento >= 6) throw e; }
     }
   } catch (e) {
     if (e instanceof N.Fallo) return responder(e.estado, { error: e.message });
