@@ -10,6 +10,20 @@ workers_dev = true
 [triggers]
 crons = ["* * * * *"]
 
+# Frenos por conexión (ver worker.mjs): 60 pedidos y 2 celulares nuevos por minuto.
+# Un destino inventado de Google se borra en su primer envío (responde 410; los
+# otros servicios no se probaron), así que con 2 por minuto una sola conexión no
+# junta más de unos 2900 de los 5000 cupos. Muchas conexiones a la vez sí podrían.
+[[ratelimits]]
+name = "FRENO"
+namespace_id = "41001"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "FRENO_NUEVOS"
+namespace_id = "41002"
+simple = { limit = 2, period = 60 }
+
 [[d1_databases]]
 binding = "DB"
 database_name = "vigia-dengue-avisos"

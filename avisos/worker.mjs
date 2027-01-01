@@ -93,6 +93,38 @@ export async function revisar(db, ahora, pedir = fetch) {
   return estados;
 }
 
+/* Freno por conexión. La dirección de internet no se guarda: solo sirve de
+   etiqueta de un contador que Cloudflare lleva en memoria por un minuto. En IPv6
+   cuenta el bloque entero (/64), porque un aparato puede usar muchas. */
+export function conexion(ip) {
+  if (!ip) return 'sin-ip';
+  if (!ip.includes(':') || ip.includes('.')) return ip;
+  const [inicio, fin] = ip.toLowerCase().split('::').map(p => p ? p.split(':') : []);
+  const grupos = fin ? [...inicio, ...Array(8 - inicio.length - fin.length).fill('0'), ...fin] : inicio;
+  return grupos.slice(0, 4).map(g => g.replace(/^0+(?=.)/, '')).join(':');
+}
+/* Si el contador falla o no está (pruebas), se deja pasar. */
+async function cabe(freno, clave) {
+  if (!freno) return true;
+  try { return (await freno.limit({ key: clave })).success; } catch (e) { return true; }
+}
+
+/* Lee como mucho "tope" bytes: lo que pase de ahí no llega a juntarse en memoria.
+   Devuelve null si es más grande. */
+export async function leer(pedido, tope) {
+  if (Number(pedido.headers.get('Content-Length')) > tope) return null;
+  if (!pedido.body) return '';
+  const lector = pedido.body.getReader(), texto = new TextDecoder();
+  let total = 0, junto = '';
+  for (;;) {
+    const { done, value } = await lector.read();
+    if (done) return junto + texto.decode();
+    total += value.byteLength;
+    if (total > tope) { lector.cancel().catch(() => {}); return null; }
+    junto += texto.decode(value, { stream: true });
+  }
+}
+
 export async function atender(pedido, env, ahora = Date.now(), pedir = fetch) {
   const origen = pedido.headers.get('Origin');
   const cabeceras = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Origin' };
@@ -100,14 +132,16 @@ export async function atender(pedido, env, ahora = Date.now(), pedir = fetch) {
   Object.assign(cabeceras, { 'Access-Control-Allow-Origin': origen, 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Allow-Headers': 'Content-Type' });
   const responder = (estado, cuerpo) => new Response(JSON.stringify(cuerpo), { status: estado, headers: cabeceras });
   if (pedido.method === 'OPTIONS') return new Response(null, { status: 204, headers: cabeceras });
+  const quien = conexion(pedido.headers.get('CF-Connecting-IP'));
+  if (!await cabe(env.FRENO, quien)) return responder(429, { error: 'espera' });
   const ruta = new URL(pedido.url).pathname;
   const db = env.DB;
   if (ruta === '/clave' && pedido.method === 'GET') return responder(200, { publica: (await clave(db)).publica });
   if (ruta !== '/avisos' && ruta !== '/prueba') return responder(404, { error: 'ruta' });
   let x;
   try {
-    const texto = await pedido.text();
-    if (texto.length > 2000) return responder(413, { error: 'grande' });
+    const texto = await leer(pedido, 2000);
+    if (texto === null) return responder(413, { error: 'grande' });
     x = JSON.parse(texto);
   } catch (e) { return responder(400, { error: 'datos' }); }
   if (!x || !destinoValido(x.destino)) return responder(400, { error: 'destino' });
@@ -120,6 +154,9 @@ export async function atender(pedido, env, ahora = Date.now(), pedir = fetch) {
     const a = validar(x, ahora);
     if (!a) return responder(400, { error: 'datos' });
     const hay = await db.prepare('SELECT destino FROM avisos WHERE destino = ?').bind(a.destino).first();
+    /* Celulares nuevos: pocos por minuto desde una misma conexión, para que nadie
+       llene los cupos. Los que ya están no cuentan. */
+    if (!hay && !await cabe(env.FRENO_NUEVOS, quien)) return responder(429, { error: 'espera' });
     if (!hay && (await db.prepare('SELECT COUNT(*) AS n FROM avisos').first()).n >= TOPE) return responder(503, { error: 'lleno' });
     const proximo = siguiente(a.horas, ahora);
     await db.prepare('INSERT INTO avisos (destino, horas, hasta, proximo) VALUES (?, ?, ?, ?) ON CONFLICT(destino) DO UPDATE SET horas = excluded.horas, hasta = excluded.hasta, proximo = excluded.proximo')

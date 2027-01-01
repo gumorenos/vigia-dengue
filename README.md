@@ -52,6 +52,7 @@ Las notificaciones las envía un Worker de Cloudflare aparte, gratis (`avisos/`,
 - La clave con la que firma (VAPID) la crea el propio Worker y queda en su base D1. No hay secretos que poner ni claves en el repo.
 - En iPhone necesita iOS 16.4 o más nuevo y la app en la pantalla de inicio.
 - Envía hasta 45 por minuto (límite del plan gratis): con muchos celulares a la misma hora, algunos avisos llegan minutos tarde y, pasados 30 minutos, se saltan.
+- Frena abusos por conexión (60 pedidos y 2 celulares nuevos por minuto) sin guardar la dirección de internet: la cuenta la lleva Cloudflare en memoria.
 
 Para publicarlo: `npx wrangler d1 create vigia-dengue-avisos`, poner el id en `avisos/wrangler.toml`, y los dos comandos que están al inicio de ese archivo.
 
