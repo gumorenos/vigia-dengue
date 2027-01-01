@@ -3,7 +3,7 @@
    demoró, sus archivos salen de la copia sin volver a esperar. */
 const ESPERA = 2000;
 let lentoHasta = 0;
-const VERSION = 'vigia-dengue-574e8b8846';
+const VERSION = 'vigia-dengue-96217a30ee';
 const ARCHIVOS = ['./', 'laminas.html', 'laminas-pagina.js', 'laminas/a-una-hoja.png', 'estilos.css', 'tema.js', 'fuentes/archivo-400.woff2', 'fuentes/archivo-600.woff2', 'fuentes/archivo-800.woff2', 'dibujos.js', 'version.js', 'idioma.js', 'logica.js', 'datos.js', 'vistas.js', 'compartir.js', 'reporte.js', 'pdf.js', 'hospitales.js', 'camas.js', 'avisos.js', 'distritos.js', 'ubicacion.js', 'mapa.js', 'app.js', 'manifest.webmanifest',
   'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png', 'iconos/apple-touch-icon.png'];
 
@@ -11,9 +11,27 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(ARCHIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
+/* Lo que se baja recién al usarlo (el mapa y los límites de distritos) no se
+   pierde al actualizar: sin internet no habría cómo volver a bajarlo. */
+const AL_USAR = /\/(limites\.json|vendor\/leaflet\/[^/]+)$/;
+const viejas = () => caches.keys().then(claves => claves.filter(k => k.startsWith('vigia-dengue-') && k !== VERSION));
+
+async function heredar() {
+  const nueva = await caches.open(VERSION);
+  for (const k of await viejas()) {
+    const vieja = await caches.open(k);
+    for (const pedido of await vieja.keys()) {
+      if (!AL_USAR.test(new URL(pedido.url).pathname) || await nueva.match(pedido)) continue;
+      const r = await vieja.match(pedido);
+      if (r) await nueva.put(pedido, r);
+    }
+  }
+}
+
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys()
-    .then(claves => Promise.all(claves.filter(k => k.startsWith('vigia-dengue-') && k !== VERSION).map(k => caches.delete(k))))
+  e.waitUntil(heredar().catch(() => {})
+    .then(viejas)
+    .then(claves => Promise.all(claves.map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -22,6 +40,8 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   /* Lo del consultorio nunca se guarda en caché. */
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/medico') || url.pathname.startsWith('/reportes')) return;
+  /* Preguntar si hay versión nueva siempre va a la red: la copia respondería que no. */
+  if (url.search === '?comprobar') return;
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
     /* Una dirección que no existe puede responder con la portada: no vale en el
@@ -52,5 +72,19 @@ self.addEventListener('push', e => {
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(abiertas => abiertas.length ? abiertas[0].focus() : self.clients.openWindow('./')));
+  /* A la app, no a las láminas ni al panel que pueda haber abiertos. */
+  const portada = new URL('./', self.location.href).pathname;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(abiertas => {
+    const app = abiertas.find(c => { const p = new URL(c.url).pathname; return p === portada || p === `${portada}index.html`; });
+    return app ? app.focus() : self.clients.openWindow('./');
+  }));
+});
+
+/* Si el navegador cambia la dirección de envío, se pide otra y se avisa: las
+   horas se vuelven a mandar al abrir la app. */
+self.addEventListener('pushsubscriptionchange', e => {
+  const antes = e.oldSubscription;
+  if (!antes || !antes.options) return;
+  e.waitUntil(self.registration.pushManager.subscribe(antes.options).catch(() => null)
+    .then(() => self.registration.showNotification('Vigía Dengue', { body: 'Abre la app para seguir recibiendo los avisos.', icon: 'iconos/icono-192.png', tag: 'vigia-dengue-aviso' })));
 });

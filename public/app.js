@@ -642,6 +642,7 @@
     const proximo = L.proximoControl(estado, ahora);
     if (proximo && !alarma && !urgente) h += `<p class="control">${proximo === L.fechaLocal(ahora) ? 'Hoy te toca volver a control.' : `Próximo control: ${L.fechaDMA(proximo)}.`}</p>`;
     if (L.hayFuturas(estado, ahora)) h += `<p class="control">${L.AVISO_FUTURAS} <a href="#resumen">Ver lo anotado</a></p>`;
+    if (avisosPerdidos()) h += `<p class="control">${APAGADOS_SOLOS} <a href="#recordatorios">Volver a activarlas</a></p>`;
     const vencida = L.citaVencida(estado, ahora);
     if (vencida && !alarma && !urgente) h += `<p class="control">Tu control era el ${L.fechaDMA(vencida)}. Si no fuiste, ve. <a href="#anotar-atencion">Anotar qué pasó</a></p>`;
 
@@ -913,6 +914,9 @@
 
   /* Notificaciones con la app cerrada. Lo guardado aquí: {destino, horas, hasta}. */
   const avisosActivos = () => { const a = leer(CLAVE_AVISOS); return a && a.destino && Array.isArray(a.horas) && a.hasta > Date.now() ? a : null; };
+  /* Estaban activadas y el celular las quitó: hay que decirlo. */
+  const avisosPerdidos = () => { const a = leer(CLAVE_AVISOS); return !!(a && a.perdidos && a.hasta > Date.now()); };
+  const APAGADOS_SOLOS = 'Las notificaciones dejaron de funcionar en este celular.';
 
   function notificaciones() {
     const soporte = window.Avisos ? window.Avisos.soporte(window) : 'no';
@@ -927,7 +931,8 @@
     const activos = avisosActivos();
     return `<header class="titular">${atras()}<h1>Avisos para no olvidar</h1><p>Elige las horas y cómo quieres que te avisemos.</p></header>
       ${avisoMas ? `<div class="bloque" role="status"><p>${esc(avisoMas)}</p></div>` : ''}
-      ${activos ? `<div class="bloque"><h3>Notificaciones activadas</h3><p>Hasta el ${L.fechaDMA(L.fechaLocal(activos.hasta))}, a las ${esc(activos.horas.join(' · '))}.</p>${boton('probar-aviso', 'Enviar un aviso de prueba')}${boton('apagar-avisos', 'Apagar las notificaciones', 'enlace rojo-texto')}</div>` : ''}
+      ${avisosPerdidos() ? `<div class="bloque ambar" role="status"><p>${APAGADOS_SOLOS} Actívalas otra vez o usa el calendario.</p></div>` : ''}
+      ${activos ? `<div class="bloque"><h3>Notificaciones activadas</h3><p>Hasta el ${L.fechaDMA(L.fechaLocal(activos.hasta))}, a las ${esc(activos.horas.join(' · '))}.</p>${activos.sinConfirmar ? '<p class="error">El servidor no confirmó las horas. Se intentará otra vez al abrir la app con internet.</p>' : ''}${boton('probar-aviso', 'Enviar un aviso de prueba')}${boton('apagar-avisos', 'Apagar las notificaciones', 'enlace rojo-texto')}</div>` : ''}
       ${soporte === 'instalar' ? '<div class="bloque"><h3>iPhone</h3><p>Para recibir notificaciones, primero pon la app en la pantalla de inicio y ábrela desde ahí. Necesita iOS 16.4 o más nuevo.</p><a class="boton" href="#instalar">Cómo ponerla</a></div>' : ''}
       <form id="f-recordar" class="entrada" novalidate>
         <div class="dos horas">${[0, 1, 2, 3].map(i => `<label for="r-h${i}">Hora ${i + 1}<input type="time" id="r-h${i}" name="r-h${i}" value="${horas[i] || ''}"></label>`).join('')}</div>
@@ -972,17 +977,21 @@
   /* Al abrir la app: las horas al día en el servidor, o se olvida lo que ya no vale. */
   async function revisarAvisos() {
     const guardado = leer(CLAVE_AVISOS);
-    if (!guardado || !window.Avisos) return;
+    if (!guardado || !window.Avisos || avisosPerdidos()) return;
     const activos = avisosActivos();
     try {
-      const destino = activos && window.Avisos.soporte(window) === 'si' ? await window.Avisos.ponerAlDia(activos) : null;
-      if (destino && destino === activos.destino) return;
-      if (destino) escribir(CLAVE_AVISOS, { ...activos, destino });
+      const puesto = activos && window.Avisos.soporte(window) === 'si' ? await window.Avisos.ponerAlDia(activos) : null;
+      let nuevo = null;
+      if (puesto) nuevo = { ...activos, destino: puesto.destino, sinConfirmar: puesto.enviado ? 0 : 1 };
       else {
         if (guardado.destino) window.Avisos.apagar(guardado.destino);
-        escribir(CLAVE_AVISOS, null);
+        if (activos) nuevo = { perdidos: 1, hasta: activos.hasta };
       }
-      if (capa.hidden && vistaActual() === 'recordatorios') pintarEnSitio();
+      /* Si mientras tanto se cambiaron o apagaron, vale lo nuevo. */
+      if (JSON.stringify(leer(CLAVE_AVISOS)) !== JSON.stringify(guardado)) return;
+      if (JSON.stringify(nuevo) === JSON.stringify(guardado)) return;
+      escribir(CLAVE_AVISOS, nuevo);
+      if (capa.hidden && ['hoy', 'recordatorios'].includes(vistaActual())) pintarEnSitio();
     } catch (e) { /* se intenta la próxima vez */ }
   }
 
@@ -1574,7 +1583,7 @@
     async 'apagar-avisos'() {
       const a = leer(CLAVE_AVISOS);
       escribir(CLAVE_AVISOS, null);
-      if (!a) return decirAviso('Notificaciones apagadas.');
+      if (!a || !a.destino) return decirAviso('Notificaciones apagadas.');
       decirAviso('Apagando…');
       const enServidor = await window.Avisos.apagar(a.destino);
       decirAviso(enServidor ? 'Notificaciones apagadas.' : 'Este celular ya no las pide. El servidor no respondió: borra las horas más tarde.');
@@ -1696,7 +1705,7 @@
       if (libro.pacientes.some(p => p.vinculo)) return brindis('Primero deja de compartir con el médico.');
       if (!confirmar('borrar-todo', pintarEnSitio)) return;
       const avisos = leer(CLAVE_AVISOS);
-      if (avisos && window.Avisos) window.Avisos.apagar(avisos.destino);
+      if (avisos && avisos.destino && window.Avisos) window.Avisos.apagar(avisos.destino);
       libro = D.limpiarLibro(null); borrador = {}; avisoMas = ''; danado = false; copiaPorConfirmar = 0;
       try { Object.keys(localStorage).filter(k => k.startsWith('vigia-dengue:') && !PREFERENCIAS.includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { guarda = false; }
       /* Lo temporal de esta visita (la invitación del médico) también se va. */
@@ -1848,7 +1857,7 @@
   tomarInvitacion();
   /* Al actualizar con mala señal puede llegar la portada anterior, que no pide
      los archivos nuevos: se cargan aquí y se vuelve a pintar. */
-  for (const [nombre, archivo] of [['Tema', 'tema.js'], ['Distritos', 'distritos.js'], ['Ubicacion', 'ubicacion.js'], ['Mapa', 'mapa.js'], ['Avisos', 'avisos.js']]) {
+  for (const [nombre, archivo] of [['Tema', 'tema.js'], ['Pdf', 'pdf.js'], ['Camas', 'camas.js'], ['Distritos', 'distritos.js'], ['Ubicacion', 'ubicacion.js'], ['Mapa', 'mapa.js'], ['Avisos', 'avisos.js']]) {
     if (window[nombre]) continue;
     const s = document.createElement('script');
     s.src = archivo;
