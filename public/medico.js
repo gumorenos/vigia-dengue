@@ -29,7 +29,7 @@
   function revisarAlarmas() {
     const ahora = pacientes.filter(p => !p.cerrado && situacion(p).nivel >= 3).map(p => p.id);
     if (enAlarma && puedeAvisar() && ahora.some(id => !enAlarma.has(id))) {
-      try { new Notification('Vigía Dengue', { body: 'Un paciente necesita revisión ya. Abre el panel.' }); }
+      try { new Notification('Panel', { body: 'Hay algo por revisar ya. Abre el panel.' }); }
       catch (e) { /* algunos celulares no lo permiten: queda el número en la pestaña */ }
     }
     enAlarma = new Set(ahora);

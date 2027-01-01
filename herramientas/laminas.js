@@ -12,7 +12,7 @@ const RAIZ = path.join(__dirname, '..', 'public');
 const TINTA = '#10262b', VERDE = '#0d5c63', AMARILLO = '#ffd23f', CLARO = '#dcebea', ROJO = '#c8201c';
 
 /* ---------- Dibujos, en una caja de 120 × 120 ---------- */
-const trazo = (d, extra = '') => `<path d="${d}" fill="none" stroke="${TINTA}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+const trazo = (d, extra = '') => `<path d="${d}" fill="none"${extra.includes('stroke="') ? '' : ` stroke="${TINTA}"`}${extra.includes('stroke-width') ? '' : ' stroke-width="5"'} stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
 const huevo = (x, y) => `<ellipse cx="${x}" cy="${y}" rx="2.6" ry="3.8" fill="${TINTA}"/>`;
 
 const ESCOBA = 'M22.0621 25.6021L11.3291 5.4162C11.0698 4.92856 11.2549 4.32307 11.7426 4.06378C12.2302 3.8045 12.8357 3.98962 13.095 4.47726L23.828 24.6632L25.3504 23.8538C27.3009 22.8167 29.7229 23.5571 30.7601 25.5077L31.4081 26.7265L38.2771 36.7808L29.5401 41.4263L26.5133 35.4432L24.7287 36.3461L27.7739 42.3655L24.0282 44.3571L19.5334 33.0391L18.886 31.8212C17.8489 29.8707 18.5894 27.4487 20.5399 26.4116L22.0621 25.6021Z';
@@ -77,13 +77,13 @@ const hoja = (titulo, cuerpo) => `<svg xmlns="http://www.w3.org/2000/svg" width=
 /* Todo en una hoja, para pegar en la casa. */
 function unaHoja() {
   let s = franja(['Que no críen', 'ni piquen', 'los mosquitos'], 310, 80);
-  s += regla(385, 'Cada semana');
+  s += regla(385, 'Sin agua estancada');
   const fila = (id, y, lineas, { alto = 150, fuertes = 0 } = {}) => {
     const y0 = y + (alto - (lineas.length - 1) * 53.7) / 2 + 15;
     return dibujo(id, 80, y + (alto - 150) / 2, 150) + letras(280, y0, lineas.slice(0, lineas.length - fuertes), 44) +
       (fuertes ? letras(280, y0 + (lineas.length - fuertes) * 53.7, lineas.slice(-fuertes), 44, { peso: 800 }) : '');
   };
-  s += fila('refriega', 420, ['Vacía baldes, floreros y bebederos.', 'Refriega por dentro las paredes.', 'Bota esa agua en la tierra,', 'no en el desagüe.'], { alto: 230, fuertes: 2 });
+  s += fila('refriega', 420, ['Refriega por dentro las paredes', 'y bota esa agua en tierra seca.', 'Baldes: cada semana.', 'Floreros y bebederos: cada 3 días.'], { alto: 230, fuertes: 2 });
   s += fila('tapa', 660, ['Tapa bien los tanques con agua.']);
   s += fila('voltea', 815, ['Bota o voltea lo que no sirve', 'y puede juntar agua.']);
   s += fila('limpia', 970, ['Limpia el patio y las canaletas.']);

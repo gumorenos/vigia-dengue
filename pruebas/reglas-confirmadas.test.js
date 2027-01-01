@@ -54,3 +54,25 @@ test('vómitos y sangre en el vómito dicen su criterio', () => {
   assert.match(ayuda('vomitos'), /3 o más en 1 hora, o 4 o más en 6 horas/);
   assert.match(ayuda('sangrado'), /en el vómito/);
 });
+
+test('menor de 3 meses con 38 °C o más es emergencia; a los 3 meses ya no', () => {
+  const p = (edadMeses, temp) => con({ registros: [{ id: 'a', ts: h(1), temp }] }, { edad: '0', edadMeses });
+  const ids = (x) => L.avisosGraves(x, ahora).map(g => g.id);
+  assert.ok(ids(p(2, 38)).includes('fiebre_lactante'));
+  assert.ok(!ids(p(2, 37.9)).includes('fiebre_lactante'));
+  assert.ok(!ids(p(3, 39)).includes('fiebre_lactante'));
+  assert.ok(!ids(p(null, 39)).includes('fiebre_lactante'));
+});
+
+test('el remedio que aclara la sangre se reconoce por la casilla o por el nombre', () => {
+  assert.strictEqual(L.aclaraLaSangre({ anticoagulante: true }), true);
+  assert.strictEqual(L.aclaraLaSangre({ medicamentos: 'Warfarina 5 mg' }), true);
+  assert.strictEqual(L.aclaraLaSangre({ medicamentos: 'losartán' }), false);
+  assert.strictEqual(L.aclaraLaSangre(null), false);
+});
+
+test('las convulsiones y la barriga hinchada entran en la ayuda de sus preguntas', () => {
+  const ayuda = id => L.SIGNOS.find(s => s.id === id).ayuda;
+  assert.match(ayuda('sueno'), /convulsiones/);
+  assert.match(ayuda('abdomen'), /se hinchó de golpe/);
+});

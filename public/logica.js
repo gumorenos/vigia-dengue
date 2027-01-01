@@ -5,10 +5,10 @@
   'use strict';
 
   const SIGNOS = [
-    { id: 'abdomen', nombre: 'Dolor fuerte de barriga', pregunta: '¿Te duele mucho la barriga, o el dolor no se quita?', ayuda: 'También cuenta si te duele al tocar la barriga.' },
+    { id: 'abdomen', nombre: 'Dolor fuerte de barriga', pregunta: '¿Te duele mucho la barriga, o el dolor no se quita?', ayuda: 'También cuenta si te duele al tocar la barriga, o si la barriga se hinchó de golpe.' },
     { id: 'vomitos', nombre: 'Vómitos que no paran', pregunta: '¿Vomitas una y otra vez?', ayuda: 'Cuenta si son 3 o más en 1 hora, o 4 o más en 6 horas. Si no puedes retener líquidos, no esperes a llegar a esa cuenta.' },
     { id: 'sangrado', nombre: 'Sangrado', pregunta: '¿Has tenido algún sangrado?', ayuda: 'Cualquier sangre: en las encías o la nariz, en el vómito, moretones, sangre por la vagina o regla muy fuerte.' },
-    { id: 'sueno', nombre: 'Mucho sueño, inquietud o mal genio', pregunta: '¿Tienes mucho sueño o estás muy decaído, inquieto o de mal genio?' },
+    { id: 'sueno', nombre: 'Mucho sueño, inquietud o mal genio', pregunta: '¿Tienes mucho sueño o estás muy decaído, inquieto o de mal genio?', ayuda: 'También cuenta si estás muy confundido o tuviste convulsiones.' },
     { id: 'mareo', nombre: 'Mareo o desmayo', pregunta: '¿Te has mareado o desmayado?' },
     { id: 'respirar', nombre: 'Cuesta respirar', pregunta: '¿Te cuesta respirar?' },
     { id: 'orina', nombre: 'Orina muy poco', pregunta: '¿Estás orinando muy poco?' },
@@ -97,6 +97,9 @@
     ['anticoagulante', 'Toma remedios que aclaran la sangre', 'toma remedios que aclaran la sangre']
   ];
   const otrosRiesgos = f => OTROS_RIESGOS.filter(([clave]) => f[clave]).map(r => r[2]);
+
+  /* Marcado en la ficha o escrito entre los medicamentos. */
+  const aclaraLaSangre = f => !!(f && (f.anticoagulante || dicho(sinTildes(f.medicamentos), ACLARAN_LA_SANGRE)));
 
   /* Grupo B1 de la NTS 211 (Minsa) y de la OPS: pendiente de validación médica. */
   function motivosRiesgo(ficha) {
@@ -518,7 +521,7 @@
      Preguntas para que el médico la tenga presente. No la descarta ni la
      diagnostica. Fuente: recomendaciones del Minsa; pendiente de validación. */
   const PREGUNTAS_LEPTO = [
-    { id: 'agua', pregunta: '¿Tuviste contacto con agua estancada, de inundación o con barro en las últimas semanas?', exposicion: true },
+    { id: 'agua', pregunta: '¿En el último mes tuviste contacto con agua estancada o de inundación, con barro o con orina de animales?', exposicion: true },
     { id: 'roedores', pregunta: '¿Hay ratas o ratones donde vives o trabajas?', exposicion: true },
     { id: 'dolor', pregunta: '¿Te duelen mucho las pantorrillas, las piernas o la parte baja de la espalda?' },
     { id: 'ojos', pregunta: '¿Tienes los ojos rojos?' },
@@ -530,7 +533,7 @@
   const exposicionLepto = e => !!e && PREGUNTAS_LEPTO.some(q => q.exposicion && e[q.id] === 'si');
   function lineaLepto(e) {
     if (!e) return '';
-    const si = PREGUNTAS_LEPTO.filter(q => e[q.id] === 'si').map(q => ({ agua: 'contacto con agua estancada o barro', roedores: 'roedores cerca', dolor: 'dolor en piernas o espalda baja', ojos: 'ojos rojos', amarillo: 'piel u ojos amarillos' }[q.id]));
+    const si = PREGUNTAS_LEPTO.filter(q => e[q.id] === 'si').map(q => ({ agua: 'contacto con agua, barro u orina de animales', roedores: 'roedores cerca', dolor: 'dolor en piernas o espalda baja', ojos: 'ojos rojos', amarillo: 'piel u ojos amarillos' }[q.id]));
     return si.length ? 'Respondió Sí a: ' + si.join(', ') + '.' : 'No respondió Sí a ninguna pregunta.';
   }
 
@@ -540,11 +543,11 @@
      por su cuenta: solo avisa que se mencionó. */
   const NUMEROS = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
   const MENCIONES = [
-    ['abdomen', /dolor[^.,;]{0,20}(barriga|estomago|abdomen|abdominal|panza)|(barriga|estomago|abdomen)[^.,;]{0,12}duele|duele[^.,;]{0,20}(barriga|estomago|abdomen|panza)/],
+    ['abdomen', /(barriga|abdomen|panza) (muy |se (me |le )?)?hinch|dolor[^.,;]{0,20}(barriga|estomago|abdomen|abdominal|panza)|(barriga|estomago|abdomen)[^.,;]{0,12}duele|duele[^.,;]{0,20}(barriga|estomago|abdomen|panza)/],
     /* También «no puedo retener líquidos», dicho sin la palabra vómito. */
     ['vomitos', /vomit|\bno (?:(?:me|le|se) )?(?:(?:puedo|puede|pueden|logro|logra|consigo|consigue) )?(?:retener|retiene|retengo|aguantar|aguanta|aguanto|tolerar|tolera|tolero)\b[^.,;]{0,20}?\b(?:nada|liquidos?|agua|suero|comida|alimentos?)\b|\bno (?:puedo|puede|logro|logra) (?:tomar|beber|pasar) (?:nada(?! de )\b|(?:ni )?(?:el |los )?(?:agua|liquidos?|suero)\b)/],
     ['sangrado', /sangr|moreton|(sali\w+|tengo) (unos |muchos )?morados|(menstruacion|regla)[^.,;]{0,12}abundante|abundante (menstruacion|regla)/],
-    ['sueno', /somnol|mucho sueno|muy dormid|no (se |lo |la )?(quiere |puedo |puede )?(despierta|despertar)|no reacciona|irritab|decai|inquiet|letarg/],
+    ['sueno', /somnol|mucho sueno|muy dormid|no (se |lo |la )?(quiere |puedo |puede )?(despierta|despertar)|no reacciona|irritab|decai|inquiet|letarg|convulsi|muy confundid|desorientad/],
     ['mareo', /mare[oa]|desmay/],
     ['respirar', /(dificultad|cuesta|trabajo)[^.,;]{0,12}respirar|falta (de )?aire|falta el aire|no (puedo|puede) respirar|(me|se) ahoga|me ahogo|ahogando/],
     /* En primera persona y como lo cuenta quien cuida ("no orina desde ayer"). */
@@ -771,7 +774,7 @@
   }
 
   /* Cifras de la NTS 211 que usan los avisos, la hoja y el orden del panel. */
-  const CIFRAS = { pasMinima: 90, adulto: 18, presionJunta: 20, llenadoMaximo: 2, transaminasas: 1000 };
+  const CIFRAS = { pasMinima: 90, adulto: 18, presionJunta: 20, llenadoMaximo: 2, transaminasas: 1000, lactanteMeses: 3, fiebre: 38 };
 
   /* Datos anotados que por sí solos son para ir al hospital. La cifra mínima de
      presión es para adultos: sin edad anotada se avisa igual. */
@@ -780,7 +783,9 @@
     const salida = [];
     const pasado = lista => porFecha(lista || []).filter(x => yaPaso(x, ahora));
     const sumar = (id, x, titulo) => salida.push({ id, ts: x.ts, titulo, dato: x });
+    const meses = (estado.ficha || {}).edadMeses;
     for (const r of pasado(estado.registros)) {
+      if (meses != null && meses < CIFRAS.lactanteMeses && r.temp != null && r.temp >= CIFRAS.fiebre) sumar('fiebre_lactante', r, `Bebé menor de 3 meses con ${String(r.temp).replace('.', ',')} °C`);
       if (r.pas != null && r.pad != null) {
         if (r.pas < CIFRAS.pasMinima && (edad == null || edad >= CIFRAS.adulto)) sumar('presion_baja', r, `Presión baja: ${r.pas}/${r.pad}`);
         else if (r.pas - r.pad <= CIFRAS.presionJunta) sumar('presion_junta', r, `Presión: ${r.pas}/${r.pad}`);
@@ -801,6 +806,7 @@
   /* Avisos al paciente: la última medida de cada cosa, si es de las últimas 24
      horas. El 0 mL tiene su propio aviso (avisoOrina). Falta la validación. */
   const TEXTOS_GRAVES = {
+    fiebre_lactante: ['Un bebé de menos de 3 meses con 38 °C o más debe ir al hospital ahora.', 'un médico que revisó la app'],
     presion_baja: ['Con menos de 90 de presión máxima, ve al hospital ahora.', 'NTS 211 del Minsa'],
     presion_junta: ['Las dos cifras están muy juntas (20 o menos de diferencia). Ve al hospital ahora.', 'NTS 211 del Minsa'],
     llenado: ['Si el color tarda más de 2 segundos en volver, ve al hospital ahora.', 'NTS 211 del Minsa'],
@@ -812,14 +818,14 @@
     const ultimo = (lista, hay) => porFecha(lista || []).filter(x => hay(x) && yaPaso(x, ahora)).pop();
     const pa = ultimo(estado.registros, r => r.pas != null && r.pad != null);
     const ultimas = { presion_baja: pa, presion_junta: pa, llenado: ultimo(estado.registros, r => r.llenado != null), transaminasas: ultimo(estado.lab, l => l.tgo != null || l.tgp != null) };
-    /* Una orina rojiza de las últimas 24 horas sigue contando aunque después salga clara. */
-    const vale = g => g.id === 'orina_rojiza' || ultimas[g.id] === g.dato;
+    /* La orina rojiza y la fiebre del bebé de las últimas 24 horas siguen contando aunque después salga bien. */
+    const vale = g => g.id === 'orina_rojiza' || g.id === 'fiebre_lactante' || ultimas[g.id] === g.dato;
     const porId = new Map(datosGraves(estado, ahora).filter(g => reciente(g) && g.id !== 'orina_cero' && vale(g)).map(g => [g.id, g]));
     return Object.keys(TEXTOS_GRAVES).filter(id => porId.has(id))
       .map(id => ({ id, nivel: 'rojo', titulo: porId.get(id).titulo, texto: TEXTOS_GRAVES[id][0], fuente: TEXTOS_GRAVES[id][1] }));
   }
 
-  const api = { LUGARES_TEMP, lugarTemp, textoEdad, CIFRAS, datosGraves, avisosGraves, textoAtencion, proximoControl, citaVencida, textoCitaVencida, yaPaso, hayFuturas, AVISO_FUTURAS, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
+  const api = { aclaraLaSangre, LUGARES_TEMP, lugarTemp, textoEdad, CIFRAS, datosGraves, avisosGraves, textoAtencion, proximoControl, citaVencida, textoCitaVencida, yaPaso, hayFuturas, AVISO_FUTURAS, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

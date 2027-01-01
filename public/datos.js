@@ -192,8 +192,8 @@
   }
 
   /* ---------- Recordatorios ---------- */
-  const TITULO = 'Vigía Dengue: anotar controles';
-  const DETALLE = 'Anota fiebre, orina y líquidos, y revisa los signos de alarma. Si tienes un signo de alarma, acude al hospital sin esperar.';
+  const TITULO = 'Recordatorio: anotar en la app';
+  const DETALLE = 'Abre la app y anota.';
 
   /* Primera vez que toca esa hora, desde ahora. */
   function proxima(hora, ahora) {

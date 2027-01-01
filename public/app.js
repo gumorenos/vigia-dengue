@@ -124,9 +124,9 @@
   /* En la copia de prueba no debe entrar ningún dato de una persona real. */
   const avisoPrueba = () => R.PRUEBA || C.deprueba() ? '<p class="nota prueba">Versión de prueba: usa solo datos inventados.</p>' : '';
   /* Lo que la Ley 29733 pide decir antes de que un dato salga del celular. */
-  const derechos = () => R.RESPONSABLE ? `<p><strong>Responsable de los datos:</strong> ${esc(R.RESPONSABLE)}, correo ${esc(R.CORREO)}.</p>
+  const derechos = sinBorrar => R.RESPONSABLE ? `<p><strong>Responsable de los datos:</strong> ${esc(R.RESPONSABLE)}, correo ${esc(R.CORREO)}.</p>
     <p><strong>Tus derechos:</strong> puedes pedir ver, corregir, borrar o llevarte tus datos, u oponerte a que se usen, escribiendo a ese correo. Si no te responden, puedes reclamar ante la Autoridad Nacional de Protección de Datos Personales.</p>`
-    : `<p><strong>Borrar tus datos:</strong> apaga las notificaciones o deja de compartir, con internet, y se borran del servidor.</p>
+    : `${sinBorrar ? '' : '<p><strong>Borrar tus datos:</strong> apaga las notificaciones o deja de compartir, con internet, y se borran del servidor.</p>'}
     <p><strong>Tus derechos:</strong> la ley te deja pedir ver, corregir o borrar tus datos. La app todavía no publica a quién escribir. Puedes reclamar ante la Autoridad Nacional de Protección de Datos Personales.</p>`;
   const avisoDatos = cuerpo => `<details class="aviso-datos"><summary>Leer el aviso de datos</summary>${cuerpo}${derechos()}
     <p><strong>Es tu decisión:</strong> si no aceptas, la app funciona igual.</p></details>`;
@@ -391,7 +391,7 @@
   }
 
   /* Consejos contra el mosquito, con lo que escribió el epidemiólogo en palabras simples. */
-  const MOSQUITO = '<p><strong>Cada semana</strong></p><ul><li>Vacía baldes, floreros y bebederos, y refriega por dentro las paredes antes de volver a llenarlos.</li><li>Bota esa agua en la tierra, no en el desagüe.</li><li>El mosquito pega sus huevos en las paredes: cambiar solo el agua no los quita.</li><li>Tapa bien los tanques con agua.</li><li>Bota o voltea lo que no sirve y puede juntar agua.</li><li>Limpia el patio y las canaletas.</li></ul><p><strong>Si alguien tiene dengue</strong></p><ul><li>Que no lo piquen en toda la enfermedad.</li><li>Él y su familia: repelente autorizado como dice el envase, ropa que cubra y mosquitero, también al descansar de día.</li></ul><a class="boton" href="laminas">Ver las láminas para imprimir</a>';
+  const MOSQUITO = '<p><strong>Cada 3 días</strong></p><ul><li>Floreros y bebederos: bota el agua, refriega por dentro y vuelve a llenar.</li></ul><p><strong>Cada semana</strong></p><ul><li>Vacía los baldes y refriega por dentro las paredes antes de volver a llenarlos.</li><li>Bota esa agua en tierra seca, donde no se junte.</li><li>El mosquito pega sus huevos en las paredes: cambiar solo el agua no los quita.</li><li>Tapa bien los tanques con agua.</li><li>Bota o voltea lo que no sirve y puede juntar agua.</li><li>Limpia el patio y las canaletas.</li><li>Si usas lejía para limpiar, nunca la mezcles con otros productos.</li></ul><p><strong>Si alguien tiene dengue</strong></p><ul><li>Que no lo piquen en toda la enfermedad.</li><li>Él y su familia: repelente autorizado como dice el envase, ropa que cubra y mosquitero, también al descansar de día.</li></ul><a class="boton" href="laminas">Ver las láminas para imprimir</a>';
 
   function vistaInformacion() {
     const tema = (titulo, cuerpo) => `<details class="bloque"><summary>${titulo}</summary>${cuerpo}</details>`;
@@ -484,7 +484,7 @@
       ${estado.ficha.exposicion ? `<div class="bloque${L.ictericia(e) ? ' rojo' : L.PREGUNTAS_LEPTO.some(q => e[q.id] === 'si') ? ' ambar' : ''}"><p>${esc(L.lineaLepto(e))}</p>
         <p>${L.ictericia(e) ? '<strong>Piel u ojos amarillos: ve al hospital ahora.</strong>' : L.exposicionLepto(e) ? 'Si tienes fiebre, ve hoy mismo a un centro de salud para que revisen si es leptospirosis u otra cosa, como malaria. Solo se sabe con análisis.'
           : L.PREGUNTAS_LEPTO.some(q => e[q.id] === 'si') ? 'Cuéntale pronto a tu médico o ve a un centro de salud.'
-          : 'Si pasa algo de esto, responde otra vez y cuéntale a tu médico.'}</p>${L.ictericia(e) ? '' : '<p><strong>Ve al hospital ya</strong> <span>si hay falta de aire, sangrado, confusión, poca orina o piel amarilla.</span></p>'}${L.ictericia(e) ? verHospitales() : ''}</div>` : ''}
+          : 'Si pasa algo de esto, responde otra vez y cuéntale a tu médico.'}</p>${L.ictericia(e) ? '' : '<p><strong>Ve al hospital ya</strong> <span>si te cuesta respirar, orinas mucho menos, sangras, estás confundido o se te pone amarilla la piel.</span></p>'}${L.ictericia(e) ? verHospitales() : ''}</div>` : ''}
       <p class="nota">Falta que un médico apruebe esto.</p>`;
   }
 
@@ -663,7 +663,8 @@
       : `<h3>Pasaron ${orina.horas} h entre una orina y otra</h3><p>Si no orinaste en todo ese tiempo, ve al hospital ahora.</p>`}
       <p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa.</p>${sinOrina ? verHospitales() : orina.tipo === 'atraso' ? '<a class="boton" href="#anotar-orina">Anotar orina</a>' : ''}</div>`;
     else if (orina) h += `<div class="bloque"><h3>Todavía no anotaste ninguna orina</h3><p>Si llevas 6 horas o más sin orinar, ve al hospital ahora.</p></div>`;
-    if (riesgo.length) h += `<div class="bloque ambar"><h3>Ve a un centro de salud</h3><p>Anotaste ${esc(riesgo.join(', '))}. Por eso te deben ver y vigilar en un centro de salud, aunque no tengas señales de alarma.</p><p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa y guía de la OPS.</p></div>`;
+    const aclara = L.aclaraLaSangre(f);
+    if (riesgo.length) h += `<div class="bloque ${aclara ? 'rojo' : 'ambar'}"><h3>${aclara ? 'Que te vea un médico hoy' : 'Ve a un centro de salud'}</h3><p>Anotaste ${esc(riesgo.join(', '))}. Por eso te deben ver y vigilar en un centro de salud, aunque no tengas señales de alarma.</p>${aclara ? '<p>Con un remedio que aclara la sangre no esperes: ve hoy. No lo dejes ni lo cambies sin que te lo diga un médico.</p>' : ''}<p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa${aclara ? ', guía de la OPS y un médico que revisó la app' : ' y guía de la OPS'}.</p></div>`;
 
     h += `<div class="tira">${curva}</div>`;
     /* Días 3 a 7: se explica por qué hay que seguir vigilando. */
@@ -704,7 +705,7 @@
 
     if (estado.vinculo) h += `<a class="bloque vinculado" href="#compartir">Compartiendo con ${esc(estado.vinculo.consultorio)}${estado.vinculo.pendiente ? ' · hay cambios sin enviar' : ''}</a>`;
     h += `<details class="bloque"><summary>Cuidados en casa</summary><ul>
-      <li>Mejor toma suero oral, la cantidad que te diga tu médico.</li><li>Si tienes azúcar alta (diabetes), presión alta, mal del corazón o de los riñones, o estás embarazada, pregunta antes qué y cuánto tomar.</li><li>Descansa.</li><li>Paracetamol solo si tu médico te lo dijo.</li><li>Para la fiebre también ayudan los paños de agua tibia y la ropa delgada.</li>
+      <li>Mejor toma suero oral, la cantidad que te diga tu médico.</li><li>El suero de sobre se prepara como dice el envase, sin añadirle nada. Lo que sobre se bota a las 24 horas.</li><li>Mientras estés despierto, revisa las señales de alarma cada 4 a 6 horas.</li><li>Tómate la temperatura 3 veces al día.</li><li>Anota lo que tomas, tu orina y tus remedios.</li><li>Que te vea un médico cada día.</li><li>Si tienes azúcar alta (diabetes), presión alta, mal del corazón o de los riñones, o estás embarazada, pregunta antes qué y cuánto tomar.</li><li>Descansa.</li><li>Paracetamol solo si tu médico te lo dijo.</li><li>Para la fiebre también ayudan los paños de agua tibia y la ropa delgada.</li>
       <li>No tomes antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) ni corticoides (prednisona, dexametasona).</li><li>No tomes metamizol (dipirona) si un médico no te ha revisado.</li><li>Debes orinar al menos cada 6 horas. Si pasan 6 horas sin orinar, ve al hospital ahora.</li><li>Usa mosquitero, de día y de noche, y repelente; también tu familia.</li><li>Ve a tus citas de control.</li></ul>
       <p class="nota">Con una sola señal de alarma, ve al hospital ya. No esperes a que confirmen que es dengue.</p><p class="nota">Falta que un médico apruebe esto.</p></details>`;
     return h;
@@ -839,7 +840,7 @@
      tomar de más, ni a niños, ni si su médico ya le dio una meta. */
   function referenciaLiquidos(f) {
     if (f.metaLiquidos || (f.edad != null && f.edad < 18) || f.dm || f.hta || f.gestante || f.corazon || f.rinon) return '';
-    return '<p class="nota">Como referencia, un adulto necesita cerca de 2 litros de líquidos al día. Si tu médico te dijo otra cantidad, sigue la suya.</p>';
+    return '<p class="nota">Como referencia, un adulto suele necesitar de 2 a 3 litros de líquidos al día, contando todo. Si tu médico te dijo otra cantidad, sigue la suya.</p>';
   }
 
   function vistaAnotarLiquido() {
@@ -899,7 +900,7 @@
       <div class="segmentos" role="group" aria-label="Qué ver">${Object.entries(pestanas).map(([k, [t]]) => `<button type="button" data-accion="pestana" data-valor="${k}" aria-pressed="${k === pestanaResumen}">${t}</button>`).join('')}</div>
       ${pestanas[pestanaResumen][1]()}
       <details class="bloque"><summary>Por confirmar con un médico</summary>
-        <p><strong>Flujo urinario de referencia.</strong> La cartilla usa 1 a 1,5 mL/kg/h en adultos. La NTS 211 del Minsa usa 0,5 a 1. La app muestra el número sin calificarlo.</p>
+        <p><strong>Flujo urinario de referencia.</strong> La cartilla usa 1 a 1,5 mL/kg/h en adultos. La NTS 211 del Minsa usa 0,5 a 1. En niños se usa como referencia de recuperación 1 en los grandes y 1,5 a 2 en los pequeños. La app muestra el número sin calificarlo.</p>
         <p><strong>Signos que la norma suma y la cartilla no trae:</strong> acumulación de líquidos, hígado agrandado y hematocrito que sube.</p></details>`;
   }
 
@@ -1021,7 +1022,7 @@
         <button class="${soporte === 'si' ? '' : 'principal'}" name="via" value="calendario">Poner en mi calendario</button></form>
       ${soporte === 'si' ? '<p class="nota">La notificación llega aunque la app esté cerrada, pero necesita internet y puede demorar.</p>' : ''}
       ${soporte === 'no' ? '<p class="nota">Este navegador no permite notificaciones. Usa el calendario.</p>' : ''}
-      <p class="nota">Con el calendario se descarga un archivo: ábrelo con tu calendario. El aviso no lleva nombre ni datos, pero sí dice «Vigía Dengue».</p>
+      <p class="nota">Con el calendario se descarga un archivo: ábrelo con tu calendario. El recordatorio no lleva tus datos ni dice nada médico. La notificación puede mostrar el nombre de la app.</p>
       <details class="bloque"><summary>Usar Google Calendar</summary><p class="nota">Toca cada hora para agregarla. Si cambias las horas, guarda primero con el botón de arriba.</p>
         <div class="rapidas">${horas.map(h => `<a class="boton" href="${esc(D.enlaceGoogle(h, dias, Date.now()))}" target="_blank" rel="noopener noreferrer">${h}</a>`).join('')}</div></details>`;
   }
@@ -1089,10 +1090,29 @@
       <p class="nota">${sinInternet ? 'Ya puede abrirse sin internet.' : 'El uso sin internet se activa cuando se abre desde su dirección web.'}</p>`;
   }
 
+  /* Qué sale del celular, uno por uno, y cómo dejar de compartirlo o borrarlo. */
   function vistaPrivacidad() {
+    const consultorio = !!(estado.vinculo || hayServidor);
+    const renglon = ([que, detalle]) => `<li><strong>${que}:</strong> <span>${detalle}</span></li>`;
+    const sale = [
+      ['Notificaciones, si las activas', 'un servidor fuera del Perú guarda solo las horas, la fecha final y la dirección que da tu navegador para mandarte el aviso.'],
+      ['Compartir con tu médico, si aceptas', consultorio && 'la ficha y las anotaciones, que son datos de salud, se guardan en un servidor fuera del Perú y las ve el consultorio que te dio el código.'],
+      ['Reporte anónimo', R.ACTIVO && 'solo se envía cuando tocas «Enviar», y no lleva tu nombre.'],
+      ['Mapa', 'quien da el mapa (OpenStreetMap) puede ver la zona que miras.'],
+      ['Cómo llegar y Google Maps', 'Google recibe el lugar que buscas.'],
+      ['Calendario', 'el recordatorio queda en tu calendario. Si usas Google Calendar, Google recibe las horas.'],
+      ['Dictar', 'tu navegador puede enviar tu voz fuera del celular para pasarla a texto.'],
+      ['Compartir, WhatsApp, copiar o imprimir', 'el resumen, con datos de salud, va donde tú elijas.'],
+      ['La conexión', 'como en toda web, la empresa que la publica (Cloudflare) ve la dirección de internet de tu celular.']
+    ].filter(x => x[1]);
     return `<header class="titular">${atras()}<h1>¿Quién ve tus datos?</h1></header>
-      <div class="bloque"><p>Lo que anotas queda en este celular. No necesitas cuenta.</p><p>Salen del celular solo si tú los envías, compartes, imprimes, copias o aceptas compartirlos con tu médico.</p><p>Si pides los hospitales más cercanos, tu ubicación solo se usa en este celular. No se guarda ni se envía.</p><p>Si compartes con tu médico, la ficha y las anotaciones, que son datos de salud, se guardan en un servidor fuera del Perú. Las ve el consultorio que te dio el código, hasta que dejes de compartir o borre tu ficha.</p><p>Si activas las notificaciones, un servidor fuera del Perú guarda solo las horas y un código de este celular, hasta que las apagas o terminan los días.</p><p>Si además abres el mapa de esa pantalla, quien da el mapa (OpenStreetMap) puede ver la zona donde estás.</p>${R.ACTIVO ? '<p>El reporte anónimo solo se envía cuando tocas «Enviar», y no lleva tu nombre.</p>' : ''}</div>
-      <div class="bloque">${derechos()}<p><strong>Menores:</strong> si la persona tiene menos de 14 años, acepta su padre, madre o apoderado.</p></div>
+      <div class="bloque"><p>Lo que anotas queda en este celular. No necesitas cuenta.</p>${consultorio || R.ACTIVO ? '' : '<p>Ningún servidor de la app recibe tu ficha ni lo que anotas.</p>'}<p>Si pides los hospitales más cercanos, tu ubicación solo se usa en este celular. No se guarda ni se envía.</p></div>
+      <div class="bloque"><h3>Qué sale del celular</h3><ul>${sale.map(renglon).join('')}</ul></div>
+      <div class="bloque"><h3>Cómo dejar de compartir o borrar</h3><ul>
+        <li>Notificaciones: toca «Apagar las notificaciones» en <a href="#recordatorios">Avisos para no olvidar</a>, con internet.</li>${consultorio ? '<li>Médico: toca «Dejar de compartir y borrar del consultorio», con internet.</li>' : ''}
+        <li>En este celular: toca «Borrar todos los datos», aquí abajo.</li>
+        <li>Los PDF, mensajes, copias y recordatorios que hiciste se borran donde los guardaste.</li></ul></div>
+      <div class="bloque">${derechos(true)}<p><strong>Menores:</strong> si la persona tiene menos de 14 años, acepta su padre, madre o apoderado.</p></div>
       <p class="nota">La app anota y avisa. No dice qué enfermedad tienes ni reemplaza al médico.</p>
       ${boton('borrar-todo', 'Borrar todos los datos', 'peligro')}`;
   }
@@ -1206,6 +1226,7 @@
     pantallaActual = pantallaAlarma;
     abrir('alarma', `<header class="titular"><p><strong>${esc(nombreDe(estado))}</strong></p><h1 data-leer>Ve ahora al hospital</h1><p data-leer>Anotaste una señal de alarma. No esperes tu cita ni que confirmen que es dengue.</p>${botonEscuchar()}</header>${guarda ? '' : `<p><strong>${NO_GUARDADO}</strong></p>`}
       <div class="tarjeta">${a.map(x => `<p><span class="nota">Señal anotada ${cuando(x.ts)}</span><br><strong data-leer>${L.nombreSigno(x.signo)}</strong></p>`).join('')}</div>
+      ${a.some(x => x.signo === 'sangrado') ? '<p><strong data-leer>Si sangra mucho o no para, o hay mareo, desmayo, mucha debilidad o palidez, es una emergencia: llama al 106.</strong></p><p>Al llegar, di dónde sangra, cuánto y si sigue.</p>' : ''}
       ${a.some(x => x.porRevisar) ? '<p><strong>Revisa: respondiste Sí a una señal que no quedó en la lista.</strong></p>' : ''}
       ${porConfirmar === 'error-alarma' ? '<p><strong>Bórrala solo si no tienes esa señal. Si dudas, ve al hospital.</strong></p>' : ''}
       <div class="columna">${llamar}${verHospitales()}${hospitalesCerca()}${boton('ver-resumen', 'Mostrar resumen al médico')}${boton('error-alarma', 'La marqué por error')}${boton('salir', 'Cerrar', 'enlace')}</div>
@@ -1515,7 +1536,7 @@
     libro.recordatorios = D.limpiarRecordatorios({ horas });
     guardarLibro();
     if (via === 'notificacion') return activarAvisos(libro.recordatorios.horas, dias);
-    descargar('vigia-dengue-recordatorios.ics', 'text/calendar', D.ics(libro.recordatorios.horas, dias, Date.now()));
+    descargar('recordatorios.ics', 'text/calendar', D.ics(libro.recordatorios.horas, dias, Date.now()));
     avisoMas = 'Archivo creado. Ábrelo con tu calendario para agregar los avisos.';
     pintar(); window.scrollTo(0, 0);
   }
