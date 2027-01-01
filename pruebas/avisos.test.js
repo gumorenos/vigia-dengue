@@ -114,3 +114,46 @@ test('el servidor guarda, avisa a la hora, sin contenido y firmado, y borra', { 
   assert.strictEqual((await llamar('DELETE', '/avisos', { destino: DESTINO })).status, 200);
   assert.strictEqual(await env.DB.prepare('SELECT * FROM avisos').first(), null);
 });
+
+test('frena por conexión los celulares nuevos, sin tocar a los que ya están', { skip: !SQLite }, async () => {
+  const W = await worker;
+  const cuentas = new Map();
+  const freno = tope => ({ limit: async ({ key }) => { cuentas.set(tope + key, (cuentas.get(tope + key) || 0) + 1); return { success: cuentas.get(tope + key) <= tope }; } });
+  const env = { DB: base(), FRENO: freno(60), FRENO_NUEVOS: freno(2) };
+  const activar = (destino, ip = '190.0.0.1') => W.atender(new Request('https://avisos.ejemplo/avisos', {
+    method: 'POST', headers: { Origin: ORIGEN, 'CF-Connecting-IP': ip },
+    body: JSON.stringify({ destino, horas: [780], hasta: AHORA + 86400000 })
+  }), env, AHORA);
+  assert.strictEqual((await activar(DESTINO + '1')).status, 200);
+  assert.strictEqual((await activar(DESTINO + '2')).status, 200);
+  assert.strictEqual((await activar(DESTINO + '3')).status, 429);
+  assert.strictEqual((await activar(DESTINO + '1')).status, 200);
+  assert.strictEqual((await activar(DESTINO + '3', '190.0.0.2')).status, 200);
+  assert.deepStrictEqual(Object.keys(await env.DB.prepare('SELECT * FROM avisos').first()).sort(), ['destino', 'hasta', 'horas', 'proximo', 'prueba']);
+  for (let i = 0; i < 60; i++) await activar(DESTINO + '1', '190.0.0.9');
+  assert.strictEqual((await activar(DESTINO + '1', '190.0.0.9')).status, 429);
+  /* Si el contador falla, se deja pasar. */
+  const roto = { limit: async () => { throw new Error('caído'); } };
+  env.FRENO = env.FRENO_NUEVOS = roto;
+  assert.strictEqual((await activar(DESTINO + '4')).status, 200);
+  assert.strictEqual(W.conexion('2800:200:e840:1a2:aaaa:bbbb:cccc:1'), W.conexion('2800:200:e840:01a2::9'));
+  assert.notStrictEqual(W.conexion('2800:200:e840:1a2::1'), W.conexion('2800:200:e840:1a3::1'));
+  assert.strictEqual(W.conexion('190.0.0.1'), '190.0.0.1');
+});
+
+test('no junta en memoria un envío grande, aunque no diga su tamaño', async () => {
+  const W = await worker;
+  const { leer } = await import('../servidor/leer.mjs');
+  for (const f of [W.leer, leer]) {
+    let pedidos = 0;
+    const sinFin = new ReadableStream({ pull: c => { pedidos++; c.enqueue(new Uint8Array(1000)); } });
+    assert.strictEqual(await f(new Request('https://x.ejemplo', { method: 'POST', body: sinFin, duplex: 'half' }), 2000), null);
+    assert.ok(pedidos < 10, String(pedidos));
+    assert.strictEqual(await f(new Request('https://x.ejemplo', { method: 'POST', body: 'ñandú' }), 2000), 'ñandú');
+  }
+});
+
+test('la web solo deja usar la ubicación y el micrófono a la propia app', () => {
+  const cabeceras = fs.readFileSync(path.join(__dirname, '..', 'public', '_headers'), 'utf8');
+  assert.match(cabeceras, /Permissions-Policy: geolocation=\(self\), microphone=\(self\), camera=\(\)/);
+});

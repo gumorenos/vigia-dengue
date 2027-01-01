@@ -42,6 +42,7 @@
 
   const SIN_PERMISO = 'El celular no dejó activar las notificaciones. Actívalas en los ajustes o usa el calendario.';
   const SIN_RED = 'No se pudo activar. Revisa tu internet e inténtalo otra vez.';
+  const ESPERA = 'Hay muchos pedidos ahora. Espera un minuto e inténtalo otra vez.';
 
   async function activar(horas, hasta) {
     if (await Notification.requestPermission() !== 'granted') throw new Error(SIN_PERMISO);
@@ -53,7 +54,7 @@
       sub = await registro.pushManager.getSubscription() || await plazo(registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k }), 20000);
     } catch (e) { throw new Error(e.message === SIN_RED ? SIN_RED : 'Este navegador no pudo activar las notificaciones. Usa el calendario.'); }
     try { await pedir('POST', 'avisos', armar(sub.endpoint, horas, hasta, new Date().getTimezoneOffset())); }
-    catch (e) { throw new Error(SIN_RED); }
+    catch (e) { throw new Error(e.estado === 429 ? ESPERA : SIN_RED); }
     return sub.endpoint;
   }
 

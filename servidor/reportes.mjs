@@ -1,5 +1,6 @@
 /* Recepción y resumen de los reportes anónimos (Cloudflare Pages Functions + D1).
    Apagado mientras no existan REPORTES_ANONIMOS=on y la base DB: responde 404. */
+import { leer } from './leer.mjs';
 import R from '../public/reporte.js';
 import DISTRITOS from '../public/distritos.js';
 
@@ -70,8 +71,8 @@ export async function recibir(request, env, ahora) {
   if (!/^application\/json\b/.test(request.headers.get('Content-Type') || '')) return responder(415, { error: 'Formato no admitido.' });
   let x = null;
   try {
-    const texto = await request.text();
-    if (texto.length <= 1000) x = JSON.parse(texto);
+    const texto = await leer(request, 1000);
+    if (texto !== null) x = JSON.parse(texto);
   } catch (e) { /* queda en null */ }
   /* Campo trampa: la app lo deja vacío; un programa que rellena todo, no. Se le
      responde como si hubiera entrado y no se guarda nada. */

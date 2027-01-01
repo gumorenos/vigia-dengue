@@ -6,6 +6,7 @@
    la base DB. El panel no abre hasta que el dueño ponga el secreto
    VIGIA_CLAVE_MEDICO en Cloudflare. El de la web pública, además, no abre si la
    app no dice quién responde por los datos (public/reporte.js). */
+import { leer } from './leer.mjs';
 import N from './nucleo.js';
 import R from '../public/reporte.js';
 
@@ -71,12 +72,11 @@ const frenosEnBase = (db, secreto, ahora) => ({
 
 async function leerCuerpo(request) {
   if (request.method === 'GET' || request.method === 'HEAD') return {};
-  if (Number(request.headers.get('Content-Length')) > N.MAXIMO) throw new N.Fallo(413, 'Es demasiado grande.');
-  const bytes = await request.arrayBuffer();
-  if (!bytes.byteLength) return {};
-  if (bytes.byteLength > N.MAXIMO) throw new N.Fallo(413, 'Es demasiado grande.');
+  const texto = await leer(request, N.MAXIMO);
+  if (texto === null) throw new N.Fallo(413, 'Es demasiado grande.');
+  if (!texto) return {};
   if (!/^application\/json\b/.test(request.headers.get('Content-Type') || '')) throw new N.Fallo(415, 'Se esperaba JSON.');
-  try { return JSON.parse(new TextDecoder().decode(bytes)) || {}; }
+  try { return JSON.parse(texto) || {}; }
   catch (e) { throw new N.Fallo(400, 'No se entendió el envío.'); }
 }
 
