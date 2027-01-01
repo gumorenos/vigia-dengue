@@ -36,16 +36,23 @@
   const preparar = () => llave ? Promise.resolve(llave) : pedir('GET', 'clave').then(r => (llave = bytes(r.publica)), () => null);
 
   /* En algunos celulares el navegador nunca responde: no dejar la pantalla esperando. */
-  const plazo = (promesa, ms) => Promise.race([promesa, new Promise((_, mal) => setTimeout(() => mal(new Error('sin respuesta')), ms))]);
+  const plazo = (promesa, ms) => new Promise((bien, mal) => {
+    const reloj = setTimeout(() => mal(new Error('sin respuesta')), ms);
+    Promise.resolve(promesa).then(x => { clearTimeout(reloj); bien(x); }, e => { clearTimeout(reloj); mal(e); });
+  });
   const listo = () => plazo(navigator.serviceWorker.ready, 8000);
   const actual = () => listo().then(r => r.pushManager.getSubscription());
 
   const SIN_PERMISO = 'El celular no dejó activar las notificaciones. Actívalas en los ajustes o usa el calendario.';
   const SIN_RED = 'No se pudo activar. Revisa tu internet e inténtalo otra vez.';
   const ESPERA = 'Hay muchos pedidos ahora. Espera un minuto e inténtalo otra vez.';
+  const SIN_RESPUESTA = 'El celular no respondió al pedir el permiso. Inténtalo otra vez o usa el calendario.';
 
   async function activar(horas, hasta) {
-    if (await Notification.requestPermission() !== 'granted') throw new Error(SIN_PERMISO);
+    let permiso;
+    try { permiso = await plazo(Notification.requestPermission(), 60000); }
+    catch (e) { throw new Error(SIN_RESPUESTA); }
+    if (permiso !== 'granted') throw new Error(SIN_PERMISO);
     let sub;
     try {
       const k = await preparar();
@@ -59,14 +66,15 @@
   }
 
   /* Vuelve a mandar las horas (por si cambió la dirección o la zona horaria).
-     Devuelve la dirección, o null si el celular ya no tiene las notificaciones. */
+     Devuelve {destino, enviado}, o null si el celular ya no tiene las
+     notificaciones. enviado: si el servidor recibió las horas. */
   async function ponerAlDia(estado) {
     if (Notification.permission !== 'granted') return null;
     const sub = await actual();
     if (!sub) return null;
     if (sub.endpoint !== estado.destino) pedir('DELETE', 'avisos', { destino: estado.destino }).catch(() => {});
-    await pedir('POST', 'avisos', armar(sub.endpoint, estado.horas, estado.hasta, new Date().getTimezoneOffset())).catch(() => {});
-    return sub.endpoint;
+    const enviado = await pedir('POST', 'avisos', armar(sub.endpoint, estado.horas, estado.hasta, new Date().getTimezoneOffset())).then(() => true, () => false);
+    return { destino: sub.endpoint, enviado };
   }
 
   /* Borra del servidor y del celular. Sin internet igual se apaga aquí, y el
