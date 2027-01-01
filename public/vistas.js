@@ -289,7 +289,9 @@
         `Antecedentes: ${L.antecedentes(f).join(', ') || '______'}`,
         `Medicamentos: ${raya(f.medicamentos)}`,
         ...(f.metaLiquidos ? [`Meta de líquidos indicada: ${miles(f.metaLiquidos)} mL al día`] : []),
-        ...(f.exposicion ? [`Leptospirosis: ${L.lineaLepto(f.exposicion)}`] : [])
+        ...(f.exposicion ? [`Leptospirosis: ${L.lineaLepto(f.exposicion)}`] : []),
+        ...(L.textoCitaVencida(p, ahora) ? [L.textoCitaVencida(p, ahora)] : []),
+        ...(L.hayFuturas(p, ahora) ? ['Ojo: hay anotaciones con una fecha que todavía no llega. Revísalas.'] : [])
       ],
       resumen,
       alarmas: alarmas.map(a => `${L.textoSenal(a)} (${cuandoPdf(a.ts)})`),

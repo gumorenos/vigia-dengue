@@ -677,6 +677,7 @@
 
     const proximo = L.proximoControl(estado, ahora);
     if (proximo && !alarma && !urgente) h += `<p class="control">${proximo === L.fechaLocal(ahora) ? 'Hoy te toca volver a control.' : `Próximo control: ${L.fechaDMA(proximo)}.`}</p>`;
+    if (L.hayFuturas(estado, ahora)) h += `<p class="control">${L.AVISO_FUTURAS} <a href="#resumen">Ver lo anotado</a></p>`;
     if (P.ACTIVO && !alarma && !urgente) h += loDeHoy(s.control.tipo, liq.total, proximo, ahora);
     const vencida = L.citaVencida(estado, ahora);
     if (vencida && !alarma && !urgente) h += `<p class="control">Tu control era el ${L.fechaDMA(vencida)}. Si no fuiste, ve. <a href="#anotar-atencion">Anotar qué pasó</a></p>`;

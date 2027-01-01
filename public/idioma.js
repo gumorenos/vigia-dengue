@@ -97,6 +97,8 @@
     'Marca qué tomaste. Si es otro, escribe su nombre.': 'Mark what you took. If other, write its name.',
     'Por un dato que anotaste. No esperes tu cita.': 'Because of something you logged. Do not wait for your appointment.',
     'Con 1000 o más, ve al hospital ahora.': 'At 1000 or more, go to hospital now.', 'Anotar qué pasó': 'Log what happened',
+    'Hay algo anotado con una fecha que todavía no llega. Revisa la fecha del celular y lo anotado.': 'Something is logged with a date that has not come yet. Check the phone date and your entries.',
+    'Ver lo anotado': 'See your entries',
     'Como referencia, un adulto necesita cerca de 2 litros de líquidos al día. Si tu médico te dijo otra cantidad, sigue la suya.': 'As a reference, an adult needs about 2 litres of fluids a day. If your doctor gave you a different amount, follow theirs.',
     'Con menos de 90 de presión máxima, ve al hospital ahora.': 'With a top pressure under 90, go to hospital now.',
     'Las dos cifras están muy juntas (20 o menos de diferencia). Ve al hospital ahora.': 'The two numbers are very close (20 or less apart). Go to hospital now.',

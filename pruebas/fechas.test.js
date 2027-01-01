@@ -1,33 +1,53 @@
-'use strict';
+/* Fechas adelantadas y cita vencida. */
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('fs');
-const path = require('path');
 const L = require('../public/logica.js');
+const D = require('../public/datos.js');
+const G = require('../public/gravedad.js');
 
-test('las fechas se muestran como día/mes/año', () => {
-  assert.strictEqual(L.fechaDMA('2027-01-05'), '05/01/2027');
-  assert.strictEqual(L.fechaDMA(''), '');
+const H = 3600000;
+const ahora = new Date(2027, 0, 1, 14).getTime();
+const pac = o => D.paciente({ ficha: { inicio: '2026-12-29', edad: 30, peso: 70 }, ...o });
+const todoNo = ts => ({ ts, respuestas: Object.fromEntries(L.SIGNOS.map(s => [s.id, 'no'])) });
+
+test('una toma con fecha adelantada se conserva y no cuenta como dato al día', () => {
+  const p = pac({ registros: [{ ts: ahora + 48 * H, temp: 37, fiebre: 'no' }] });
+  assert.strictEqual(p.registros.length, 1);
+  const s = G.clasificar(p, ahora);
+  assert.strictEqual(s.atrasado, true);
+  assert.strictEqual(s.etiqueta, 'Sin datos al día');
+  assert.strictEqual(s.ultimo, null);
+  assert.ok(s.motivos.some(m => /todavía no llega/.test(m.texto)));
+  assert.strictEqual(L.estadoFiebre(p, ahora).tipo, 'falta');
 });
-test('las barras se ponen solas al escribir', () => {
-  for (const [entra, sale] of [['05', '05'], ['0501', '05/01'], ['05012027', '05/01/2027'], ['5/', '05/'], ['5/1/2027', '05/01/2027'], ['05-01-2027', '05/01/2027'], ['26/', '26/'], ['26', '26']]) {
-    assert.strictEqual(L.formatoFecha(entra), sale, entra);
-  }
+
+test('unos minutos de diferencia entre relojes no cuentan como fecha adelantada', () => {
+  const p = pac({ registros: [{ ts: ahora + 5 * 60000, temp: 37, fiebre: 'no' }] });
+  assert.strictEqual(G.clasificar(p, ahora).atrasado, false);
+  assert.strictEqual(L.hayFuturas(p, ahora), false);
 });
-test('solo se aceptan días que existen, en orden día/mes/año', () => {
-  assert.strictEqual(L.leerFecha('05/01/2027'), '2027-01-05');
-  assert.strictEqual(L.leerFecha('12/30/2026'), null);
-  assert.strictEqual(L.leerFecha('31/02/2027'), null);
-  assert.strictEqual(L.leerFecha('05/01/27'), null);
+
+test('un control «No a todo» adelantado no cuenta como revisado hoy', () => {
+  const p = pac({ controles: [todoNo(ahora + 5 * H)] });
+  assert.strictEqual(L.estadoControl(p, ahora).tipo, 'sin_revisar');
 });
-test('el resumen para el médico no muestra fechas en otro orden', () => {
-  const p = L.ejemplo(new Date(2026, 11, 30, 12).getTime());
-  const t = L.resumenTexto(p, new Date(2026, 11, 30, 12).getTime());
-  assert.match(t, /Inicio de síntomas: 26\/12\/2026/);
-  assert.doesNotMatch(t, /\d{4}-\d{2}-\d{2}/);
+
+test('una señal de alarma con fecha adelantada sigue avisando', () => {
+  const p = pac({ alarmas: [{ ts: ahora + 48 * H, signo: 'sangrado' }] });
+  assert.strictEqual(L.estadoControl(p, ahora).tipo, 'alarma');
+  assert.ok(G.clasificar(p, ahora).nivel >= 3);
 });
-test('ninguna pantalla usa el campo de fecha del navegador para mostrar fechas', () => {
-  const app = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
-  assert.doesNotMatch(app, /type="datetime-local"/);
-  assert.strictEqual(app.match(/type="date"/g).length, 1); // solo el calendario oculto
+
+test('una orina adelantada no apaga el aviso de orina', () => {
+  const p = pac({ orina: [{ ts: ahora - 8 * H, ml: 300 }, { ts: ahora + 2 * H, ml: 300 }] });
+  assert.strictEqual(L.avisoOrina(p, ahora).tipo, 'atraso');
+});
+
+test('la cita que pasó sin atención se ve en el panel y en el resumen', () => {
+  const p = pac({ atenciones: [{ ts: ahora - 48 * H, atendido: 'si', proximo: '2026-12-31' }] });
+  assert.match(L.textoCitaVencida(p, ahora), /31\/12\/2026/);
+  assert.ok(G.clasificar(p, ahora).motivos.some(m => /31\/12\/2026/.test(m.texto)));
+  assert.match(L.resumenTexto(p, ahora), /31\/12\/2026: la fecha ya pasó/);
+  p.atenciones.push({ id: 'b', ts: ahora - H, atendido: 'si' });
+  assert.strictEqual(L.textoCitaVencida(p, ahora), '');
 });

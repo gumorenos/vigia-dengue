@@ -181,6 +181,13 @@
   }
 
   const porFecha = lista => [...(lista || [])].sort((a, b) => a.ts - b.ts);
+  /* Diferencia de reloj que se tolera. Lo anotado con una fecha más adelantada
+     (reloj mal puesto o copia dañada) se conserva, pero no cuenta como dato de hoy. */
+  const MARGEN_RELOJ = 10 * 60000;
+  const yaPaso = (x, ahora) => x.ts <= ahora + MARGEN_RELOJ;
+  const LISTAS_ANOTADAS = ['registros', 'orina', 'lab', 'liquidos', 'remedios', 'atenciones', 'controles', 'alarmas'];
+  const hayFuturas = (estado, ahora) => LISTAS_ANOTADAS.some(k => (estado[k] || []).some(x => !yaPaso(x, ahora)));
+  const AVISO_FUTURAS = 'Hay algo anotado con una fecha que todavía no llega. Revisa la fecha del celular y lo anotado.';
   const delDia = (lista, ahora) => porFecha(lista).filter(x => fechaLocal(x.ts) === fechaLocal(ahora));
 
   /* Qué se sabe hoy de los signos de alarma. Solo "todo_no" permite decir que
@@ -202,7 +209,7 @@
   function estadoControl(estado, ahora) {
     const alarmas = senales(estado);
     if (alarmas.length) return { tipo: 'alarma', alarmas };
-    const hoy = delDia(estado.controles, ahora);
+    const hoy = delDia(estado.controles, ahora).filter(c => yaPaso(c, ahora));
     const ultimo = hoy[hoy.length - 1];
     if (!ultimo) return { tipo: 'sin_revisar' };
     const dudas = SIGNOS.filter(s => ultimo.respuestas[s.id] === 'nose').map(s => s.nombre);
@@ -236,7 +243,7 @@
   }
 
   function estadoFiebre(estado, ahora) {
-    const todos = porFecha(estado.registros).filter(cuentaFiebre);
+    const todos = porFecha(estado.registros).filter(r => cuentaFiebre(r) && yaPaso(r, ahora));
     const hoy = todos.filter(r => fechaLocal(r.ts) === fechaLocal(ahora));
     const ultimo = hoy[hoy.length - 1];
     if (!ultimo) return { tipo: 'falta' };
@@ -278,7 +285,7 @@
   /* Seis horas sin orinar es para ir al hospital (NTS 211 y el epidemiólogo que
      revisó la app). Falta la validación formal. */
   function orinaPendiente(estado, ahora) {
-    const ult = porFecha(estado.orina).filter(huboOrina).pop();
+    const ult = porFecha(estado.orina).filter(o => huboOrina(o) && yaPaso(o, ahora)).pop();
     if (!ult) return null;
     const horas = Math.floor((ahora - ult.ts) / HORA);
     return horas >= 6 ? { horas, ts: ult.ts } : null;
@@ -286,7 +293,7 @@
 
   /* Qué avisar sobre la orina. Las horas se comparan sin redondear. */
   function avisoOrina(estado, ahora) {
-    const todas = porFecha(estado.orina);
+    const todas = porFecha(estado.orina).filter(o => yaPaso(o, ahora));
     const lista = todas.filter(huboOrina);
     const atraso = orinaPendiente(estado, ahora);
     const ult = lista[lista.length - 1];
@@ -306,7 +313,7 @@
   }
 
   function liquidosDelDia(estado, ahora) {
-    const total = delDia(estado.liquidos, ahora).reduce((s, x) => s + x.ml, 0);
+    const total = delDia(estado.liquidos, ahora).filter(x => yaPaso(x, ahora)).reduce((s, x) => s + x.ml, 0);
     const meta = (estado.ficha || {}).metaLiquidos || null;
     return { total, meta, cumplida: meta != null && total >= meta };
   }
@@ -391,6 +398,11 @@
     const cita = citaAnotada(estado);
     return cita && cita < fechaLocal(ahora) ? cita : '';
   }
+  /* Para el médico: la cita que ya pasó sin que se anotara nada después. */
+  function textoCitaVencida(estado, ahora) {
+    const cita = citaVencida(estado, ahora);
+    return cita ? `Control indicado para el ${fechaDMA(cita)}: la fecha ya pasó y no hay atención anotada después` : '';
+  }
 
   /* Texto plano para enviar o leer al médico. */
   /* Con `sinNombre` no salen el nombre ni el teléfono: es lo que se envía por
@@ -419,6 +431,9 @@
     if (f.exposicion) L.push('Preguntas de leptospirosis: ' + lineaLepto(f.exposicion));
     const dia = diaEnfermedad(f.inicio, ahora);
     if (dia >= 1) L.push(`Inicio de síntomas: ${fechaDMA(f.inicio)} (hoy es el día ${dia})`);
+    const sinIr = textoCitaVencida(estado, ahora);
+    if (sinIr) L.push(sinIr);
+    if (hayFuturas(estado, ahora)) L.push('Ojo: hay anotaciones con una fecha que todavía no llega. Revísalas.');
     L.push('');
     const alarmas = senales(estado);
     L.push('Señales de alarma: ' + (alarmas.length ? '' : lineaControl(estadoControl(estado, ahora))));
@@ -763,7 +778,7 @@
   function datosGraves(estado, ahora) {
     const edad = (estado.ficha || {}).edad;
     const salida = [];
-    const pasado = lista => porFecha(lista || []).filter(x => x.ts <= ahora + 60000);
+    const pasado = lista => porFecha(lista || []).filter(x => yaPaso(x, ahora));
     const sumar = (id, x, titulo) => salida.push({ id, ts: x.ts, titulo, dato: x });
     for (const r of pasado(estado.registros)) {
       if (r.pas != null && r.pad != null) {
@@ -794,7 +809,7 @@
   };
   function avisosGraves(estado, ahora) {
     const reciente = x => !!x && ahora - x.ts < 24 * HORA;
-    const ultimo = (lista, hay) => porFecha(lista || []).filter(x => hay(x) && x.ts <= ahora + 60000).pop();
+    const ultimo = (lista, hay) => porFecha(lista || []).filter(x => hay(x) && yaPaso(x, ahora)).pop();
     const pa = ultimo(estado.registros, r => r.pas != null && r.pad != null);
     const ultimas = { presion_baja: pa, presion_junta: pa, llenado: ultimo(estado.registros, r => r.llenado != null), transaminasas: ultimo(estado.lab, l => l.tgo != null || l.tgp != null) };
     /* Una orina rojiza de las últimas 24 horas sigue contando aunque después salga clara. */
@@ -804,7 +819,7 @@
       .map(id => ({ id, nivel: 'rojo', titulo: porId.get(id).titulo, texto: TEXTOS_GRAVES[id][0], fuente: TEXTOS_GRAVES[id][1] }));
   }
 
-  const api = { LUGARES_TEMP, lugarTemp, textoEdad, CIFRAS, datosGraves, avisosGraves, textoAtencion, proximoControl, citaVencida, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
+  const api = { LUGARES_TEMP, lugarTemp, textoEdad, CIFRAS, datosGraves, avisosGraves, textoAtencion, proximoControl, citaVencida, textoCitaVencida, yaPaso, hayFuturas, AVISO_FUTURAS, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);
