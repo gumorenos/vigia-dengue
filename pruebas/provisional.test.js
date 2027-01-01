@@ -71,6 +71,13 @@ test('lo grave sigue hasta que un médico atendió y las ocho preguntas salen en
   assert.deepStrictEqual(ver({ atenciones: si(2), controles: [{ id: 'c', ts: h(1), respuestas: { [uno]: 'no' } }] }), ['presion_baja'], 'incompletas');
   assert.deepStrictEqual(ver({ atenciones: si(2), controles: [resp(1)] }), []);
 });
+test('el resumen no dice que no hubo atención cuando sí se anotó', () => {
+  const linea = extra => P.destacados(con({ registros: [pa(85, 50, 30), pa(110, 70, 1)], ...extra }), ahora).map(x => x.texto).find(t => t.startsWith('Antes'));
+  assert.match(linea(), /^Antes, sin atención anotada: Presión baja/);
+  assert.match(linea({ atenciones: [{ id: 'a', ts: h(2), atendido: 'no' }] }), /^Antes, sin atención anotada/);
+  assert.match(linea({ atenciones: [{ id: 'a', ts: h(40), atendido: 'si' }] }), /^Antes, sin atención anotada/);
+  assert.match(linea({ atenciones: [{ id: 'a', ts: h(2), atendido: 'si' }] }), /^Antes, con atención anotada y sin descartar señales de alarma/);
+});
 test('lo que ya se avisa no se repite como anterior', () => {
   assert.deepStrictEqual(P.anteriores(con({ registros: [pa(85, 50, 1)] }), ahora), []);
 });
