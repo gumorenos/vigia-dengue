@@ -67,3 +67,12 @@ test('resuelto por el médico deja de subir; un dato nuevo vuelve a avisar', () 
   e.alarmas.push(senal('sangrado', 1));
   assert.strictEqual(nivel(e, claves), 3);
 });
+
+test('el hematocrito que sigue subiendo sale en un solo renglón', () => {
+  const L = require('../public/logica.js'), G = require('../public/gravedad.js');
+  const ahora = new Date(2026, 11, 23, 20, 0).getTime();
+  const p = { ...L.vacio(), lab: [1, 2, 3].map(d => ({ id: 'h' + d, ts: new Date(2026, 11, 20 + d, 8, 0).getTime(), hto: 38 + 3 * d })) };
+  const motivos = G.clasificar(p, ahora).motivos.filter(m => /^Hematocrito/.test(m.texto));
+  assert.strictEqual(motivos.length, 1, JSON.stringify(motivos));
+  assert.match(motivos[0].texto, /dos análisis seguidos/);
+});
