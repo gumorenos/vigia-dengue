@@ -8,6 +8,14 @@
   try { if (localStorage.getItem(CLAVE) === 'en') actual = 'en'; } catch (e) { /* sin almacenamiento */ }
 
   const EXACTO = {
+    'Si tienes fiebre, ve hoy mismo a un centro de salud para que revisen si es leptospirosis u otra cosa, como malaria. Solo se sabe con análisis.': 'If you have a fever, go to a health centre today so they check for leptospirosis or something else, like malaria. Only a lab test can tell.',
+    'Ve al hospital ya': 'Go to hospital now',
+    'si hay falta de aire, sangrado, confusión, poca orina o piel amarilla.': 'if there is shortness of breath, bleeding, confusion, little urine or yellow skin.',
+    '¿Dónde la mediste? (si quieres)': 'Where did you take it? (optional)',
+    'Axila': 'Armpit', 'Boca': 'Mouth', 'Oído': 'Ear', 'Frente': 'Forehead',
+    'Si tiene menos de 2 años: cuántos meses': 'If under 2 years old: how many months',
+    'Falta la edad. El aviso de presión baja es para adultos.': 'Age is missing. The low pressure warning is for adults.',
+    'Anotar la edad': 'Add the age',
     'Camas: sin dato del Minsa.': 'Beds: no data from the health ministry.',
     'El tablero no dice la hora.': 'The dashboard does not give the time.',
     'Apagando…': 'Turning off…',
@@ -327,7 +335,7 @@
     '¿Podría ser leptospirosis?': 'Could it be leptospirosis?', 'Es para avisar a tu médico. No dice si la tienes o no.': "It is to let your doctor know. It does not say whether you have it.",
     '¿Tuviste contacto con agua estancada, de inundación o con barro en las últimas semanas?': 'Have you touched standing or flood water, or mud, in recent weeks?', '¿Hay ratas o ratones donde vives o trabajas?': 'Are there rats or mice where you live or work?',
     '¿Te duelen mucho las pantorrillas, las piernas o la parte baja de la espalda?': 'Do your calves, legs or lower back hurt a lot?', '¿Tienes los ojos rojos?': 'Are your eyes red?',
-    'Guardar respuestas': 'Save answers', 'Cuéntale a tu médico para que revise si también es leptospirosis. Solo se sabe con análisis.': 'Tell your doctor: they should check for leptospirosis as well as dengue. Only tests can tell.',
+    'Guardar respuestas': 'Save answers',
     'Si pasa algo de esto, responde otra vez y cuéntale a tu médico.': 'If any of this appears, answer again and tell your doctor.', 'No respondió Sí a ninguna pregunta.': 'No question was answered Yes.', 'Responde al menos una pregunta.': 'Answer at least one question.',
     // Dictar
     'Anotaste 0 mL de orina': 'You logged 0 mL of urine', 'Llevas más de 6 horas sin orinar. Habla con tu médico o ve al hospital.': 'You have gone more than 6 hours without urinating. Contact your doctor or go to hospital.',

@@ -184,7 +184,7 @@
       const tel = String(f.telefono || '').replace(/[^\d+]/g, '');
       const dato = (nombre, valor) => valor ? `<p><strong>${nombre}:</strong> ${esc(valor)}</p>` : '';
       cuerpo += `<div class="columnas"><div class="bloque"><h2>Ficha</h2>
-          ${dato('Edad', f.edad != null ? f.edad + ' años' : '')}${dato('Peso', f.peso ? f.peso + ' kg' : '')}
+          ${dato('Edad', L.textoEdad(f))}${dato('Peso', f.peso ? f.peso + ' kg' : '')}
           ${dato('Inicio de síntomas', L.fechaDMA(f.inicio))}${dato('Riesgo', L.motivosRiesgo(f).join(', '))}
           ${dato('Medicamentos', f.medicamentos)}${dato('Leptospirosis', f.exposicion ? L.lineaLepto(f.exposicion) : '')}
           ${tel ? `<a class="boton" href="tel:${tel}">Llamar al ${esc(f.telefono)}</a>` : ''}</div>

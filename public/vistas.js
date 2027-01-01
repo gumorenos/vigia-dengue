@@ -133,7 +133,7 @@
         const falta = L.senales(p).some(a => a.porRevisar && a.id === c.id);
         return { ...c, l: 'controles', t: `Preguntas de alarma: ${t}${falta ? ' (revisar: falta la señal en lo anotado)' : ''}` };
       }),
-      ...p.registros.map(r => ({ ...r, l: 'registros', t: [L.textoFiebre(r, p.registros), r.temp != null && `${r.temp} °C`, r.pulso != null && `pulso ${r.pulso}`, r.llenado != null && `llenado ${r.llenado} s`, r.pas != null && `PA ${r.pas}/${r.pad}`].filter(Boolean).join(', ') })),
+      ...p.registros.map(r => ({ ...r, l: 'registros', t: [L.textoFiebre(r, p.registros), r.temp != null && `${r.temp} °C${L.lugarTemp(r)}`, r.pulso != null && `pulso ${r.pulso}`, r.llenado != null && `llenado ${r.llenado} s`, r.pas != null && `PA ${r.pas}/${r.pad}`].filter(Boolean).join(', ') })),
       ...p.orina.map(o => ({ ...o, l: 'orina', t: `Orina: ${L.textoOrina(o)}` })),
       ...p.liquidos.map(x => ({ ...x, l: 'liquidos', t: `Líquido: ${x.ml} mL${x.sro ? ' · suero oral' : ''}` })),
       ...p.lab.map(l => ({ ...l, l: 'lab', t: 'Análisis: ' + textoLab(l) })),
@@ -222,7 +222,7 @@
 
     const resumen = [
       { titulo: 'Día de enfermedad', valor: dia >= 1 ? String(dia) : 'Sin fecha', detalle: fechaCorta(ahora) },
-      temp ? { titulo: 'Última temperatura', valor: `${temp.temp} °C`, detalle: cuandoPdf(temp.ts) + (L.fiebreDudosa(temp, p.registros) ? ' · revisar fiebre' : ''), alerta: !!L.fiebreDudosa(temp, p.registros) } : { titulo: 'Última temperatura', valor: 'Sin anotar', detalle: '' },
+      temp ? { titulo: 'Última temperatura', valor: `${temp.temp} °C`, detalle: cuandoPdf(temp.ts) + L.lugarTemp(temp) + (L.fiebreDudosa(temp, p.registros) ? ' · revisar fiebre' : ''), alerta: !!L.fiebreDudosa(temp, p.registros) } : { titulo: 'Última temperatura', valor: 'Sin anotar', detalle: '' },
       orina ? { titulo: 'Último flujo de orina', valor: flujo != null ? String(flujo) : L.textoOrina(orina), detalle: (flujo != null ? 'mL/kg/h · ' : '') + cuandoPdf(orina.ts) }
         : { titulo: 'Último flujo de orina', valor: 'Sin anotar', detalle: '' },
       cajaLab('Plaquetas', 'plt', miles),
@@ -281,7 +281,7 @@
       nombre: f.nombre || 'Paciente: ______________',
       ejemplo: !!p.ejemplo,
       datos: [
-        `Edad: ${raya(f.edad, ' años')} · Peso: ${raya(f.peso, ' kg')} · Talla: ${raya(f.talla, ' m')} · Teléfono: ${raya(f.telefono)}`,
+        `Edad: ${L.textoEdad(f) || '______'} · Peso: ${raya(f.peso, ' kg')} · Talla: ${raya(f.talla, ' m')} · Teléfono: ${raya(f.telefono)}`,
         `Inicio de síntomas: ${inicio ? L.fechaDMA(f.inicio) : '______'}`,
         `Antecedentes: ${L.antecedentes(f).join(', ') || '______'}`,
         `Medicamentos: ${raya(f.medicamentos)}`,
