@@ -10,7 +10,7 @@
 
   const VENTANA = 24 * 3600000;
   /* Las cifras que usan estos avisos y el orden del panel (gravedad.js). */
-  const CIFRAS = { pasMinima: 90, adulto: 18, presionJunta: 20, llenadoMaximo: 2 };
+  const CIFRAS = L.CIFRAS;
   const NTS = 'NTS 211 del Minsa';
   const OPS = 'guía de la OPS';
   const CDC = 'guía de bolsillo del CDC';

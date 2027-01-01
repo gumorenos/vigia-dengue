@@ -624,7 +624,10 @@
     return { pas: a, pad: b, presion: Math.round((a + b) / 2), petequias: n, positiva: n >= TORNIQUETE.positivaDesde };
   }
 
-  const api = { textoAtencion, proximoControl, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
+  /* Cifras de la NTS 211 que usan el orden del panel y las reglas en prueba. */
+  const CIFRAS = { pasMinima: 90, adulto: 18, presionJunta: 20, llenadoMaximo: 2 };
+
+  const api = { CIFRAS, textoAtencion, proximoControl, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

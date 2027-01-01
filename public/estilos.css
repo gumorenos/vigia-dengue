@@ -103,6 +103,8 @@ details.bloque { display: block; padding-block: 0; border-top-width: 2px; }
 details.bloque[open] { padding-bottom: 14px; }
 details.bloque + details.bloque { margin-top: -12px; }
 summary { font-weight: 800; cursor: pointer; }
+.aviso-datos summary { min-height: 48px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
+.aviso-datos p { margin-top: 8px; font-size: 0.9375rem; }
 details.bloque > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; list-style: none; font-size: 1.125rem; }
 details.bloque > summary::-webkit-details-marker { display: none; }
 details.bloque > summary::after { content: '+'; font-size: 2rem; font-weight: 400; line-height: 1; }

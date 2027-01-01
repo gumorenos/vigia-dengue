@@ -1,9 +1,10 @@
-/* El consultorio de prueba en Cloudflare Pages Functions + D1: el paciente
-   comparte y el médico entra y ve. Las reglas están en nucleo.js.
+/* El consultorio en Cloudflare Pages Functions + D1: el paciente comparte y el
+   médico entra y ve. Las reglas están en nucleo.js.
 
-   Solo en staging, con datos inventados. Apagado (404) si falta
-   CONSULTORIO_PRUEBA=on, la base DB o la dirección no es la de prueba. El panel
-   no abre hasta que el dueño ponga el secreto VIGIA_CLAVE_MEDICO en Cloudflare. */
+   En staging, de prueba y con datos inventados (CONSULTORIO_PRUEBA=on). En la web
+   pública, real (CONSULTORIO=on). Apagado (404) en cualquier otra dirección o sin
+   la base DB. El panel no abre hasta que el dueño ponga el secreto
+   VIGIA_CLAVE_MEDICO en Cloudflare. */
 import N from './nucleo.js';
 import R from '../public/reporte.js';
 
@@ -12,8 +13,12 @@ const TABLAS = [
   'CREATE TABLE IF NOT EXISTS consultorio_frenos (marca TEXT PRIMARY KEY, desde INTEGER NOT NULL, veces INTEGER NOT NULL)'
 ];
 
-export const encendido = (request, env) => env.CONSULTORIO_PRUEBA === 'on' && !!env.DB &&
-  [R.HOST_PRUEBA, 'localhost', '127.0.0.1'].includes(new URL(request.url).hostname);
+/* De prueba (staging y la computadora de quien desarrolla) o real (la web
+   pública). El real queda cerrado hasta que el dueño ponga la clave. */
+const anfitrion = request => new URL(request.url).hostname;
+export const dePrueba = (request, env) => env.CONSULTORIO_PRUEBA === 'on' && [R.HOST_PRUEBA, 'localhost', '127.0.0.1'].includes(anfitrion(request));
+export const real = (request, env) => env.CONSULTORIO === 'on' && anfitrion(request) === R.HOST_PRODUCCION;
+export const encendido = (request, env) => !!env.DB && (dePrueba(request, env) || real(request, env));
 
 const responder = (estado, cuerpo) => new Response(JSON.stringify(cuerpo), {
   status: estado,
@@ -80,6 +85,9 @@ export async function atender(request, env, ahora = Date.now) {
   const origen = request.headers.get('Origin');
   if (origen && origen !== url.origin) return responder(403, { error: 'Envío no admitido.' });
   const clave = env.VIGIA_CLAVE_MEDICO || '';
+  const prueba = dePrueba(request, env);
+  /* Sin clave, el panel real no recibe ni entrega nada: solo dice que está cerrado. */
+  if (!prueba && !N.CLAVE_VALIDA.test(clave) && url.pathname !== '/api/estado') return responder(503, { error: 'El panel está cerrado.' });
   try {
     const pedido = {
       metodo: request.method, ruta: url.pathname, cuerpo: await leerCuerpo(request),
@@ -89,7 +97,7 @@ export async function atender(request, env, ahora = Date.now) {
     for (let intento = 1; ; intento++) {
       const api = N.crearNucleo({
         claveMedico: clave, almacen: await abrir(env.DB), frenos: frenosEnBase(env.DB, clave, ahora), ahora,
-        prueba: true, estado: N.CLAVE_VALIDA.test(clave) ? {} : { falta: 'clave' }
+        prueba, ...(prueba ? {} : { consultorio: env.CONSULTORIO_NOMBRE || 'tu médico' }), estado: N.CLAVE_VALIDA.test(clave) ? {} : { falta: 'clave' }
       });
       try { return responder(200, await api(pedido)); }
       catch (e) { if (!(e instanceof Choque) || intento >= 3) throw e; }

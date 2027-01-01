@@ -1,4 +1,4 @@
-/* Orden de pacientes en el panel del médico (solo prueba), por gravedad y no por
+/* Orden de pacientes en el panel del médico, por gravedad y no por
    número de avisos, como lo describió el epidemiólogo que revisó la app. Usa solo
    lo que el paciente anotó. Falta validarlo: no reemplaza la evaluación.
 
@@ -8,7 +8,6 @@
   'use strict';
   const nodo = typeof module !== 'undefined' && module.exports;
   const L = nodo ? require('./logica.js') : raiz.Logica;
-  const P = nodo ? require('./provisional.js') : raiz.Provisional;
 
   const NIVELES = { 4: 'Emergencia', 3: 'Evaluación inmediata', 2: 'Prioritaria hoy', 1: 'Seguimiento programado' };
   const DIA = 24 * 3600000;
@@ -31,7 +30,7 @@
         L.nombreSigno(a.signo) + (a.porRevisar ? ' (revisar)' : ''), a, `${de('signo', a)}:${a.signo}`);
     }
 
-    const c = P.CIFRAS;
+    const c = L.CIFRAS;
     for (const r of pasado(estado.registros)) {
       if (r.pas != null && r.pad != null) {
         if (r.pas < c.pasMinima && (f.edad == null || f.edad >= c.adulto)) sumar(4, 'presion baja', `Presión baja: ${r.pas}/${r.pad}`, r, de('presion', r));

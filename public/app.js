@@ -121,6 +121,12 @@
   const avisoMedico = () => `${avisoPrueba()}<p class="aviso-medico">La app aún no está aprobada por médicos. No reemplaza al médico. Con una señal de alarma, ve al centro de salud u hospital, o llama al <a href="tel:106">106</a>.</p>`;
   /* En la copia de prueba no debe entrar ningún dato de una persona real. */
   const avisoPrueba = () => R.PRUEBA || C.deprueba() ? '<p class="nota prueba">Versión de prueba: usa solo datos inventados.</p>' : '';
+  /* Lo que la Ley 29733 pide decir antes de que un dato salga del celular. */
+  const derechos = () => `<p><strong>Responsable de los datos:</strong> ${esc(R.RESPONSABLE)}, correo ${esc(R.CORREO)}.</p>
+    <p><strong>Tus derechos:</strong> puedes pedir ver, corregir, borrar o llevarte tus datos, u oponerte a que se usen, escribiendo a ese correo. Si no te responden, puedes reclamar ante la Autoridad Nacional de Protección de Datos Personales.</p>`;
+  const avisoDatos = cuerpo => `<details class="aviso-datos"><summary>Leer el aviso de datos</summary>${cuerpo}${derechos()}
+    <p><strong>Es tu decisión:</strong> si no aceptas, la app funciona igual.</p></details>`;
+  const casilla = (id, texto, marcada) => `<label class="casilla" for="${id}"><input type="checkbox" id="${id}" name="${id}"${marcada ? ' checked' : ''}>${texto}</label>`;
   const dibujo = window.Dibujos;
   const enlaceFila = (hash, titulo, detalle) => `<a class="renglon" href="#${hash}"><span><strong>${titulo}</strong>${detalle ? `<small>${detalle}</small>` : ''}</span>${icono('seguir')}</a>`;
   const hayHueco = v => v != null && v !== '';
@@ -169,7 +175,7 @@
         } catch (e) {
           const q = libro.pacientes.find(x => x.id === p.id);
           if (e.estado === 401 && q && q.vinculo) {
-            avisoCompartir = `${q.vinculo.consultorio} cerró el seguimiento. Lo nuevo ya no se envía.`;
+            avisoCompartir = `${q.vinculo.consultorio.replace(/^./, c => c.toUpperCase())} cerró el seguimiento. Lo nuevo ya no se envía.`;
             delete q.vinculo; cambio = true;
           }
         }
@@ -197,11 +203,16 @@
     if (consentimiento && consentimiento.paciente === estado.id) return `${cabeza}<div class="bloque">
         <h2>¿Compartir con ${esc(consentimiento.consultorio)}?</h2>
         ${consentimiento.registrado ? `<p>Este código es para ${esc(consentimiento.registrado)}. Si no vas a compartir los datos de esa persona, toca «No compartir».</p>` : ''}
-        <p><strong>Qué se envía:</strong> la ficha y las anotaciones de ${esc(nombreDe(estado))}, también lo que anotes después.</p>
+        <p><strong>Qué se envía:</strong> la ficha y las anotaciones de ${esc(nombreDe(estado))}, también lo que anotes después. Son datos de salud.</p>
         ${avisoPrueba()}
         <p><strong>Para qué:</strong> para que tu médico siga la evolución.</p>
+        <p><strong>No es en vivo:</strong> enviar no avisa a nadie y nadie lo mira al momento. Con una señal de alarma, ve al hospital.</p>
         <p><strong>Puedes retirarlo:</strong> al dejar de compartir, se borra del consultorio lo que enviaste.</p>
-        <p><strong>Qué se queda:</strong> el nombre con el que te registraron y el resultado de la prueba del torniquete, si te la hicieron. Si el consultorio cierra antes el seguimiento, también lo ya enviado.</p></div>
+        <p><strong>Qué se queda:</strong> el nombre con el que te registraron y el resultado de la prueba del torniquete, si te la hicieron. Si el consultorio cierra antes el seguimiento, también lo ya enviado.</p>
+        ${avisoDatos(`<p><strong>Quién lo ve:</strong> el consultorio que te dio el código, y el responsable de la app, que cuida el servidor.</p>
+          <p><strong>Dónde se guarda:</strong> en un servidor de Cloudflare, fuera del Perú.</p>
+          <p><strong>Hasta cuándo:</strong> hasta que dejes de compartir o el consultorio borre tu ficha.</p>`)}</div>
+      ${casilla('x-consiento', 'Leí esto y acepto. Si la persona tiene menos de 14 años, acepto como su padre, madre o apoderado.')}
       ${boton('aceptar-compartir', 'Acepto compartir', 'principal')}
       ${boton('cancelar-compartir', 'No compartir', 'enlace')}
       <p class="error" id="error-compartir" role="alert"></p>`;
@@ -216,7 +227,7 @@
 
   let hayServidor = null;
   const revisarServidor = () => C.hayServidor().then(r => {
-    hayServidor = r;
+    hayServidor = r && !C.faltaClave();
     if (capa.hidden && ['compartir', 'mas'].includes(vistaActual())) pintarEnSitio();
   });
 
@@ -416,12 +427,12 @@
           <p${R.RESPONSABLE ? ' data-sin-traducir' : ''}>${esc(quienRecibe())}</p>
           <p>Se guarda fuera del Perú. Como no lleva tu nombre, después no se puede buscar ni borrar.</p>
           <p>Para frenar envíos repetidos, se guarda una marca de tu conexión que sirve solo por ese día.</p>
-          <p class="nota">Texto en borrador. Falta que lo revise un abogado.</p></div>
+          <p class="nota">Texto en borrador. Falta revisarlo con un especialista.</p></div>
         <label class="casilla" for="x-acepto"><input type="checkbox" id="x-acepto" name="x-acepto">Acepto enviar estos datos</label>
         <p class="error" role="alert">${esc(avisoReporte)}</p><button class="principal">Enviar reporte anónimo</button></form>`;
   }
 
-  const quienRecibe = () => R.RESPONSABLE ? `Los datos los recibe ${R.RESPONSABLE}.` : 'Falta decidir quién recibe los datos.';
+  const quienRecibe = () => `Los datos los recibe ${R.RESPONSABLE}, correo ${R.CORREO}.`;
 
   /* El lugar se elige de la lista oficial: no hay texto libre. */
   function campoLugar() {
@@ -872,10 +883,15 @@
       <form id="f-recordar" class="entrada" novalidate>
         <div class="dos horas">${[0, 1, 2, 3].map(i => `<label for="r-h${i}">Hora ${i + 1}<input type="time" id="r-h${i}" name="r-h${i}" value="${horas[i] || ''}"></label>`).join('')}</div>
         ${campo('r-dias', 'Por cuántos días', `value="${dias}" inputmode="numeric" autocomplete="off"`)}
+        ${soporte === 'si' ? `<div class="bloque"><p>Para las notificaciones, un servidor fuera del Perú guarda solo las horas y un código de este celular. No guarda tu nombre ni lo que anotas.</p>
+          ${avisoDatos(`<p><strong>Para qué:</strong> para mandarte el aviso a la hora que elijas.</p>
+            <p><strong>Dónde se guarda:</strong> en un servidor de Cloudflare, fuera del Perú.</p>
+            <p><strong>Hasta cuándo:</strong> hasta que apagues las notificaciones o terminen los días.</p>`)}</div>
+          ${casilla('r-consiento', 'Acepto que se guarden las horas y un código de este celular para avisarme', activos && activos.aviso)}` : ''}
         <p class="error" role="alert"></p>
         ${soporte === 'si' ? `<button class="principal" name="via" value="notificacion">${activos ? 'Guardar las horas nuevas' : 'Avisarme con notificaciones'}</button>` : ''}
         <button class="${soporte === 'si' ? '' : 'principal'}" name="via" value="calendario">Poner en mi calendario</button></form>
-      ${soporte === 'si' ? '<p class="nota">La notificación llega aunque la app esté cerrada, pero necesita internet y puede demorar. Para eso, un servidor fuera del Perú guarda solo las horas y un código de este celular. No guarda tu nombre ni lo que anotas.</p>' : ''}
+      ${soporte === 'si' ? '<p class="nota">La notificación llega aunque la app esté cerrada, pero necesita internet y puede demorar.</p>' : ''}
       ${soporte === 'no' ? '<p class="nota">Este navegador no permite notificaciones. Usa el calendario.</p>' : ''}
       <p class="nota">Con el calendario se descarga un archivo: ábrelo con tu calendario. El aviso no lleva nombre ni datos, pero sí dice «Vigía Dengue».</p>
       <details class="bloque"><summary>Usar Google Calendar</summary><p class="nota">Toca cada hora para agregarla. Si cambias las horas, guarda primero con el botón de arriba.</p>
@@ -898,7 +914,7 @@
       const pedido = window.Avisos.activar(horas, hasta);
       decirAviso('Activando las notificaciones…');
       const destino = await pedido;
-      escribir(CLAVE_AVISOS, { destino, horas, hasta });
+      escribir(CLAVE_AVISOS, { destino, horas, hasta, aviso: 1 });
       decirAviso('Listo. Te avisaremos aunque la app esté cerrada.');
     } catch (e) { decirAviso(e.message); }
     activando = false;
@@ -942,7 +958,8 @@
 
   function vistaPrivacidad() {
     return `<header class="titular">${atras()}<h1>¿Quién ve tus datos?</h1></header>
-      <div class="bloque"><p>Lo que anotas queda en este celular. No necesitas cuenta.</p><p>Salen del celular solo si tú los envías, compartes, imprimes, copias o aceptas compartirlos con tu médico.</p><p>Si pides los hospitales más cercanos, tu ubicación solo se usa en este celular. No se guarda ni se envía.</p><p>Si activas las notificaciones, un servidor fuera del Perú guarda solo las horas y un código de este celular, hasta que las apagas o terminan los días.</p><p>Si además abres el mapa de esa pantalla, quien da el mapa (OpenStreetMap) puede ver la zona donde estás.</p>${R.ACTIVO ? '<p>El reporte anónimo solo se envía cuando tocas «Enviar», y no lleva tu nombre.</p>' : ''}</div>
+      <div class="bloque"><p>Lo que anotas queda en este celular. No necesitas cuenta.</p><p>Salen del celular solo si tú los envías, compartes, imprimes, copias o aceptas compartirlos con tu médico.</p><p>Si pides los hospitales más cercanos, tu ubicación solo se usa en este celular. No se guarda ni se envía.</p><p>Si compartes con tu médico, la ficha y las anotaciones, que son datos de salud, se guardan en un servidor fuera del Perú. Las ve el consultorio que te dio el código, hasta que dejes de compartir o borre tu ficha.</p><p>Si activas las notificaciones, un servidor fuera del Perú guarda solo las horas y un código de este celular, hasta que las apagas o terminan los días.</p><p>Si además abres el mapa de esa pantalla, quien da el mapa (OpenStreetMap) puede ver la zona donde estás.</p>${R.ACTIVO ? '<p>El reporte anónimo solo se envía cuando tocas «Enviar», y no lleva tu nombre.</p>' : ''}</div>
+      <div class="bloque">${derechos()}<p><strong>Menores:</strong> si la persona tiene menos de 14 años, acepta su padre, madre o apoderado.</p></div>
       <p class="nota">La app anota y avisa. No dice qué enfermedad tienes ni reemplaza al médico.</p>
       ${boton('borrar-todo', 'Borrar todos los datos', 'peligro')}`;
   }
@@ -1325,6 +1342,7 @@
     if (!horas.length) throw new Error('Anota al menos una hora.');
     const dias = leerNumero(form, 'r-dias', 'los días', 1, 30, true);
     if (dias === null) throw new Error('Anota cuántos días.');
+    if (via === 'notificacion' && !form.elements['r-consiento'].checked) throw new Error('Marca la casilla para activar las notificaciones.');
     libro.recordatorios = D.limpiarRecordatorios({ horas });
     guardarLibro();
     if (via === 'notificacion') return activarAvisos(libro.recordatorios.horas, dias);
@@ -1506,6 +1524,7 @@
     async 'aceptar-compartir'() {
       const c = consentimiento, p = estado;
       if (!c || c.paciente !== p.id) return;
+      if (!document.getElementById('x-consiento').checked) { document.getElementById('error-compartir').textContent = 'Marca la casilla para aceptar.'; return; }
       try {
         const r = await C.pedir('POST', 'api/vincular', { codigo: c.codigo, acepta: true, datos: C.datosDe(p) });
         p.vinculo = { token: r.token, consultorio: r.consultorio, desde: Date.now(), enviado: Date.now(), pendiente: false };

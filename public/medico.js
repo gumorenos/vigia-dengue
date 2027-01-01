@@ -36,7 +36,28 @@
     document.title = ahora.length ? `(${ahora.length}) ${titulo}` : titulo;
   }
 
-  const pedir = (metodo, ruta, cuerpo) => C.pedir(metodo, 'api/medico/' + ruta, cuerpo, clave);
+  /* Muestra sin clave, solo en la versión de prueba: pacientes inventados que viven
+     en esta pestaña. No pide ni envía nada al servidor. */
+  const hayMuestra = () => !!(window.Inventados && window.Provisional && window.Provisional.ACTIVO);
+  let muestra = null;
+  function pedirMuestra(metodo, ruta, cuerpo) {
+    if (metodo === 'GET') return { consultorio: 'Muestra con pacientes inventados', pacientes: muestra };
+    const [, id, que] = ruta.split('/');
+    const p = muestra.find(x => x.id === id);
+    if (metodo === 'DELETE') muestra.splice(muestra.indexOf(p), 1);
+    else if (que === 'cerrar') p.cerrado = Date.now();
+    else if (que === 'torniquete') p.torniquetes = [...(p.torniquetes || []), { ts: Date.now(), ...cuerpo }];
+    else if (que === 'resolver') {
+      p.resueltas = [...(p.resueltas || []), ...cuerpo.claves];
+      p.resoluciones = [...(p.resoluciones || []), { ts: Date.now(), nota: cuerpo.nota }];
+    }
+    return {};
+  }
+  function verMuestra() {
+    muestra = window.Inventados.inventados(Date.now());
+    aviso = ''; cargar().then(() => ir(''));
+  }
+  const pedir = async (metodo, ruta, cuerpo) => muestra ? pedirMuestra(metodo, ruta, cuerpo) : C.pedir(metodo, 'api/medico/' + ruta, cuerpo, clave);
   async function cargar() {
     try {
       const r = await pedir('GET', 'pacientes');
@@ -49,7 +70,7 @@
       return false;
     }
   }
-  function salir() { clave = ''; pacientes = null; invitacion = null; actualizado = 0; sesion(null); enAlarma = null; document.title = titulo; }
+  function salir() { muestra = null; clave = ''; pacientes = null; invitacion = null; actualizado = 0; sesion(null); enAlarma = null; document.title = titulo; }
 
   /* Siempre se ve de cuándo es lo que está en pantalla. */
   const frescura = () => aviso
@@ -57,7 +78,7 @@
     : `<p class="nota" id="actualizado">Actualizado ${cuando(actualizado)}</p>`;
 
   const partes = () => location.hash.slice(1).split('/');
-  const ir = hash => { if (location.hash === '#' + hash) pintar(); else location.hash = hash; };
+  const ir = hash => { if (location.hash.slice(1) === hash) pintar(); else location.hash = hash; };
 
   /* Lo que se sabe de cada paciente a partir de lo que envió. */
   const situacion = p => {
@@ -72,15 +93,22 @@
   const boton = (accion, texto, clase, valor) => `<button type="button" class="${clase || ''}" data-accion="${accion}"${valor != null ? ` data-valor="${esc(valor)}"` : ''}>${texto}</button>`;
   const campo = (id, etiqueta, atributos) => `<label for="${id}">${etiqueta}<input id="${id}" name="${id}" ${atributos || ''}></label>`;
 
+  const entradaMuestra = () => hayMuestra() ? `<div class="bloque"><h2>Ver cómo funciona</h2>
+      <p>Una muestra con pacientes inventados, sin clave.</p><p class="nota">El panel con pacientes reales siempre pide una clave.</p>
+      ${boton('muestra', 'Ver la muestra', 'principal')}</div>` : '';
+  const version = () => C.deprueba() || hayMuestra() ? 'Vigía Dengue · versión de pruebas' : 'Vigía Dengue';
+
   function vistaEntrar() {
-    if (servidor === false) return `<header class="titular"><h1>Panel del médico</h1><p>Vigía Dengue · versión de pruebas</p></header>
-      <div class="bloque"><p>Aquí no está disponible: el panel necesita el servidor de pruebas.</p><p><a href="./">Ir a la app del paciente</a></p></div>`;
-    if (C.faltaClave()) return `<header class="titular"><h1>Panel del médico</h1><p>Vigía Dengue · versión de pruebas</p></header>
-      <div class="bloque"><p>Todavía no se puede entrar: falta poner la clave del panel en Cloudflare.</p><p>La pone el dueño de la app, una sola vez.</p></div>`;
-    return `<header class="titular"><h1>Panel del médico</h1><p>Vigía Dengue · versión de pruebas</p></header>
+    if (servidor === false) return `<header class="titular"><h1>Panel del médico</h1><p>${version()}</p></header>
+      <div class="bloque"><p>Aquí el panel no está disponible.</p><p><a href="./">Ir a la app del paciente</a></p></div>${entradaMuestra()}`;
+    if (C.faltaClave()) return `<header class="titular"><h1>Panel del médico</h1><p>${version()}</p></header>
+      <div class="bloque"><p>Todavía no se puede entrar: falta poner la clave del panel en Cloudflare.</p><p>La pone el dueño de la app, una sola vez.</p></div>${entradaMuestra()}`;
+    return `<header class="titular"><h1>Panel del médico</h1><p>${version()}</p></header>
+      ${entradaMuestra()}
       <form id="f-entrar" class="entrada" novalidate>
         ${campo('clave', 'Clave del consultorio', 'type="password" autocomplete="current-password"')}
-        <p class="error" role="alert">${esc(aviso)}</p><button class="principal">Entrar</button></form>`;
+        <p class="error" role="alert">${esc(aviso)}</p><button class="${hayMuestra() ? '' : 'principal'}">Entrar</button>
+        <p class="nota">Con datos de pacientes reales: no compartas la clave y úsalos solo para atenderlos.</p></form>`;
   }
 
   function vistaLista(historial) {
@@ -94,18 +122,19 @@
       const suyos = lista.filter(x => G.grupo(x.s) === g.id);
       return suyos.length ? `<h2 class="grupo g${g.id}">${g.titulo} (${suyos.length})</h2><div class="lista">${suyos.map(fila).join('')}</div>` : '';
     }).join('');
-    return `<header class="titular"><h1>${historial ? 'Historial' : 'Pacientes'}</h1><p>${esc(consultorio)}</p></header>
-      ${frescura()}
-      <div class="fila">${historial ? '<a class="boton" href="#">Volver a pacientes</a>' : '<a class="boton principal" href="#nuevo">Nuevo paciente</a>'}
-        ${boton('actualizar', 'Actualizar')}${historial ? '' : '<a class="boton" href="#historial">Historial</a>'}</div>
-      ${historial || !('Notification' in window) || Notification.permission === 'denied' ? '' : puedeAvisar()
+    return `<header class="titular"><h1>${historial ? 'Historial' : 'Pacientes'}</h1><p>${esc(consultorio === 'tu médico' ? 'Vigía Dengue' : consultorio)}</p></header>
+      ${muestra ? '<p class="nota prueba">Pacientes inventados, sin clave. El panel real pide una clave: los datos de un paciente solo se ven con ella.</p>' : frescura()}
+      <div class="fila">${historial ? '<a class="boton" href="#">Volver a pacientes</a>' : muestra ? '' : '<a class="boton principal" href="#nuevo">Nuevo paciente</a>'}
+        ${muestra ? '' : boton('actualizar', 'Actualizar')}${historial ? '' : '<a class="boton" href="#historial">Historial</a>'}</div>
+      ${muestra && !historial ? '<p class="nota">En el panel real, aquí se registra a cada paciente y se le da un código QR para que comparta.</p>' : ''}
+      ${historial || muestra || !('Notification' in window) || Notification.permission === 'denied' ? '' : puedeAvisar()
         ? '<p class="nota">Si alguien pasa a evaluación inmediata, te avisamos aquí mientras dejes esta página abierta.</p>'
         : boton('avisar', 'Avisarme de signos de alarma')}
-      ${!historial && C.deprueba() ? boton('ejemplos', 'Cargar pacientes inventados') : ''}
+      ${!historial && !muestra && C.deprueba() ? boton('ejemplos', 'Cargar pacientes inventados') : ''}
       ${historial ? '' : '<p class="nota">Ordenados por gravedad, no por número de avisos. La app no pregunta si un sangrado es abundante, así que lo pone en evaluación inmediata. Falta validarlo: no reemplaza la evaluación.</p>'}
       ${!lista.length ? `<p class="nota vacio">${historial ? 'Nada en el historial.' : 'Todavía no hay pacientes.'}</p>`
         : historial ? `<div class="lista">${lista.map(fila).join('')}</div>` : grupos}
-      ${boton('salir', 'Cerrar sesión', 'enlace')}`;
+      ${boton('salir', muestra ? 'Salir de la muestra' : 'Cerrar sesión', 'enlace')}`;
   }
 
   function codigoQR() {
@@ -139,7 +168,7 @@
     const volver = `<a class="boton enlace" href="#${p.cerrado ? 'historial' : ''}">← ${p.cerrado ? 'Historial' : 'Pacientes'}</a>`;
     const cabeza = `${volver}<header class="titular"><h1>${esc(p.nombre)}</h1>
       <p>${sello(p, s)}</p><p>${ultimaInfo(s)}${s.atrasado && d ? ' · sin datos al día' : ''}</p></header>
-      ${frescura()}${otroNombre(p)}`;
+      ${muestra ? '' : frescura()}${otroNombre(p)}`;
     const sinDatos = !d;
     let cuerpo = '';
     if (s.motivos.length) cuerpo += `<div class="bloque${s.nivel >= 3 ? ' rojo' : s.nivel === 2 ? ' ambar' : ''}"><ul>${s.motivos.map(m => `<li>${esc(m.texto)}${m.ts ? ` (${cuando(m.ts)})` : ''}</li>`).join('')}</ul></div>`;
@@ -168,7 +197,7 @@
       ${p.cerrado ? '' : `<a class="boton" href="#p=${esc(p.id)}/torniquete">Hacer la prueba</a>`}
       <h2>Acciones</h2><div class="fila">
         ${sinDatos ? '' : boton('pdf', 'PDF para la historia clínica', 'principal', p.id) + boton('copiar', 'Copiar resumen', '', p.id) + boton('historia', 'Descargar datos (archivo)', '', p.id)}
-        ${p.cerrado ? '' : boton('codigo', 'Nuevo código', '', p.id) + boton('cerrar', porConfirmar === 'cerrar' ? 'Sí, cerrar' : 'Cerrar seguimiento', '', p.id)}
+        ${p.cerrado ? '' : (muestra ? '' : boton('codigo', 'Nuevo código', '', p.id)) + boton('cerrar', porConfirmar === 'cerrar' ? 'Sí, cerrar' : 'Cerrar seguimiento', '', p.id)}
         ${boton('borrar', porConfirmar === 'borrar' ? 'Sí, borrar para siempre' : 'Borrar', 'peligro', p.id)}</div>
       ${invitacion && invitacion.id === p.id ? codigoQR() : ''}`;
     return cabeza + cuerpo;
@@ -202,9 +231,9 @@
   function pintar() {
     const [primero, segundo] = partes();
     let html;
-    if (!clave) html = vistaEntrar();
+    if (!clave && !muestra) html = vistaEntrar();
     else if (!pacientes) html = `<p class="nota">${esc(aviso || 'Cargando…')}</p>${aviso ? boton('actualizar', 'Reintentar') : ''}`;
-    else if (primero === 'nuevo') html = vistaNuevo();
+    else if (primero === 'nuevo' && !muestra) html = vistaNuevo();
     else if (primero.startsWith('p=')) {
       const p = pacientes.find(x => x.id === primero.slice(2));
       html = !p ? '<p>Ese paciente ya no está.</p><a class="boton" href="#">Volver</a>' : segundo === 'torniquete' ? vistaTorniquete(p) : vistaPaciente(p);
@@ -229,7 +258,7 @@
   function descargarPdf(p) {
     const datos = { ...p.datos, ficha: { ...p.datos.ficha, nombre: p.datos.ficha.nombre || p.nombre } };
     const hoja = V.modeloHoja(datos, Date.now());
-    if (C.deprueba()) hoja.ejemplo = true;
+    if (C.deprueba() || muestra) hoja.ejemplo = true;
     hoja.datos.push(...lineasTorniquete(p));
     descargar(nombreArchivo(p, 'pdf'), 'application/pdf', window.Pdf.hoja(hoja));
   }
@@ -245,6 +274,7 @@
     async actualizar() { await cargar(); pintar(); },
     async avisar() { await Notification.requestPermission(); pintar(); },
     salir() { salir(); aviso = ''; ir(''); },
+    muestra() { verMuestra(); },
     listo() { invitacion = null; },
     punto(v, el) { el.closest('.tarjeta').querySelector('.lectura').textContent = v; },
     reloj() { pararReloj(); finReloj = Date.now() + L.TORNIQUETE.minutos * 60000; reloj = setInterval(tic, 500); tic(); },
@@ -360,6 +390,7 @@
   C.hayServidor().then(hay => {
     servidor = hay;
     document.getElementById('aviso-prueba').hidden = !C.deprueba();
+    if (muestra) return;
     if (!hay) { salir(); return pintar(); }
     /* Sin repintar lo que ya se esté escribiendo. */
     const campoClave = document.getElementById('clave');
