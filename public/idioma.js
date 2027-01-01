@@ -16,6 +16,7 @@
     'apaga las notificaciones o deja de compartir, con internet, y se borran del servidor.': 'turn notifications off or stop sharing, while online, and it is deleted from the server.',
     'la ley te deja pedir ver, corregir o borrar tus datos. La app todavía no publica a quién escribir. Puedes reclamar ante la Autoridad Nacional de Protección de Datos Personales.': 'the law lets you ask to see, correct or delete your data. The app does not yet publish who to write to. You can complain to Peru’s National Data Protection Authority.',
     'Es una prueba: todavía no está definido quién recibe los datos.': 'This is a test: who receives the data is not yet defined.',
+    'Soy médico': 'I am a doctor', 'Panel del consultorio': 'Clinic panel',
     'Leer el aviso de datos': 'Read the data notice',
     'Es tu decisión:': 'It is your choice:',
     'si no aceptas, la app funciona igual.': 'if you do not agree, the app works the same.',

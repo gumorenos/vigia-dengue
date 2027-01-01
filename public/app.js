@@ -799,6 +799,7 @@
         ${enlaceFila('copia', 'Copia de tus datos', copiaAnterior ? `Última: ${fechaCorta(copiaAnterior)}` : 'Todavía no hay ninguna')}
         ${enlaceFila('instalar', 'Poner la app en el celular', sinInternet ? 'Ya abre sin internet' : 'Para usarla sin internet')}
         ${enlaceFila('privacidad', '¿Quién ve tus datos?', 'Se quedan en este celular')}
+        ${R.PRUEBA ? `<a class="renglon" href="medico"><span><strong>Soy médico</strong><small>Panel del consultorio</small></span>${icono('seguir')}</a>` : ''}
       </div>
       <div class="segmentos" role="group" aria-label="Idioma / Language" data-sin-traducir>${[['es', 'Español'], ['en', 'English']].map(([k, t]) => `<button type="button" data-accion="idioma" data-valor="${k}" lang="${k}" aria-pressed="${I.actual() === k}">${t}</button>`).join('')}</div>
       <button type="button" data-accion="letra" aria-pressed="${letraGrande()}">Letra grande</button>
