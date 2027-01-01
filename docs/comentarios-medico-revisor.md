@@ -1,10 +1,11 @@
 # Comentarios del médico revisor: qué pide, qué se hizo y qué falta
 
-Estado al 01/01/2027. Reúne los tres envíos del médico revisor, resumidos con palabras propias:
+Estado al 01/01/2027. Reúne los cuatro envíos del médico revisor, resumidos con palabras propias:
 
 1. [Primer comentario](#1-primer-comentario-siete-mejoras): siete mejoras.
 2. [Segunda carta](#2-segunda-carta-diez-mejoras): diez mejoras.
 3. [Formulario de reglas](#3-formulario-de-reglas): sus respuestas.
+4. [Respuesta a las dudas](#4-respuesta-a-las-dudas-0101): lo último que envió. Donde difiera de las secciones anteriores, vale esta.
 
 **La app todavía no está validada.** Estos comentarios no equivalen a una validación formal.
 
@@ -19,7 +20,7 @@ Se comparó con el código publicado. En vivo se miraron las pantallas Hoy, Ayud
 
 **Por qué falta algo**
 
-- **Confirmación:** cambia una regla o un consejo médico. Se aplica o pasa a producción cuando el médico confirme las dudas; las preguntas se le enviaron el 31/12 y faltan sus respuestas. Lo que ya había respondido con claridad está programado desde el 01/01/2027.
+- **Confirmación:** cambia una regla o un consejo médico. Se aplica o pasa a producción cuando el médico confirme las dudas; las preguntas se le enviaron el 31/12 y respondió el 01/01 (sección 4). Lo que ya había respondido con claridad está programado desde el 01/01/2027.
 - **Sin programar:** no depende de nadie; aún no se ha hecho.
 - **Prueba con personas:** necesita celulares reales o usuarios.
 - **Institución:** necesita un servidor, un equipo responsable o un comité.
@@ -175,7 +176,7 @@ Lo que repite del primer comentario se remite a la sección 1.
 
 - **Pide:** además de los actuales, enfermedad del riñón, corazón o hígado, problemas de coagulación, defensas bajas y anticoagulantes. Edad en meses en los lactantes. Preguntar por cuidador, transporte, líquidos y acceso a seguimiento sin etiquetas que ofendan.
 - **Ya está (en las dos):** diabetes, presión alta, embarazo, obesidad, mal del riñón, corazón o hígado, problemas de coagulación, defensas bajas, anticoagulantes, vive solo o lejos, 65 años o más, menos de un año y un campo para otra enfermedad.
-- **Falta:** los meses de edad y las preguntas de apoyo.
+- **Falta:** las preguntas de apoyo. Los meses de edad ya se anotan en las dos.
 - **Por qué:** confirmación.
 
 ### 3.4 Orina
@@ -209,7 +210,7 @@ Lo que repite del primer comentario se remite a la sección 1.
 
 - **Pide:** preguntar por más exposiciones; con fiebre y exposición, evaluación el mismo día; con piel amarilla, falta de aire, sangrado, confusión o poca orina, derivar ya; no confirmar ni descartar por síntomas.
 - **Ya está (en las dos):** cuatro preguntas (agua o barro, ratas, dolor de piernas o espalda, ojos rojos), el consejo de contarlo al médico o ir a un centro de salud y, con piel u ojos amarillos, «ve al hospital ahora».
-- **Falta:** las exposiciones que faltan, el plazo «el mismo día», las otras señales para derivar ya dentro de esa pantalla y otras causas como malaria.
+- **Falta:** las exposiciones que faltan, las otras señales para derivar ya dentro de esa pantalla y otras causas como malaria.
 - **Por qué:** confirmación.
 
 ### 3.9 Mosquitos
@@ -277,6 +278,90 @@ Lo que repite del primer comentario se remite a la sección 1.
 | Manejo seguro de los datos | Parcial: quedan en el celular salvo que la persona acepte enviar; falta registro y consulta legal |
 | Lista contra el mosquito | En las dos |
 | Validar reglas, privacidad, accesibilidad y desempeño antes del uso clínico | Falta (institución) |
+
+## 4. Respuesta a las dudas (01/01)
+
+Respondió por fases: reglas, datos e instituciones. Es la opinión de un médico, no una validación formal. **La app no se cambió por esta respuesta.**
+
+Su recomendación final: lanzar primero una versión beta en la que los datos solo se queden en el celular, garantizar esa privacidad a cada usuario y, en paralelo, conversar con una autoridad que ayude a implementarla en una institución. El aviso de validación pendiente se mantiene.
+
+### 4.1 Lo que confirma
+
+- Fiebre desde 38,0 °C, anotando dónde se midió y la hora.
+- Vómitos: 3 o más en una hora o 4 o más en seis, sin esperar si no retiene líquidos.
+- Seis horas sin orinar: evaluación inmediata. Separar no orinar, no medir y no anotar.
+- Presión con cifras juntas (20 o menos), llenado capilar de más de 2 s y TGO o TGP desde 1000.
+- Hematocrito por su tendencia.
+- Torniquete solo para personal de salud y sin usarlo como criterio de gravedad.
+- La app nunca da el alta ni asume que pasó el peligro.
+- Los grupos de riesgo que la app ya pregunta.
+- Los cinco antiinflamatorios que pide sumar ya se reconocen. Los anticoagulantes y antiagregantes que nombra también.
+- No dar una dosis de lejía para la casa.
+- El orden del panel y los seis textos educativos, con las precisiones de abajo.
+- Datos en el celular por defecto, reporte sin identificadores y poder dejar de compartir.
+
+### 4.2 Lo que cambia algo que ya existe
+
+| Lo que pide | Hoy en la app |
+| --- | --- |
+| Anticoagulantes y antiagregantes: evaluación médica prioritaria | Solo suman un factor de riesgo |
+| Un aviso grave sigue hasta anotar la atención y volver a evaluar; si hay síntomas, se mantiene | En producción los avisos por cifras duran 24 horas; en prueba cualquier atención los cierra |
+| Separar emergencias de signos de alarma | Una sola pantalla roja «Ve al hospital» |
+| Leptospirosis: exposición del último mes, inundaciones y orina de animales; ir al hospital también si cuesta respirar u orina mucho menos | Pregunta por «las últimas semanas»; en esa pantalla solo la piel u ojos amarillos mandan al hospital |
+| Floreros y bebederos cada tres días | «Cada semana» |
+| El agua puede ir a tierra seca; no prohibir siempre el desagüe | «Bota esa agua en la tierra, no en el desagüe» |
+
+### 4.3 Lo nuevo
+
+**Con regla clara, para proponer primero en prueba**
+
+- Menores de tres meses con 38 °C o más: evaluación inmediata.
+- Preguntar por convulsiones, confusión intensa e hinchazón repentina de la barriga.
+- Sobre el sangrado: dónde, cuánto, si sigue y si hay mareo, desmayo, debilidad o palidez. El grave es emergencia.
+- Paracetamol: aviso al llegar a 3 g en 24 horas en adultos de más de 50 kg sin factores de riesgo y a 60 mg/kg en niños, sumando todos los productos. La norma nacional permite hasta 4 g y 75 mg/kg. Sin cálculo automático en menores de tres meses ni con contraindicaciones.
+- Suero casero: 1 litro de agua limpia, 6 cucharaditas rasas de azúcar y media de sal; desechar a las 24 horas. A los sobres no se les añade nada.
+- Líquidos en adultos sin contraindicaciones: 2 a 3 litros al día en total, como referencia.
+- Plan diario: signos cada 4 a 6 horas despierto, temperatura tres veces al día, anotar cada toma, orina y remedio, y control médico diario.
+- En lactantes, pedir la fecha de nacimiento y calcular los meses.
+- Orina por kilo y hora: 0,5 a 1 en adultos; 1 en niños grandes y 1,5 a 2 en pequeños como referencia de recuperación.
+
+**Sin regla clínica**
+
+- Avisos en la pantalla bloqueada que no digan nada médico.
+- Una sección que diga qué datos se comparten, con quién y cómo dejar de compartir o borrar.
+- Advertir que la lejía nunca se mezcla con otros productos.
+- Probar las reglas con casos simulados.
+
+**Con servidor, institución o abogado**
+
+- Panel con cuenta por profesional, códigos temporales que se pueden anular, cifrado y registro de accesos.
+- Auditoría de seguridad y revisión legal antes de usar el panel con pacientes reales.
+- Alianza (universidad, DIRIS, DIRESA o establecimiento), comité, piloto, protocolo de respuesta, financiamiento, conexión con sistemas de salud y comité de ética.
+
+### 4.4 Lo que sigue sin respuesta
+
+- Cuántas horas deben separar dos hematocritos.
+- Quién puede cerrar un aviso grave: el paciente o un profesional.
+- Qué remedios no reinician el conteo sin fiebre y cuántas anotaciones bastan.
+- Las cifras de presión por edad en niños.
+- Orina rojiza: antes pidió ir al hospital y ahora dice que el color solo orienta.
+- La lámina y el permiso por escrito para nombrarlo en los créditos.
+
+### 4.5 Qué sale hoy del celular
+
+**Producción**
+
+- Ninguna ficha ni anotación va a un servidor de la app. El panel está cerrado y la app no ofrece compartir con él.
+- Si se activan las notificaciones: la dirección de envío del navegador, las horas y la fecha de fin. La notificación dice «Vigía Dengue» en la pantalla.
+- Mapa: OpenStreetMap ve la zona que se mira. «Cómo llegar» abre Google Maps con el destino.
+- Dictado «Hablar»: el navegador puede enviar el audio fuera; la app lo avisa.
+- Cuando la persona toca compartir, WhatsApp o copiar, el resumen va a donde elija. El recordatorio de calendario lleva el nombre de la app.
+- Como cualquier web, Cloudflare ve la dirección de internet.
+
+**Solo prueba, con datos inventados**
+
+- Reporte anónimo: distrito, semana, rango de edad, día de enfermedad y si hubo alarma.
+- Panel de prueba: la ficha y las anotaciones completas.
 
 ## Lo demás que espera una respuesta médica
 
