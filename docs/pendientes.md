@@ -20,6 +20,7 @@ Estado al 31/12/2026.
 - Aviso en el panel cuando alguien pasa a signo de alarma: número en la pestaña y aviso del navegador mientras la página siga abierta (en `staging`).
 - Al dejar de compartir se borra del consultorio lo que envió el paciente; quedan su nombre, el alta y las pruebas del torniquete (en `staging`).
 - Reportes: mapa por distrito, trampa contra envíos automáticos y aviso cuando la lista se corta (en `staging`).
+- Panel del médico real en la web pública, con clave, aviso de datos y casilla; queda cerrado hasta que se ponga la clave (31/12/2026). En `staging`, además, una muestra sin clave con pacientes inventados.
 - Camas libres por hospital en la lista, con la fecha del dato, leídas solas del tablero del Minsa dos veces al día.
 - El autor de la cartilla dio su permiso (lo confirmó Gustavo el 30/12/2026).
 
@@ -29,7 +30,8 @@ Estado al 31/12/2026.
 
 - Probar en un celular real: PDF, dictado y GPS.
 - Pasar [la hoja de reglas](reglas-revision-medica.md) a un médico.
-- Poner la clave del panel del médico (`VIGIA_CLAVE_MEDICO`) en Cloudflare, proyecto de prueba.
+- Antes de usar el panel real con pacientes: registrar el banco de datos ante la autoridad (ANPD) y después consultar a un especialista.
+- Poner la clave del panel en Cloudflare, proyecto `vigia-dengue` (la de prueba ya está puesta).
 - Encargar la revisión legal y decidir quién responde por los reportes anónimos.
 - Dar el correo de contacto para errores.
 - Decidir si los reportes anónimos se quedan apagados en producción.
@@ -55,7 +57,7 @@ Estado al 31/12/2026.
 
 - Botón de errores: espera el correo.
 - Reporte anónimo, antes de encenderlo de verdad: revisión de un abogado ([borrador](consentimiento-y-ley-29733.md)), quién responde por los datos y quién lo lee. Ya tiene frenos básicos; para abrirlo al público conviene un verificador de personas (Turnstile), que pide una clave creada por Gustavo en Cloudflare.
-- Panel con datos reales: una cuenta por médico, registro de quién entra y qué ve, plazo para borrar, copias de la base, revisión legal y decidir quién responde por los datos. El de `staging` es solo para mostrar.
+- Mejoras del panel real: una cuenta por médico, registro de quién entra y qué ve, plazo para borrar y copias de la base. Hoy tiene una sola clave.
 - Enlace con la historia clínica: la descarga actual es provisional.
 
 ### Piloto

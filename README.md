@@ -84,9 +84,11 @@ Abre <http://127.0.0.1:8787> (paciente) y <http://127.0.0.1:8787/medico> (médic
 
 **No usarlo con datos reales:** no trae HTTPS y hay una sola clave para todo el consultorio. Compartir no avisa al médico al instante.
 
+En la web pública el mismo panel corre en Cloudflare y queda cerrado hasta poner la clave `VIGIA_CLAVE_MEDICO`. Tiene una sola clave y no registra quién entra.
+
 ## Publicarlo para probar (Cloudflare Pages)
 
-La rama `staging` está preparada para Cloudflare Pages; los pasos están en [docs/despliegue-staging.md](docs/despliegue-staging.md). Solo se publica la app del paciente: el panel del médico y el compartir necesitan el servidor.
+La rama `staging` está preparada para Cloudflare Pages; los pasos están en [docs/despliegue-staging.md](docs/despliegue-staging.md). Staging publica además la versión de prueba (reglas por validar, reporte anónimo y muestra del panel sin clave). Producción publica la app del paciente y el panel real, con clave.
 
 Al cambiar archivos de la app, corre `node herramientas/version.js`: actualiza la versión de `public/sw.js` y la fecha que ve la persona. Las pruebas fallan si se olvida.
 
@@ -109,7 +111,7 @@ node --test pruebas/*.test.js
 | `public/medico.html`, `public/medico.js` | Panel del médico |
 | `public/idioma.js` | Traducción al inglés |
 | `public/vendor/qrcode.js` | Generador de códigos QR (`qrcode-generator` 2.0.4, licencia MIT) |
-| `servidor/` | Servidor de pruebas y almacén cifrado |
+| `servidor/`, `functions/` | Reglas del consultorio, su versión en Cloudflare y el servidor de pruebas |
 | `public/sw.js` | Uso sin internet |
 | `pruebas/` | Pruebas de reglas, datos, dictado, servidor e idioma |
 
