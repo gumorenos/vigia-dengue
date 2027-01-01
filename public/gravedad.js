@@ -20,12 +20,11 @@
   function alertas(estado, ahora) {
     const f = estado.ficha || {};
     const salida = [];
-    const pasado = lista => L.porFecha(lista || []).filter(x => x.ts <= ahora + 60000);
+    const pasado = lista => L.porFecha(lista || []).filter(x => L.yaPaso(x, ahora));
     const sumar = (n, tipo, texto, x, clave) => salida.push({ n, tipo, texto, ts: x ? x.ts : null, clave: clave || null });
     const de = (tipo, x) => `${tipo}:${x.id || x.ts}`;
 
     for (const a of L.senales(estado)) {
-      if (a.ts > ahora + 60000) continue;
       sumar(SIGNOS_DE_EMERGENCIA.includes(a.signo) ? 4 : 3, 'signo ' + a.signo,
         L.nombreSigno(a.signo) + (a.porRevisar ? ' (revisar)' : ''), a, `${de('signo', a)}:${a.signo}`);
     }
@@ -77,13 +76,17 @@
     if (L.exposicionLepto(f.exposicion)) sumar(2, 'lepto', 'Posible exposición a leptospirosis', null, 'lepto:' + (f.exposicion.ts || 0));
     const riesgo = L.motivosRiesgo(f);
     if (riesgo.length) sumar(2, 'riesgo', 'Grupo de riesgo: ' + riesgo.join(', '));
+    /* No suben el nivel: son datos que conviene mirar. */
+    const sinIr = L.textoCitaVencida(estado, ahora);
+    if (sinIr) sumar(1, 'cita', sinIr);
+    if (L.hayFuturas(estado, ahora)) sumar(1, 'fecha', 'Hay anotaciones con una fecha que todavía no llega: revisarlas');
     return salida;
   }
 
   /* Un vaso anotado o un «no me atendieron» no dicen cómo sigue la persona. */
   const DE_SALUD = ['registros', 'orina', 'lab', 'controles', 'alarmas'];
-  function ultimaAnotacion(estado, listas) {
-    const tiempos = (listas || [...DE_SALUD, 'liquidos', 'atenciones']).flatMap(k => (estado[k] || []).map(x => x.ts));
+  function ultimaAnotacion(estado, ahora, listas) {
+    const tiempos = (listas || [...DE_SALUD, 'liquidos', 'atenciones']).flatMap(k => (estado[k] || []).filter(x => L.yaPaso(x, ahora)).map(x => x.ts));
     return tiempos.length ? Math.max(...tiempos) : null;
   }
 
@@ -100,8 +103,8 @@
     const motivos = [...porTipo.values()].sort((a, b) => b.n - a.n || (b.ts || 0) - (a.ts || 0))
       .map(({ n, texto, ts }) => ({ n, texto, ts }));
     const nivel = Math.max(1, ...motivos.map(m => m.n));
-    const ultimo = ultimaAnotacion(estado);
-    const deSalud = ultimaAnotacion(estado, DE_SALUD);
+    const ultimo = ultimaAnotacion(estado, ahora);
+    const deSalud = ultimaAnotacion(estado, ahora, DE_SALUD);
     const atrasado = deSalud === null || ahora - deSalud > DIA;
     return { nivel, etiqueta: nivel === 1 && atrasado ? 'Sin datos al día' : NIVELES[nivel], motivos, ultimo, atrasado,
       claves: pendientes.filter(a => a.clave).map(a => a.clave) };
