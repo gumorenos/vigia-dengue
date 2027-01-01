@@ -1372,6 +1372,10 @@
       pintar(); window.scrollTo(0, 0);
     }, e => { error.textContent = e.message; });
   }
+  /* Los avisos en prueba (presión, llenado) solo se ven en «Hoy»: si lo anotado
+     en otra pantalla deja uno, se vuelve ahí. */
+  const hayAvisoEnPrueba = () => P.ACTIVO && P.avisos(estado, Date.now()).length > 0;
+
   function guardarDictado(form) {
     const elegidos = dictado.items.filter((x, i) => form.elements['d-' + i].checked);
     if (!elegidos.length) throw new Error('Marca al menos uno.');
@@ -1390,7 +1394,7 @@
     guardar();
     const duda = registro.temp != null && L.fiebreDudosa({ ts, ...registro }, estado.registros);
     brindis(avisoGuardado(duda ? 'Anotado. Revisa la temperatura y la fiebre' : elegidos.length === 1 ? 'Anotado' : `${elegidos.length} datos anotados`));
-    if (alarmas.length) { pintarEnSitio(); pantallaElegir(); } else volver();
+    if (alarmas.length) { pintarEnSitio(); pantallaElegir(); } else if (hayAvisoEnPrueba()) reemplazar('hoy'); else volver();
   }
 
   app.addEventListener('submit', e => {
@@ -1423,6 +1427,7 @@
     }
     if (form.id === 'f-ficha' && vistaActual() === 'empezar') return reemplazar(sesion(CLAVE_INVITACION) ? 'compartir' : 'hoy');
     if (form.id === 'f-ficha') brindis(avisoGuardado('Datos guardados'));
+    if (['f-pulso', 'f-orina', 'f-lab'].includes(form.id) && hayAvisoEnPrueba()) return reemplazar('hoy');
     volver();
   });
 

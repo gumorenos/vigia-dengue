@@ -61,6 +61,8 @@
   if (ACTIVO) {
     const s = L.SIGNOS.find(x => x.id === 'sangrado');
     if (s && !s.ayuda.endsWith(SANGRADO_EXTRA)) s.ayuda += SANGRADO_EXTRA;
+    /* El dictado pregunta por lo mismo que la ayuda. */
+    L.MENCIONES.push(['sangrado', /heces (muy )?negras|(popo|caca|deposicion(es)?) (muy )?negr[ao]s?/]);
   }
 
   const api = { ACTIVO, CIFRAS, avisos, NOTA_ALTA, NOTA_REMEDIO, SANGRADO_EXTRA, FUENTES: { NTS, OPS, CDC } };

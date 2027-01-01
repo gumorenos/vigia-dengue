@@ -183,7 +183,7 @@ Lo que repite del primer comentario se remite a la sección 1.
 ### 3.5 Temperatura que no coincide con lo marcado
 
 - **Pide:** usar 38,0 °C o más, considerar dónde y cómo se midió, separar fiebre medida de fiebre sentida, anotar remedios y no dar por bajada la fiebre con una sola lectura.
-- **Ya está (en las dos):** con 38 o más y «No», pide revisar sin borrar nada.
+- **Ya está (en las dos):** con más de 38 °C pide revisar sin borrar nada. Con 38,0 exactos no, salvo que marques «No» y la temperatura iguale o supere una anterior marcada con fiebre.
 - **Falta:** lugar y forma de medir, fiebre sentida, remedios y la regla de la sola lectura.
 - **Por qué:** confirmación.
 
