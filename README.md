@@ -89,7 +89,7 @@ En Cloudflare el mismo panel corre en `staging`, con datos inventados ([cómo ab
 
 ## Publicarlo para probar (Cloudflare Pages)
 
-La rama `staging` está preparada para Cloudflare Pages; los pasos están en [docs/despliegue-staging.md](docs/despliegue-staging.md). Staging publica además la versión de prueba (reglas por validar, reporte anónimo y muestra del panel sin clave). Producción publica la app del paciente y el panel real, con clave.
+La rama `staging` está preparada para Cloudflare Pages; los pasos están en [docs/despliegue-staging.md](docs/despliegue-staging.md). Staging publica además la versión de prueba (panel del médico, torniquete, láminas nuevas, reporte anónimo y muestra del panel sin clave). Producción publica la app del paciente y el panel real, con clave.
 
 Al cambiar archivos de la app, corre `node herramientas/version.js`: actualiza la versión de `public/sw.js` y la fecha que ve la persona. Las pruebas fallan si se olvida.
 
