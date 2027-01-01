@@ -449,3 +449,6 @@ html.noche svg .guia { stroke: var(--linea); stroke-opacity: 0.55; }
 html.noche .barra > * { background: var(--acento); }
 /* Con el teclado abierto queda poco alto: el botón de guardar no tapa el formulario. */
 @media (max-height: 480px) { .fijo { position: static; } }
+
+/* Vista previa de lo que se envía. */
+.previa { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: .95rem; margin: .5rem 0 0; }

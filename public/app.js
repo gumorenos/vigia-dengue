@@ -353,7 +353,7 @@
       ${conGps ? '' : boton('cerca-de-mi', ubicacion === 'buscando' ? 'Buscando dónde estás…' : 'Usar mi ubicación (GPS)', 'principal')}
       ${ubicacion === 'sin-permiso' ? '<p class="error" role="alert">No diste permiso para ver tu ubicación. Elige tu departamento.</p>' : ''}
       ${ubicacion === 'error' ? '<p class="error" role="alert">No se pudo saber dónde estás. Elige tu departamento.</p>' : ''}
-      <p class="nota">Tu ubicación no se guarda ni se envía.</p>
+      <p class="nota">Tu ubicación no se guarda ni se envía. «Cómo llegar» abre Google Maps, que es de otra empresa y puede ver dónde estás.</p>
       ${notaCamas(datos)}
       ${conGps ? listaPorUbicacion(datos) : listaPorLugar(datos)}
       <a class="boton" href="tel:106">Llamar al SAMU 106</a>
@@ -556,10 +556,16 @@
   const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'set', 'oct', 'nov', 'dic'];
   const fechaHoy = () => { const h = new Date(); return `${DIAS[h.getDay()]} ${h.getDate()} ${MESES[h.getMonth()]}`; };
   /* La segunda línea del titular, según lo anotado hoy sobre la fiebre. */
-  const TITULARES = { falta: '¿Tienes fiebre?', con_fiebre: 'Tienes fiebre.', revisar: 'Revisa la temperatura.', bajo: 'La fiebre bajó.', despues: 'Sin fiebre hoy.', sin_fiebre: 'Sin fiebre hoy.' };
+  const TITULARES = { falta: '¿Tienes fiebre?', con_fiebre: 'Tienes fiebre.', revisar: 'Revisa la temperatura.', bajo: 'Sin fiebre ahora.', despues: 'Sin fiebre hoy.', sin_fiebre: 'Sin fiebre hoy.' };
 
   function ronda(hash, dibujo, nombre, valor, cuandoFue, aviso, unidad) {
     return `<a class="ronda${aviso ? ' aviso' : ''}" href="#${hash}"><i>${icono(dibujo)}</i><b>${valor || 'Anotar'}</b><span>${nombre}</span>${unidad ? `<small>${unidad}</small>` : ''}${cuandoFue ? `<small>${cuandoFue}</small>` : ''}</a>`;
+  }
+
+  /* Los avisos que mandan al hospital sin una señal marcada, también para los otros pacientes. */
+  function pideHospital(p, ahora) {
+    const orina = L.avisoOrina(p, ahora);
+    return (!!orina && orina.tipo === 'cero' && orina.confirmado) || L.ictericia((p.ficha || {}).exposicion) || L.avisosGraves(p, ahora).length > 0;
   }
 
   function vistaHoy() {
@@ -584,8 +590,8 @@
     const graves = L.avisosGraves(estado, ahora);
     const urgente = !alarma && (sinOrina || amarillo || graves.length > 0);
 
-    let h = libro.pacientes.filter(p => p !== estado && L.senales(p).length).map(p =>
-      `<div class="bloque rojo"><h2>${esc(nombreDe(p))} tiene una señal de alarma anotada</h2>${boton('activar', 'Ver ahora', 'peligro', p.id)}</div>`).join('');
+    let h = libro.pacientes.filter(p => p !== estado && (L.senales(p).length || pideHospital(p, ahora))).map(p =>
+      `<div class="bloque rojo"><h2>${esc(nombreDe(p))} ${L.senales(p).length ? 'tiene una señal de alarma anotada' : 'tiene un dato para ir al hospital'}</h2>${boton('activar', 'Ver ahora', 'peligro', p.id)}</div>`).join('');
     const segunda = alarma || urgente ? '<em>Ve al hospital.</em>' : `<em>${TITULARES[s.fiebre.tipo]}</em>`;
     const sub = urgente ? (graves.length ? 'Por un dato que anotaste. No esperes tu cita.' : 'No esperes tu cita.') : !alarma && s.fiebre.tipo === 'bajo' ? 'Todavía no pasó: ahora hay que cuidarse más.' : s.detalle;
     /* La curva va en la franja de arriba. Si hay avisos, baja debajo de ellos
@@ -746,7 +752,7 @@
        <div class="rapidas">${[100, 200, 300, 400].map(v => boton('poner', `${v}`, '', 'o-ml:' + v)).join('')}</div>
        <label class="casilla" for="o-sinmedir"><input type="checkbox" id="o-sinmedir" name="o-sinmedir">Orinó, pero no medí cuánto</label>
        <label class="casilla" for="o-nose"><input type="checkbox" id="o-nose" name="o-nose">No sé si orinó</label>
-       <p class="nota">Si no orinó nada, escribe 0.</p>
+       <div class="rapidas">${boton('poner', 'No orinó nada (0)', '', 'o-ml:0')}</div>
        ${grande('o-horas', 'Horas desde la vez anterior', 'h', `inputmode="decimal" value="${sugeridas}"`)}
        <p class="nota" id="o-anterior">${ant ? `La vez anterior fue ${cuando(ant.ts)}.` : ''}</p>
        <fieldset><legend>Color</legend>${fichas('o-color', L.COLORES_ORINA.map((c, i) => [c, `<i class="muestra m${i}"></i>${c}`]))}</fieldset>
@@ -814,6 +820,8 @@
       <a class="boton principal" href="${esc(wa.url)}" target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a>
       <div class="acciones">${boton('pdf', 'PDF')}${boton('copiar', 'Copiar')}${navigator.share ? boton('compartir', 'Compartir') : ''}</div>
       <p class="nota">Tiene datos de tu salud: tú eliges a quién mandarlo. Si no marcas la casilla, no salen tu nombre ni tu teléfono, tampoco en el PDF.${wa.recortado ? ' Como es largo, por WhatsApp no salen las anotaciones más viejas.' : ''}</p>
+      <details class="bloque"><summary>Ver lo que se envía</summary><pre class="previa">${esc(L.resumenTexto(estado, Date.now(), opcionesResumen()))}</pre></details>
+      <p class="nota">Lo que envíes queda con quien lo recibe. Desde aquí no se puede borrar.</p>
       <p class="nota" id="copiado" aria-live="polite"></p><textarea id="resumen-texto" rows="10" readonly hidden aria-label="Resumen"></textarea>
       <div class="segmentos" role="group" aria-label="Qué ver">${Object.entries(pestanas).map(([k, [t]]) => `<button type="button" data-accion="pestana" data-valor="${k}" aria-pressed="${k === pestanaResumen}">${t}</button>`).join('')}</div>
       ${pestanas[pestanaResumen][1]()}
@@ -895,7 +903,7 @@
   function vistaPacientes() {
     return `<header class="titular">${atras()}<h1>Pacientes</h1><p>Para quien cuida a varias personas.</p></header>
       <div class="lista">${libro.pacientes.map(p => `<button type="button" class="renglon" data-accion="activar" data-valor="${esc(p.id)}"><span><strong>${esc(nombreDe(p))}${p.ejemplo ? ' (ejemplo)' : ''}</strong>
-        <small>${L.senales(p).length ? '<b class="alerta">Señal de alarma anotada</b>' : p === estado ? 'Viendo ahora' : 'Tocar para ver'}</small></span>${icono('seguir')}</button>`).join('')}</div>
+        <small>${L.senales(p).length || pideHospital(p, Date.now()) ? `<b class="alerta">${L.senales(p).length ? 'Señal de alarma anotada' : 'Dato para ir al hospital'}</b>` : p === estado ? 'Viendo ahora' : 'Tocar para ver'}</small></span>${icono('seguir')}</button>`).join('')}</div>
       ${boton('nuevo-paciente', 'Agregar paciente', 'principal')}`;
   }
 
