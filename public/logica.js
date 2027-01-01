@@ -874,7 +874,17 @@
       .map(id => ({ id, nivel: 'rojo', titulo: porId.get(id).titulo, texto: TEXTOS_GRAVES[id][0], fuente: TEXTOS_GRAVES[id][1] }));
   }
 
-  const api = { aclaraLaSangre, NO_DEJAR_REMEDIO, AVISO_FAMILIA, remedioTemp, mesesCumplidos, conEdad, destacados, EXTRA_DESTACADOS, LUGARES_TEMP, lugarTemp, textoEdad, CIFRAS, datosGraves, avisosGraves, textoAtencion, proximoControl, citaVencida, textoCitaVencida, yaPaso, hayFuturas, AVISO_FUTURAS, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
+  /* Lo que lee «Escuchar». Los audios grabados se atan a estas frases letra
+     por letra: si una cambia, hay que volver a grabarla (herramientas/voz.py). */
+  const TEXTOS_ALARMA = {
+    titulo: 'Ve ahora al hospital',
+    aviso: 'Anotaste una señal de alarma. No esperes tu cita ni que confirmen que es dengue.',
+    sangrado: 'Si sangra mucho o no para, o hay mareo, desmayo, mucha debilidad o palidez, es una emergencia: llama al 106.'
+  };
+  const ayudaDeSigno = s => `${s.nombre}. ${s.ayuda || ''}`.trim();
+  const textosDeVoz = () => [...SIGNOS.flatMap(s => [s.pregunta, ayudaDeSigno(s)]), TEXTOS_ALARMA.titulo, TEXTOS_ALARMA.aviso, ...SIGNOS.map(s => s.nombre), TEXTOS_ALARMA.sangrado];
+
+  const api = { TEXTOS_ALARMA, ayudaDeSigno, textosDeVoz, aclaraLaSangre, NO_DEJAR_REMEDIO, AVISO_FAMILIA, remedioTemp, mesesCumplidos, conEdad, destacados, EXTRA_DESTACADOS, LUGARES_TEMP, lugarTemp, textoEdad, CIFRAS, datosGraves, avisosGraves, textoAtencion, proximoControl, citaVencida, textoCitaVencida, yaPaso, hayFuturas, AVISO_FUTURAS, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

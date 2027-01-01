@@ -1231,17 +1231,36 @@
   const voces = () => window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
   const voz = () => voces() && Habla.elegirVoz(voces().getVoices(), I.actual());
   const ROTULO = { quieto: 'Escuchar', leyendo: 'Pausa', pausa: 'Seguir' };
-  const lector = voces() && Habla.crearLector(voces(), window.SpeechSynthesisUtterance, {
-    alEstado: e => capa.querySelectorAll('.escuchar').forEach(b => { b.innerHTML = icono('audio') + ROTULO[e]; })
+  const alEstadoLectura = e => capa.querySelectorAll('.escuchar').forEach(b => { b.innerHTML = icono('audio') + ROTULO[e]; });
+  const lector = voces() && Habla.crearLector(voces(), window.SpeechSynthesisUtterance, { alEstado: alEstadoLectura });
+  /* Voz grabada, solo en español. Si a algún texto de la pantalla le falta su
+     audio, se lee todo con la voz del celular: nunca dos voces mezcladas. */
+  const GRABADOS = (window.VIGIA_VOZ || {}).audios || {};
+  const hayGrabados = () => !!window.Audio && !(I && I.actual() === 'en') && Object.keys(GRABADOS).length > 0;
+  const grabados = textos => {
+    if (!hayGrabados()) return null;
+    const rutas = textos.map(t => { const a = GRABADOS[t.replace(/\s+/g, ' ').trim()]; return a && 'voz/' + a; });
+    return rutas.length && rutas.every(Boolean) ? rutas : null;
+  };
+  let leidos = [];
+  const reproductor = window.Audio && Habla.crearReproductor(new window.Audio(), {
+    alEstado: alEstadoLectura,
+    /* Si un audio no carga (sin internet y sin copia), sigue la voz del celular. */
+    alFallo: paso => leerConCelular(leidos.slice(paso))
   });
-  const botonEscuchar = () => voces() ? `<button type="button" class="escuchar" data-accion="escuchar"${voz() ? '' : ' hidden'}>${icono('audio')}Escuchar</button>` : '';
-  const callar = () => { if (lector) lector.parar(); };
+  const botonEscuchar = () => hayGrabados() || voces() ? `<button type="button" class="escuchar" data-accion="escuchar"${hayGrabados() || voz() ? '' : ' hidden'}>${icono('audio')}Escuchar</button>` : '';
+  const callar = () => { if (lector) lector.parar(); if (reproductor) reproductor.parar(); };
+  function leerConCelular(textos) {
+    const v = lector && voz();
+    if (v) lector.empezar(textos, v);
+  }
   function leerPantalla() {
-    if (!lector) return;
-    if (lector.estado() === 'leyendo') return lector.pausar();
-    if (lector.estado() === 'pausa') return lector.seguir();
-    const v = voz();
-    if (v) lector.empezar([...capa.querySelectorAll('[data-leer]')].map(e => e.textContent), v);
+    const activo = [reproductor, lector].find(x => x && x.estado() !== 'quieto');
+    if (activo) return activo.estado() === 'leyendo' ? activo.pausar() : activo.seguir();
+    leidos = [...capa.querySelectorAll('[data-leer]')].map(e => e.textContent);
+    const rutas = reproductor && grabados(leidos);
+    if (rutas) reproductor.empezar(rutas);
+    else leerConCelular(leidos);
   }
   /* En algunos celulares la lista de voces llega un momento después. */
   if (voces() && voces().addEventListener) {
@@ -1249,7 +1268,7 @@
     voces().addEventListener('voiceschanged', () => { if (voz()) capa.querySelectorAll('.escuchar').forEach(b => { b.hidden = false; }); });
   }
   /* Si la app queda atrás, la lectura queda en pausa. */
-  document.addEventListener('visibilitychange', () => { if (document.hidden && lector) lector.pausar(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (lector) lector.pausar(); if (reproductor) reproductor.pausar(); } });
 
   function abrir(clase, html) {
     callar();
@@ -1273,7 +1292,7 @@
     pantallaActual = pintarPregunta;
     abrir('preguntas', `<header class="titular"><div class="barra-preg"><button type="button" class="atras" data-accion="salir" aria-label="Salir sin guardar">${icono('cerrar')}Salir</button><p>Pregunta ${i + 1} de ${n}</p>${samu}</div>
       ${dibujo(s.id)}
-      ${control.nota ? `<p class="nota">${control.nota}</p>` : ''}<h1 data-leer>${s.pregunta}</h1><p class="nota" data-leer>${s.nombre}. ${s.ayuda || ''}</p>${botonEscuchar()}<p class="nota de-quien"><strong>${esc(nombreDe(estado))}</strong></p></header>
+      ${control.nota ? `<p class="nota">${control.nota}</p>` : ''}<h1 data-leer>${s.pregunta}</h1><p class="nota" data-leer>${L.ayudaDeSigno(s)}</p>${botonEscuchar()}<p class="nota de-quien"><strong>${esc(nombreDe(estado))}</strong></p></header>
       <p class="uno">Con un solo Sí, la app te manda al hospital sin terminar las preguntas.</p>
       <div class="respuestas">${boton('responder', 'Sí', 'si', 'si')}${boton('responder', 'No', 'no', 'no')}${boton('responder', 'No estoy seguro', 'nose', 'nose')}
       ${i ? boton('anterior', 'Volver a la pregunta anterior', 'enlace') : ''}</div>
@@ -1294,9 +1313,9 @@
     const a = L.senales(estado);
     if (!a.length) return cerrar();
     pantallaActual = pantallaAlarma;
-    abrir('alarma', `<header class="titular"><p><strong>${esc(nombreDe(estado))}</strong></p><h1 data-leer>Ve ahora al hospital</h1><p data-leer>Anotaste una señal de alarma. No esperes tu cita ni que confirmen que es dengue.</p>${botonEscuchar()}</header>${guarda ? '' : `<p><strong>${NO_GUARDADO}</strong></p>`}
+    abrir('alarma', `<header class="titular"><p><strong>${esc(nombreDe(estado))}</strong></p><h1 data-leer>${L.TEXTOS_ALARMA.titulo}</h1><p data-leer>${L.TEXTOS_ALARMA.aviso}</p>${botonEscuchar()}</header>${guarda ? '' : `<p><strong>${NO_GUARDADO}</strong></p>`}
       <div class="tarjeta">${a.map(x => `<p><span class="nota">Señal anotada ${cuando(x.ts)}</span><br><strong data-leer>${L.nombreSigno(x.signo)}</strong></p>`).join('')}</div>
-      ${a.some(x => x.signo === 'sangrado') ? '<p><strong data-leer>Si sangra mucho o no para, o hay mareo, desmayo, mucha debilidad o palidez, es una emergencia: llama al 106.</strong></p><p>Al llegar, di dónde sangra, cuánto y si sigue.</p>' : ''}
+      ${a.some(x => x.signo === 'sangrado') ? `<p><strong data-leer>${L.TEXTOS_ALARMA.sangrado}</strong></p><p>Al llegar, di dónde sangra, cuánto y si sigue.</p>` : ''}
       ${a.some(x => x.porRevisar) ? '<p><strong>Revisa: respondiste Sí a una señal que no quedó en la lista.</strong></p>' : ''}
       ${porConfirmar === 'error-alarma' ? '<p><strong>Bórrala solo si no tienes esa señal. Si dudas, ve al hospital.</strong></p>' : ''}
       <div class="columna">${llamar}${avisarFamilia()}${verHospitales()}${hospitalesCerca()}${boton('ver-resumen', 'Mostrar resumen al médico')}${boton('error-alarma', 'La marqué por error')}${boton('salir', 'Cerrar', 'enlace')}</div>
@@ -2097,7 +2116,9 @@
 
   /* Sin conexión: solo funciona desde una dirección web segura. */
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+    navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(registro => {
+      /* Los audios se guardan después, para no demorar la primera carga. */
+      setTimeout(() => registro.active && registro.active.postMessage({ voz: Object.values(GRABADOS).map(a => 'voz/' + a) }), 3000);
       sinInternet = true;
       if (capa.hidden && vistaActual() === 'mas') pintarEnSitio();
     }).catch(() => {});

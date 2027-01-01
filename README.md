@@ -4,7 +4,7 @@ App web para seguir en casa a un paciente con dengue, basada en una cartilla de 
 
 **Sin validación médica.** No diagnostica ni reemplaza al médico, y varias reglas siguen pendientes de revisión. Con un signo de alarma, hay que acudir a un establecimiento de salud o llamar al 106. La app lo dice en la primera pantalla, en las secciones principales y en las pantallas de alarma; ese aviso no se quita mientras falte la validación.
 
-Letra: Archivo, licencia OFL ([public/fuentes/OFL.txt](public/fuentes/OFL.txt)). Dibujos de las preguntas: [Healthicons](https://healthicons.org), dominio público (CC0); la cara con espirales y el copo de nieve se dibujaron para esta app.
+Letra: Archivo, licencia OFL ([public/fuentes/OFL.txt](public/fuentes/OFL.txt)). Dibujos de las preguntas: [Healthicons](https://healthicons.org), dominio público (CC0); la cara con espirales y el copo de nieve se dibujaron para esta app. Voz de «Escuchar»: Alex, del modelo Kokoro-82M (hexgrad), licencia Apache 2.0, generada con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx).
 
 ## Qué hace
 
@@ -111,6 +111,7 @@ node --test pruebas/*.test.js
 | `public/reporte.js`, `public/reportes.html`, `functions/`, `servidor/reportes.mjs` | Reporte anónimo por distrito, en prueba solo en staging y **apagado en producción** ([detalle](docs/reportes-anonimos.md)) |
 | `public/medico.html`, `public/medico.js` | Panel del médico |
 | `public/idioma.js` | Traducción al inglés |
+| `public/voz/`, `herramientas/voz.py` | Audios grabados de «Escuchar» y el programa que los genera. Si cambia un texto hablado, hay que volver a correrlo |
 | `public/vendor/qrcode.js` | Generador de códigos QR (`qrcode-generator` 2.0.4, licencia MIT) |
 | `servidor/nucleo.js` | Reglas del consultorio, iguales en los dos servidores |
 | `servidor/consultorio.mjs`, `functions/api/[[ruta]].js` | Consultorio en Cloudflare: de prueba en staging, real y con clave en producción |

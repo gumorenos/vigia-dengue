@@ -3,8 +3,8 @@
    demoró, sus archivos salen de la copia sin volver a esperar. */
 const ESPERA = 2000;
 let lentoHasta = 0;
-const VERSION = 'vigia-dengue-71069af6f2';
-const ARCHIVOS = ['./', 'laminas.html', 'laminas-pagina.js', 'laminas/a-una-hoja.png', 'laminas/senales-de-alarma.png', 'laminas/en-casa.png', 'estilos.css', 'tema.js', 'fuentes/archivo-400.woff2', 'fuentes/archivo-600.woff2', 'fuentes/archivo-800.woff2', 'dibujos.js', 'version.js', 'idioma.js', 'logica.js', 'provisional.js', 'datos.js', 'vistas.js', 'compartir.js', 'reporte.js', 'pdf.js', 'hospitales.js', 'camas.js', 'avisos.js', 'distritos.js', 'ubicacion.js', 'mapa.js', 'habla.js', 'app.js', 'manifest.webmanifest',
+const VERSION = 'vigia-dengue-f8ea3962b4';
+const ARCHIVOS = ['./', 'laminas.html', 'laminas-pagina.js', 'laminas/a-una-hoja.png', 'laminas/senales-de-alarma.png', 'laminas/en-casa.png', 'estilos.css', 'tema.js', 'fuentes/archivo-400.woff2', 'fuentes/archivo-600.woff2', 'fuentes/archivo-800.woff2', 'dibujos.js', 'version.js', 'idioma.js', 'logica.js', 'provisional.js', 'datos.js', 'vistas.js', 'compartir.js', 'reporte.js', 'pdf.js', 'hospitales.js', 'camas.js', 'avisos.js', 'distritos.js', 'ubicacion.js', 'mapa.js', 'habla.js', 'voz/lista.js', 'app.js', 'manifest.webmanifest',
   'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png', 'iconos/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -13,7 +13,7 @@ self.addEventListener('install', e => {
 
 /* Lo que se baja recién al usarlo (el mapa y los límites de distritos) no se
    pierde al actualizar: sin internet no habría cómo volver a bajarlo. */
-const AL_USAR = /\/(limites\.json|vendor\/leaflet\/[^/]+)$/;
+const AL_USAR = /\/(limites\.json|vendor\/leaflet\/[^/]+|voz\/[^/]+\.mp3)$/;
 const viejas = () => caches.keys().then(claves => claves.filter(k => k.startsWith('vigia-dengue-') && k !== VERSION));
 
 async function heredar() {
@@ -35,6 +35,39 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
+/* Audios de «Escuchar». El nombre cambia si cambia el audio, así que la copia
+   guardada siempre vale. */
+const AUDIO = /\/voz\/[^/]+\.mp3$/;
+async function audioCompleto(direccion) {
+  const cache = await caches.open(VERSION);
+  const guardado = await cache.match(direccion);
+  if (guardado) return guardado;
+  const r = await fetch(direccion);
+  if (r.status === 200 && /^audio\//.test(r.headers.get('content-type') || '')) await cache.put(direccion, r.clone());
+  return r;
+}
+/* Safari pide el audio por trozos y no acepta la respuesta entera. */
+async function trozo(pedido) {
+  const r = await audioCompleto(pedido.url);
+  const rango = /^bytes=(\d+)-(\d*)$/.exec(pedido.headers.get('range') || '');
+  if (!rango || r.status !== 200) return r;
+  const datos = await r.arrayBuffer();
+  const ini = Number(rango[1]), fin = Math.min(rango[2] ? Number(rango[2]) : datos.byteLength - 1, datos.byteLength - 1);
+  return new Response(datos.slice(ini, fin + 1), { status: 206, headers: {
+    'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Content-Length': String(fin - ini + 1), 'Content-Range': `bytes ${ini}-${fin}/${datos.byteLength}`
+  } });
+}
+self.addEventListener('message', e => {
+  const rutas = e.data && e.data.voz;
+  if (!Array.isArray(rutas)) return;
+  e.waitUntil((async () => {
+    for (const ruta of rutas) {
+      const url = new URL(ruta, self.location.href);
+      if (url.origin === self.location.origin && AUDIO.test(url.pathname)) await audioCompleto(url.href).catch(() => {});
+    }
+  })());
+});
+
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
@@ -42,6 +75,7 @@ self.addEventListener('fetch', e => {
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/medico') || url.pathname.startsWith('/reportes')) return;
   /* Preguntar si hay versión nueva siempre va a la red: la copia respondería que no. */
   if (url.search === '?comprobar') return;
+  if (AUDIO.test(url.pathname)) return e.respondWith(trozo(e.request));
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
     /* Una dirección que no existe puede responder con la portada: no vale en el
