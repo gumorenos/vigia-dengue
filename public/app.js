@@ -282,16 +282,21 @@
   }
   const lugarDe = codigo => distritos().find(d => d[0] === codigo);
   /* El más cercano va primero siempre, para que una unidad de dengue lejana no
-     lo tape. Después, las unidades de dengue más cercanas y luego el resto. El
-     número de cada uno es el mismo en la lista y en el mapa. */
+     lo tape. Después, las unidades de dengue que estén cerca, luego el resto y
+     al final las unidades lejanas: en Iquitos salían unidades a más de 450 km
+     antes que hospitales a 2 km. El número de cada uno es el mismo en la lista
+     y en el mapa. */
+  const LEJOS_KM = 50; // en línea recta
   function cercanos() {
     const { lat, lon } = ubicacion;
     const todos = V.masCercanos(H.lista, lat, lon);
     const primero = todos.slice(0, 1);
     const otro = c => !primero.some(p => p.x === c.x);
-    const uviclin = V.masCercanos(H.lista.filter(x => x[10]), lat, lon, 4).filter(otro).slice(0, 3);
-    const resto = todos.filter(c => otro(c) && !uviclin.some(u => u.x === c.x));
-    return { primero, uviclin, resto, todos: [...primero, ...uviclin, ...resto] };
+    const unidades = V.masCercanos(H.lista.filter(x => x[10]), lat, lon, 4).filter(otro).slice(0, 3);
+    const uviclin = unidades.filter(u => u.km <= LEJOS_KM);
+    const lejanas = unidades.filter(u => u.km > LEJOS_KM);
+    const resto = todos.filter(c => otro(c) && !unidades.some(u => u.x === c.x));
+    return { primero, uviclin, resto, lejanas, todos: [...primero, ...uviclin, ...resto, ...lejanas] };
   }
 
   function listaPorUbicacion(datos) {
@@ -299,7 +304,7 @@
     /* Los que no tienen punto no salen por cercanía: se muestran aparte. */
     const sinPunto = aqui ? H.lista.filter(x => !x[8] && x[0] === aqui[1] && x[1] === aqui[2]) : [];
     const lejos = ubicacion.margen > 1000 ? `<p class="nota">La ubicación no es exacta. Puede fallar por unos ${Math.round(ubicacion.margen / 1000)} km.</p>` : '';
-    const { primero, uviclin, resto, todos } = cercanos();
+    const { primero, uviclin, resto, lejanas, todos } = cercanos();
     const tarjetas = (lista) => lista.map(c => V.lugar(c.x, datos, c.km, todos.indexOf(c) + 1)).join('');
     return `${aqui ? `<p class="donde">Parece que estás en <strong data-sin-traducir>${esc(aqui[3])}</strong>.<br><span>Provincia de</span> <span data-sin-traducir>${esc(aqui[2])}, ${esc(aqui[1])}</span></p>` : ''}${lejos}
       ${mapaAbierto ? '<div id="mapa" class="mapa" data-sin-traducir></div>' : boton('ver-mapa', 'Ver el mapa aquí')}
@@ -308,6 +313,7 @@
       ${tarjetas(primero)}
       ${uviclin.length ? `<h2>Unidades de dengue más cercanas</h2>${tarjetas(uviclin)}` : ''}
       ${resto.length ? `<h2>Otros cercanos</h2>${tarjetas(resto)}` : ''}
+      ${lejanas.length ? `<h2>Unidades de dengue lejos de ti</h2>${tarjetas(lejanas)}` : ''}
       ${sinPunto.length ? `<h2>También en tu provincia</h2><p class="nota">No sabemos a qué distancia están.</p>${sinPunto.map(x => V.lugar(x, datos)).join('')}` : ''}
       ${aqui ? boton('mi-provincia', 'Ver todos los de mi provincia') : ''}
       ${boton('por-departamento', 'Elegir otro lugar')}`;

@@ -125,13 +125,15 @@ function distritos(indice) {
 /* [camas libres, camas en total] de un establecimiento, o 0 si el tablero no
    lo trae. */
 function libres(total, ocupadas) {
-  return total ? [Math.max(0, total - ocupadas), Number(total)] : 0;
+  const hay = String(ocupadas == null ? '' : ocupadas).trim();
+  /* Sin las camas ocupadas no se sabe cuántas hay libres. */
+  return Number(total) && hay !== '' ? [Math.max(0, total - hay), Number(total)] : 0;
 }
 
 /* El tablero todavía usa el código antiguo del Hospital Regional de Ayacucho,
    que el registro dio de baja y reemplazó por otro. */
 const MISMO = { '00003543': '00035125' };
-const camasDe = c => c ? [libres(Number(c.hosp_camas), Number(c.hosp_ocupadas)), libres(Number(c.uviclin_camas), Number(c.uviclin_ocupadas))] : [0, 0];
+const camasDe = c => c ? [libres(c.hosp_camas, c.hosp_ocupadas), libres(c.uviclin_camas, c.uviclin_ocupadas)] : [0, 0];
 
 function armar(registro, uviclin, lugares, camas = []) {
   const porCama = new Map(camas.map(c => { const k = c.codigo.padStart(8, '0'); return [MISMO[k] || k, c]; }));

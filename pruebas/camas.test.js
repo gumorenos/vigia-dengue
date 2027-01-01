@@ -59,3 +59,11 @@ test('el lector no reemplaza el dato bueno por uno incompleto o más antiguo', a
   assert.throws(() => w.revisar({ ...bueno, hosp: muchos(5) }, null), /muy pocos/);
   assert.throws(() => w.revisar(bueno, { corte: '2026-12-31' }), /anterior/);
 });
+
+test('sin las camas ocupadas o sin fecha, el lector no dice que todas están libres', async () => {
+  const { _interno: w } = await lector();
+  const ayer = Date.parse('2026-12-29T00:00:00Z'), hoy = Date.parse('2026-12-30T00:00:00Z');
+  assert.deepStrictEqual(w.ultimos([['12-HOSPITAL', hoy, 10, null], ['13-HOSPITAL', null, 10, 4]]), {});
+  assert.deepStrictEqual(w.ultimos([['12-HOSPITAL', ayer, 10, 4], ['12-HOSPITAL', hoy, 10, undefined]]), { 12: [6, 10, '2026-12-29'] });
+  assert.deepStrictEqual(w.ultimos([['12-HOSPITAL', hoy, 10, 0]]), { 12: [10, 10, '2026-12-30'] });
+});
