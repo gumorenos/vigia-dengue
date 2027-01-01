@@ -492,7 +492,7 @@
       <form id="f-dictar" class="entrada" novalidate>
         <label for="t-dictado">Cuenta lo que quieres anotar<textarea id="t-dictado" name="t-dictado" rows="4" placeholder="Temperatura 38 y medio, tomé dos vasos, oriné 300">${esc(textoDictado)}</textarea></label>
         ${I.actual() === 'en' ? '<p class="nota">Por ahora solo entiende español.</p>' : ''}
-        ${Voz ? boton('escuchar', 'Hablar') + '<p class="nota">Lo que hablas lo entiende tu navegador y puede salir del celular. También puedes usar el micrófono del teclado.</p>' : '<p class="nota">Puedes usar el micrófono de tu teclado.</p>'}
+        ${Voz ? boton('hablar', 'Hablar') + '<p class="nota">Lo que hablas lo entiende tu navegador y puede salir del celular. También puedes usar el micrófono del teclado.</p>' : '<p class="nota">Puedes usar el micrófono de tu teclado.</p>'}
         <p class="error" role="alert"></p><button class="principal">Revisar</button></form>
       ${signos}
       ${d ? (d.items.length ? `<h2>Esto entendí</h2><form id="f-confirmar" class="entrada" novalidate>
@@ -1481,7 +1481,7 @@
   }
 
   const ACCIONES = {
-    escuchar() { escuchar(); },
+    hablar() { escuchar(); },
     escribir() { const c = document.getElementById('v-temp'); c.focus(); c.select(); },
     idioma(v) { if (v !== I.actual()) I.cambiar(v); },
     letra() {

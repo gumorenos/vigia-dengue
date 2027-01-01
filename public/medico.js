@@ -173,7 +173,7 @@
     const sinDatos = !d;
     let cuerpo = '';
     if (s.motivos.length) cuerpo += `<div class="bloque${s.nivel >= 3 ? ' rojo' : s.nivel === 2 ? ' ambar' : ''}"><ul>${s.motivos.map(m => `<li>${esc(m.texto)}${m.ts ? ` (${cuando(m.ts)})` : ''}</li>`).join('')}</ul></div>`;
-    if (s.claves.length && !p.cerrado) cuerpo += `<form id="f-resolver" class="entrada" data-paciente="${esc(p.id)}" novalidate>
+    if (s.claves.length && !p.cerrado) cuerpo += `<form id="f-resolver" class="entrada" data-paciente="${esc(p.id)}" data-claves="${esc(JSON.stringify(s.claves))}" novalidate>
         ${campo('nota', 'Qué encontraste o qué indicaste', 'maxlength="300" autocomplete="off"')}
         <p class="error" role="alert"></p><button>Dar los avisos por resueltos</button></form>
       <p class="nota">Los avisos siguen hasta que anotes esto. Un dato nuevo vuelve a avisar.</p>`;
@@ -348,8 +348,8 @@
       if (f.id === 'f-resolver') {
         const nota = v('nota');
         if (!nota) { error.textContent = 'Escribe qué encontraste o qué indicaste.'; return; }
-        const p = pacientes.find(x => x.id === f.dataset.paciente);
-        await pedir('POST', `pacientes/${p.id}/resolver`, { nota, claves: situacion(p).claves });
+        /* Solo los avisos que estaban en pantalla: lo que llegó después sigue pendiente. */
+        await pedir('POST', `pacientes/${f.dataset.paciente}/resolver`, { nota, claves: JSON.parse(f.dataset.claves) });
         await cargar(); return pintar();
       }
       if (f.id === 'f-torniquete') {
