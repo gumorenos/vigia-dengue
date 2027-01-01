@@ -58,19 +58,26 @@
     aviso = ''; cargar().then(() => ir(''));
   }
   const pedir = async (metodo, ruta, cuerpo) => muestra ? pedirMuestra(metodo, ruta, cuerpo) : C.pedir(metodo, 'api/medico/' + ruta, cuerpo, clave);
+  /* Una respuesta que llega tarde no pisa a otra pedida después. */
+  let pedidos = 0, aplicado = 0;
   async function cargar() {
+    const yo = ++pedidos;
     try {
       const r = await pedir('GET', 'pacientes');
+      if (yo <= aplicado) return !!pacientes;
+      aplicado = yo;
       pacientes = r.pacientes; consultorio = r.consultorio; aviso = ''; actualizado = Date.now();
       revisarAlarmas();
       return true;
     } catch (e) {
+      if (yo <= aplicado) return !!pacientes;
+      aplicado = yo;
       if (e.estado === 401) { salir(); aviso = e.message; }
       else aviso = e.message;
       return false;
     }
   }
-  function salir() { muestra = null; clave = ''; pacientes = null; invitacion = null; actualizado = 0; sesion(null); enAlarma = null; document.title = titulo; }
+  function salir() { aplicado = pedidos; muestra = null; clave = ''; pacientes = null; invitacion = null; actualizado = 0; sesion(null); enAlarma = null; document.title = titulo; }
 
   /* Siempre se ve de cuándo es lo que está en pantalla. */
   const frescura = () => aviso
@@ -372,6 +379,10 @@
       }
     } catch (x) { if (error && error.isConnected) error.textContent = x.message; else { aviso = x.message; pintar(); } }
     finally { delete f.dataset.enviando; }
+  });
+  /* Los puntos de la curva también se abren con el teclado. */
+  app.addEventListener('keydown', e => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('toque')) { e.preventDefault(); ACCIONES.punto(e.target.dataset.valor, e.target); }
   });
   app.addEventListener('input', e => {
     if (!['pas', 'pad'].includes(e.target.name)) return;

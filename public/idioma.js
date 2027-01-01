@@ -328,6 +328,7 @@
     'Las notificaciones dejaron de funcionar en este celular. Actívalas otra vez o usa el calendario.': 'Notifications stopped working on this phone. Turn them on again or use the calendar.',
     'El servidor no confirmó las horas. Se intentará otra vez al abrir la app con internet.': 'The server did not confirm the times. It will try again when you open the app with internet.',
     'El celular no respondió al pedir el permiso. Inténtalo otra vez o usa el calendario.': 'The phone did not answer the permission request. Try again or use the calendar.',
+    'No cargan las calles del mapa. Revisa tu internet.': 'The map streets are not loading. Check your internet.',
     'Por cuántos días': 'For how many days', 'Poner en mi calendario': "Add to my calendar",
     'Con el calendario se descarga un archivo: ábrelo con tu calendario. El aviso no lleva nombre ni datos, pero sí dice «Vigía Dengue».': 'With the calendar, a file downloads: open it with your calendar. The reminder has no name or data, but it does say “Vigía Dengue”.',
     'Usar Google Calendar': 'Use Google Calendar', 'Toca cada hora para agregarla. Si cambias las horas, guarda primero con el botón de arriba.': 'Tap each time to add it. If you change the times, save with the button above first.',

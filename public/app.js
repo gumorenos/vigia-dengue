@@ -55,6 +55,8 @@
   const elegirActivo = () => {
     estado = libro.pacientes.find(p => p.id === libro.activo) || libro.pacientes[0] || null;
     libro.activo = estado ? estado.id : null;
+    /* La hoja para imprimir se vuelve a armar al imprimir: no queda la de antes. */
+    hoja.innerHTML = '';
   };
   elegirActivo();
   let borrador = leer(CLAVE_BORRADOR) || {};
@@ -629,7 +631,7 @@
       : !alarma && s.fiebre.tipo === 'bajo' ? 'Todavía no pasó: ahora hay que cuidarse más.' : s.detalle;
     const revisar = s.fiebre.tipo === 'revisar';
     const curva = V.curva(estado, ahora);
-    h += `<header class="titular hoy${alarma || urgente ? ' roja' : ''}" role="status">${marca(fechaHoy())}<h1>${dia >= 1 ? `Día ${dia}` : 'Hoy'}<br>${segunda}</h1><p>${esc(sub)}</p></header>`;
+    h += `<header class="titular hoy${alarma || urgente ? ' roja' : ''}">${marca(fechaHoy())}<h1>${dia >= 1 ? `Día ${dia}` : 'Hoy'}<br>${segunda}</h1><p>${esc(sub)}</p></header>`;
     const revisado = s.control.tipo === 'todo_no';
     const acciones = (s.nivel === 'rojo' ? boton('ver-alarma', 'Ver qué hacer', 'cta peligro lleno')
       : boton('empezar-control', revisado ? 'Revisar otra vez' : 'Revisar señales de alarma', 'cta principal'))
@@ -1173,11 +1175,13 @@
     capa.innerHTML = `<div class="pantalla">${html}</div>`;
     capa.hidden = false;
     app.inert = true;
+    document.documentElement.classList.add('con-capa');
+    ordenarTitulos(capa);
     capa.scrollTop = 0;
     const h = capa.querySelector('h1');
     if (h) { h.id = 'capa-titulo'; h.tabIndex = -1; h.focus(); }
   }
-  function cerrar() { callar(); capa.hidden = true; capa.innerHTML = ''; app.inert = false; control = null; porConfirmar = null; pantallaActual = null; pintar(); devolverFoco(); }
+  function cerrar() { callar(); capa.hidden = true; capa.innerHTML = ''; app.inert = false; document.documentElement.classList.remove('con-capa'); control = null; porConfirmar = null; pantallaActual = null; pintar(); devolverFoco(); }
   let pantallaActual = null;
 
   function pintarPregunta() {
@@ -1236,8 +1240,15 @@
   const PRINCIPALES = ['hoy', 'resumen', 'mas'];
   const vistaActual = () => VISTAS[location.hash.slice(1)] ? location.hash.slice(1) : 'hoy';
 
+  /* Para lectores de pantalla: un subtítulo que va directo bajo el título es de nivel 2. */
+  function ordenarTitulos(caja) {
+    let hayDos = false;
+    caja.querySelectorAll('h2, h3').forEach(h => { if (h.tagName === 'H2') hayDos = true; else if (!hayDos) h.setAttribute('aria-level', '2'); });
+  }
+
   function pintar() {
     const v = vistaActual();
+    if (window.Mapa && window.Mapa.quitar) window.Mapa.quitar();
     problemas = `${guarda ? '' : `<div role="alert"><p class="error">${NO_GUARDADO}</p>${boton('reintentar-guardar', 'Volver a intentar', 'enlace')}</div>`}${danado ? '<p class="error">No se pudieron abrir unos datos de antes. Quedaron guardados aparte.</p>' : ''}`;
     app.dataset.vista = v;
     app.dataset.principal = estado && PRINCIPALES.includes(v) ? '1' : '';
@@ -1250,6 +1261,7 @@
     app.innerHTML = `${principal ? '' : problemas}${VISTAS[v]()}
       ${principal ? `<nav aria-label="Secciones">${[['hoy', 'Hoy'], ['resumen', 'Para el médico'], ['mas', 'Más']].map(([k, t]) => `<a href="#${k}"${k === v ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>` : ''}`;
     ponerBorrador();
+    ordenarTitulos(app);
     if (v === 'hospitales' && mapaAbierto) ponerMapa();
     ajustarHorasOrina();
     ponerRegla();
@@ -1303,11 +1315,14 @@
 
   /* Lo escrito y aún no guardado sobrevive a una recarga. */
   const claveBorrador = form => form.dataset.paciente + ':' + form.id;
+  /* Aceptar se marca cada vez: no se guarda con lo demás. */
+  const SIN_BORRADOR = /^(x-acepto|web)$/;
   function ponerBorrador() {
     app.querySelectorAll('form[data-paciente]').forEach(form => {
       const d = borrador[claveBorrador(form)];
       if (!d) return;
       for (const [n, v] of Object.entries(d)) {
+        if (SIN_BORRADOR.test(n)) continue;
         const el = form.elements[n];
         /* Un borrador dañado no debe dejar la pantalla en blanco. */
         if (!(el instanceof Element || el instanceof RadioNodeList)) continue;
@@ -1320,7 +1335,7 @@
   }
   function anotarBorrador(el) {
     const form = el.form;
-    if (!form || !form.dataset.paciente || !el.name) return;
+    if (!form || !form.dataset.paciente || !el.name || SIN_BORRADOR.test(el.name)) return;
     (borrador[claveBorrador(form)] = borrador[claveBorrador(form)] || {})[el.name] = el.type === 'checkbox' ? el.checked : el.value;
     escribir(CLAVE_BORRADOR, borrador);
   }
@@ -1878,10 +1893,16 @@
   document.addEventListener('click', alTocar);
   document.addEventListener('keydown', e => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('toque')) { e.preventDefault(); alTocar(e); }
+    /* Escape hace lo mismo que el botón de cerrar de la pantalla que está encima. */
+    if (e.key === 'Escape' && !capa.hidden) {
+      const salida = capa.querySelector('[data-accion="salir"]');
+      if (salida) { e.preventDefault(); salida.click(); }
+    }
   });
   /* Cuenta cuántas pantallas se abrieron desde la app. */
   window.addEventListener('popstate', e => { pasos = (e.state && e.state.pasos) || 0; });
   window.addEventListener('hashchange', () => {
+    hoja.innerHTML = '';
     if (!history.state) { pasos++; history.replaceState({ pasos }, ''); }
     porConfirmar = null;
     tomarInvitacion();
