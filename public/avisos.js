@@ -72,9 +72,11 @@
   /* Borra del servidor y del celular. Sin internet igual se apaga aquí, y el
      servidor lo borra solo al fallar el siguiente envío. */
   async function apagar(destino) {
-    const borrado = pedir('DELETE', 'avisos', { destino }).catch(() => {});
+    let enServidor = true;
+    const borrado = pedir('DELETE', 'avisos', { destino }).catch(() => { enServidor = false; });
     try { const sub = await actual(); if (sub) await sub.unsubscribe(); } catch (e) { /* sin app instalada */ }
     await borrado;
+    return enServidor;
   }
 
   const probar = destino => pedir('POST', 'prueba', { destino });

@@ -143,6 +143,8 @@ function crearNucleo({ claveMedico, consultorio = 'Consultorio de prueba', almac
          y las pruebas que hizo el profesional, y la app lo dice. */
       const p = await miPaciente(auth, quien);
       delete p.tokenHash; delete p.datos; delete p.consentimiento; delete p.enviado;
+      /* Las notas sobre sus avisos salen de lo que envió: se borran con ello. */
+      delete p.resueltas; delete p.resoluciones;
       p.dejo = ahora();
       await almacen.guardar();
       return {};
