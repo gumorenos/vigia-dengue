@@ -11,4 +11,6 @@ Al cambiar una regla se agrega una fila con la fecha, qué cambió, dónde qued�
 | 30/12/2026 | El dictado avisa también con moretones, regla abundante, decaído e inquieto. | Prueba y producción | No |
 | 31/12/2026 | Temperatura y fiebre que se contradicen piden revisar. «La fiebre bajó» sale solo el día del cambio. Un «Sí» sin su señal sigue contando como alarma. Una copia antigua no devuelve lo borrado. | Prueba y producción | No |
 | 31/12/2026 | Avisos por presión, llenado capilar, orina rojiza, hematocrito y alta. | Solo prueba | No |
+| 31/12/2026 | El panel del médico ordena por gravedad (emergencia, inmediata, hoy, programado) y no por número de avisos; agrupa aparte a quien no tiene datos al día y los avisos siguen hasta que el médico los da por resueltos. Sigue lo que escribió el epidemiólogo. La app no pregunta si el sangrado es abundante: queda en evaluación inmediata. | Solo prueba | No |
+| 31/12/2026 | Propuesta contra el mosquito (texto en «Ayuda e información» y láminas en `laminas.html`), según lo que escribió el epidemiólogo. | Solo prueba | No |
 | 31/12/2026 | Se puede anotar si hubo atención, las indicaciones y el próximo control. No cambia ni quita ningún aviso. | Prueba y producción | No aplica |

@@ -79,10 +79,24 @@ test('de punta a punta: alta, el paciente comparte, el médico ve y el paciente 
 
 test('pacientes inventados de un toque, sin repetirlos', async () => {
   const pedir = await consultorio(encendido());
-  assert.strictEqual((await pedir('POST', '/api/medico/ejemplos', null, CLAVE)).x.agregados, 3);
-  assert.strictEqual((await pedir('POST', '/api/medico/ejemplos', null, CLAVE)).x.agregados, 0);
+  assert.strictEqual((await pedir('POST', '/api/medico/ejemplos', null, CLAVE)).x.agregados, 6);
+  assert.strictEqual((await pedir('POST', '/api/medico/ejemplos', null, CLAVE)).x.agregados, 6, 'los renueva, sin repetirlos');
   const lista = (await pedir('GET', '/api/medico/pacientes', null, CLAVE)).x.pacientes;
-  assert.ok(lista.every(p => /inventad/.test(p.nombre) && p.datos.registros.length));
+  assert.ok(lista.every(p => /inventad/.test(p.nombre)));
+  assert.deepStrictEqual(lista.filter(p => !p.datos.registros.length).map(p => p.nombre), ['Nora (inventada)'], 'una sin datos, para ver ese grupo');
+});
+
+test('el médico da los avisos por resueltos, con una nota', async () => {
+  const pedir = await consultorio(encendido());
+  await pedir('POST', '/api/medico/ejemplos', null, CLAVE);
+  const lista = (await pedir('GET', '/api/medico/pacientes', null, CLAVE)).x.pacientes;
+  const id = lista.find(p => p.nombre === 'Rosa (inventada)').id;
+  const ruta = `/api/medico/pacientes/${id}/resolver`;
+  assert.strictEqual((await pedir('POST', ruta, { claves: ['signo:a:sangrado'] }, CLAVE)).estado, 400, 'sin nota no');
+  assert.strictEqual((await pedir('POST', ruta, { nota: 'Evaluada', claves: ['signo:a:sangrado'] }, 'otra-clave-cualquiera')).estado, 401);
+  assert.strictEqual((await pedir('POST', ruta, { nota: 'Evaluada', claves: ['signo:a:sangrado'] }, CLAVE)).estado, 200);
+  const p = (await pedir('GET', '/api/medico/pacientes', null, CLAVE)).x.pacientes.find(x => x.id === id);
+  assert.deepStrictEqual([p.resueltas, p.resoluciones.map(r => r.nota)], [['signo:a:sangrado'], ['Evaluada']]);
 });
 
 test('frena los intentos errados sin guardar la dirección, y luego deja entrar', async () => {

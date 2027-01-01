@@ -71,15 +71,28 @@ function inventados(ahora) {
     return { id: D.nuevoId(), nombre, creado: ahora - 4 * DIA, vinculado: ahora - 4 * DIA, enviado: ahora - H, consentimiento: { fecha: ahora - 4 * DIA, version: CONSENTIMIENTO }, datos: D.limpiarPaciente(base) };
   };
   return [
-    caso('Rosa (inventada)', p => { p.alarmas = [{ id: D.nuevoId(), ts: ahora - 2 * H, signo: 'sangrado' }]; }),
-    caso('Julio (inventado)', () => {}),
-    caso('Carmen (inventada)', p => {
-      p.ficha.dm = false; p.ficha.hta = false; p.ficha.gestante = false; p.ficha.obesidad = false; p.ficha.riesgoSocial = false; p.ficha.otro = ''; p.ficha.edad = 34;
-      p.registros = [{ id: D.nuevoId(), ts: ahora - 2 * H, temp: 36.8, fiebre: 'no' }];
-      p.orina = [{ id: D.nuevoId(), ts: ahora - 2 * H, ml: 300, horas: 4, color: 'Amarillo claro' }];
-      p.alarmas = [];
-    })
+    /* Uno por cada grupo de la lista. */
+    caso('Pedro (inventado)', p => { tranquilo(p); p.alarmas = [{ id: D.nuevoId(), ts: ahora - H, signo: 'respirar' }]; }),
+    caso('Rosa (inventada)', p => { tranquilo(p); p.alarmas = [{ id: D.nuevoId(), ts: ahora - 2 * H, signo: 'sangrado' }]; }),
+    caso('Julio (inventado)', p => { tranquilo(p); p.ficha.dm = true; }),
+    caso('Carmen (inventada)', tranquilo),
+    caso('Mario (inventado)', p => {
+      tranquilo(p);
+      for (const k of ['registros', 'orina', 'liquidos']) p[k] = p[k].map(x => ({ ...x, ts: x.ts - 30 * H }));
+      p.atenciones = [];
+    }),
+    /* Recién registrada: todavía no anotó nada. */
+    caso('Nora (inventada)', p => { tranquilo(p); for (const k of ['registros', 'orina', 'liquidos']) p[k] = []; })
   ];
+
+  /* Sin señales, análisis ni riesgo, anotado hace poco. */
+  function tranquilo(p) {
+    Object.assign(p.ficha, { edad: 34, dm: false, hta: false, gestante: false, obesidad: false, riesgoSocial: false, otro: '', inicio: L.fechaLocal(ahora - 24 * H) });
+    p.registros = [{ id: D.nuevoId(), ts: ahora - 2 * H, temp: 37.8, fiebre: 'si' }];
+    p.orina = [{ id: D.nuevoId(), ts: ahora - 2 * H, ml: 300, horas: 4, color: 'Amarillo claro' }];
+    p.liquidos = [{ id: D.nuevoId(), ts: ahora - 3 * H, ml: 250 }];
+    p.lab = []; p.alarmas = []; p.controles = []; p.atenciones = [];
+  }
 }
 
 function crearNucleo({ claveMedico, consultorio = 'Consultorio de prueba', almacen, frenos, ahora = Date.now, prueba = false, estado = {} }) {
@@ -122,6 +135,7 @@ function crearNucleo({ claveMedico, consultorio = 'Consultorio de prueba', almac
   const paraMedico = p => ({
     id: p.id, nombre: p.nombre, creado: p.creado, vinculado: p.vinculado || null, enviado: p.enviado || null,
     cerrado: p.cerrado || null, dejo: p.dejo || null, datos: p.datos || null,
+    resueltas: p.resueltas || [], resoluciones: p.resoluciones || [],
     esperaCodigo: !!p.codigoHash && p.codigoVence > ahora(), torniquetes: p.torniquetes || []
   });
   const buscar = id => {
@@ -185,12 +199,22 @@ function crearNucleo({ claveMedico, consultorio = 'Consultorio de prueba', almac
         return r;
       }
       if (ruta === '/api/medico/ejemplos' && m === 'POST' && prueba) {
+        /* Volver a pedirlos los renueva, para que sus horas sean de hoy. Solo se
+           cambian los inventados que nadie vinculó a un celular. */
+        const nuevos = inventados(ahora());
+        const nombres = new Set(nuevos.map(p => p.nombre));
+        for (let i = datos.pacientes.length - 1; i >= 0; i--) {
+          const p = datos.pacientes[i];
+          if (nombres.has(p.nombre) && !p.tokenHash) datos.pacientes.splice(i, 1);
+        }
         const ya = new Set(datos.pacientes.map(p => p.nombre));
-        const nuevos = inventados(ahora()).filter(p => !ya.has(p.nombre));
-        if (nuevos.length) { hayLugar(); datos.pacientes.push(...nuevos); await almacen.guardar(); }
-        return { agregados: nuevos.length };
+        const faltan = nuevos.filter(p => !ya.has(p.nombre));
+        if (datos.pacientes.length + faltan.length > MAXIMO_PACIENTES) throw new Fallo(409, 'Hay demasiados pacientes. Borra alguno.');
+        datos.pacientes.push(...faltan);
+        await almacen.guardar();
+        return { agregados: faltan.length };
       }
-      const r = /^\/api\/medico\/pacientes\/([A-Za-z0-9_-]{1,40})(\/codigo|\/cerrar|\/torniquete)?$/.exec(ruta);
+      const r = /^\/api\/medico\/pacientes\/([A-Za-z0-9_-]{1,40})(\/codigo|\/cerrar|\/torniquete|\/resolver)?$/.exec(ruta);
       if (r) {
         const p = buscar(r[1]);
         if (p.cerrado && (r[2] === '/codigo' || r[2] === '/torniquete')) throw new Fallo(409, 'Ese seguimiento está cerrado.');
@@ -202,6 +226,18 @@ function crearNucleo({ claveMedico, consultorio = 'Consultorio de prueba', almac
           p.torniquetes = [...(p.torniquetes || []), { ts: ahora(), ...t }].slice(-20);
           await almacen.guardar();
           return t;
+        }
+        if (r[2] === '/resolver' && m === 'POST') {
+          /* El médico anota que ya evaluó: esos avisos dejan de subir al paciente.
+             Lo que llegue después vuelve a avisar. */
+          const nota = String(cuerpo.nota || '').trim().slice(0, 300);
+          if (!nota) throw new Fallo(400, 'Escribe qué encontraste o qué indicaste.');
+          const claves = (Array.isArray(cuerpo.claves) ? cuerpo.claves : []).filter(k => typeof k === 'string' && k.length <= 120).slice(0, 200);
+          if (!claves.length) throw new Fallo(400, 'No hay avisos que resolver.');
+          p.resueltas = [...new Set([...(p.resueltas || []), ...claves])].slice(-1000);
+          p.resoluciones = [...(p.resoluciones || []), { ts: ahora(), nota }].slice(-30);
+          await almacen.guardar();
+          return {};
         }
         if (r[2] === '/cerrar' && m === 'POST') {
           /* Pasa al historial y deja de recibir. */

@@ -9,6 +9,8 @@
   const ACTIVO = ['vigia-dengue-staging.pages.dev', 'localhost', '127.0.0.1'].includes(host);
 
   const VENTANA = 24 * 3600000;
+  /* Las cifras que usan estos avisos y el orden del panel (gravedad.js). */
+  const CIFRAS = { pasMinima: 90, adulto: 18, presionJunta: 20, llenadoMaximo: 2 };
   const NTS = 'NTS 211 del Minsa';
   const OPS = 'guía de la OPS';
   const CDC = 'guía de bolsillo del CDC';
@@ -24,16 +26,16 @@
     if (reciente(pa)) {
       /* La cifra mínima de la norma es para adultos. Sin edad anotada, se avisa
          igual. Para niños no hay cifra: queda por preguntar. */
-      if (pa.pas < 90 && (edad == null || edad >= 18)) {
+      if (pa.pas < CIFRAS.pasMinima && (edad == null || edad >= CIFRAS.adulto)) {
         salida.push({ id: 'presion_baja', nivel: 'rojo', titulo: `Presión baja: ${pa.pas}/${pa.pad}`,
           texto: 'Con menos de 90 de presión máxima, ve al hospital ahora.', fuente: NTS });
-      } else if (pa.pas - pa.pad <= 20) {
+      } else if (pa.pas - pa.pad <= CIFRAS.presionJunta) {
         salida.push({ id: 'presion_junta', nivel: 'rojo', titulo: `Presión: ${pa.pas}/${pa.pad}`,
           texto: 'Las dos cifras están muy juntas (20 o menos de diferencia). Ve al hospital ahora.', fuente: NTS });
       }
     }
     const llenado = ultimo(estado.registros, r => r.llenado != null);
-    if (reciente(llenado) && llenado.llenado > 2) {
+    if (reciente(llenado) && llenado.llenado > CIFRAS.llenadoMaximo) {
       salida.push({ id: 'llenado', nivel: 'rojo', titulo: `Llenado capilar lento: ${llenado.llenado} s`,
         texto: 'Si el color tarda más de 2 segundos en volver, ve al hospital ahora.', fuente: NTS });
     }
@@ -61,7 +63,7 @@
     if (s && !s.ayuda.endsWith(SANGRADO_EXTRA)) s.ayuda += SANGRADO_EXTRA;
   }
 
-  const api = { ACTIVO, avisos, NOTA_ALTA, NOTA_REMEDIO, SANGRADO_EXTRA, FUENTES: { NTS, OPS, CDC } };
+  const api = { ACTIVO, CIFRAS, avisos, NOTA_ALTA, NOTA_REMEDIO, SANGRADO_EXTRA, FUENTES: { NTS, OPS, CDC } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Provisional = api;
 })(typeof window !== 'undefined' ? window : globalThis);

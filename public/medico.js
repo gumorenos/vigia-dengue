@@ -1,8 +1,8 @@
-/* Panel del médico (fase 2): lista ordenada por gravedad, alta con código QR,
+/* Panel del médico: lista ordenada por gravedad (gravedad.js), alta con código QR,
    detalle, historial y prueba del torniquete. Solo funciona con el servidor. */
 (function () {
   'use strict';
-  const L = window.Logica, V = window.Vistas, C = window.Compartir;
+  const L = window.Logica, V = window.Vistas, C = window.Compartir, G = window.Gravedad;
   const { esc, cuando } = V;
   const app = document.getElementById('app');
   const CLAVE = 'vigia-dengue:medico';
@@ -27,7 +27,7 @@
   const puedeAvisar = () => 'Notification' in window && Notification.permission === 'granted';
   /* Sin nombres: el aviso lo puede ver cualquiera que mire la pantalla. */
   function revisarAlarmas() {
-    const ahora = pacientes.filter(p => !p.cerrado && situacion(p).nivel === 3).map(p => p.id);
+    const ahora = pacientes.filter(p => !p.cerrado && situacion(p).nivel >= 3).map(p => p.id);
     if (enAlarma && puedeAvisar() && ahora.some(id => !enAlarma.has(id))) {
       try { new Notification('Vigía Dengue', { body: 'Un paciente necesita revisión ya. Abre el panel.' }); }
       catch (e) { /* algunos celulares no lo permiten: queda el número en la pestaña */ }
@@ -61,18 +61,13 @@
 
   /* Lo que se sabe de cada paciente a partir de lo que envió. */
   const situacion = p => {
-    if (p.datos) {
-      const s = L.prioridad(p.datos, Date.now());
-      const P = window.Provisional;
-      const prov = P && P.ACTIVO ? P.avisos(p.datos, Date.now()) : [];
-      if (!prov.length) return s;
-      const nivel = Math.max(s.nivel, prov.some(a => a.nivel === 'rojo') ? 3 : 2);
-      return { ...s, nivel, etiqueta: nivel === s.nivel ? s.etiqueta : nivel === 3 ? 'Revisar ya (regla en prueba)' : 'Revisar pronto',
-        motivos: [...prov.map(a => a.titulo.replace(/^Tu h/, 'H').replace(/^Anotaste/, 'Anotó') + ' (por validar)'), ...s.motivos] };
-    }
+    if (p.datos) return G.clasificar(p.datos, Date.now(), p.resueltas);
     const motivo = p.dejo ? 'Dejó de compartir' : p.esperaCodigo ? 'Esperando que se vincule' : p.cerrado ? 'Seguimiento cerrado' : 'El código venció';
-    return { nivel: -1, etiqueta: 'Sin datos', motivos: [motivo], ultimo: null };
+    return { nivel: 1, etiqueta: 'Sin datos', motivos: [{ texto: motivo }], ultimo: null, atrasado: true, claves: [] };
   };
+  const sello = (p, s) => p.cerrado ? '<span class="sello cerrado">Cerrado</span>'
+    : `<span class="sello ${p.datos ? 'n' + s.nivel : 'cerrado'}">${esc(s.etiqueta)}</span>`;
+  const ultimaInfo = s => s.ultimo ? `Última información: ${cuando(s.ultimo)}` : 'Todavía no hay información';
 
   const boton = (accion, texto, clase, valor) => `<button type="button" class="${clase || ''}" data-accion="${accion}"${valor != null ? ` data-valor="${esc(valor)}"` : ''}>${texto}</button>`;
   const campo = (id, etiqueta, atributos) => `<label for="${id}">${etiqueta}<input id="${id}" name="${id}" ${atributos || ''}></label>`;
@@ -90,22 +85,26 @@
 
   function vistaLista(historial) {
     const lista = pacientes.filter(p => !!p.cerrado === historial).map(p => ({ p, s: situacion(p) }));
-    if (historial) lista.sort((a, b) => b.p.cerrado - a.p.cerrado);
-    else lista.sort((a, b) => b.s.nivel - a.s.nivel || (b.s.ultimo || 0) - (a.s.ultimo || 0));
+    lista.sort(historial ? (a, b) => b.p.cerrado - a.p.cerrado : (a, b) => (b.s.ultimo || 0) - (a.s.ultimo || 0));
     const fila = ({ p, s }) => `<a class="paciente renglon" href="#p=${esc(p.id)}">
-      <strong>${esc(p.nombre)}</strong><span class="sello ${historial ? 'cerrado' : 'n' + s.nivel}">${historial ? 'Cerrado' : esc(s.etiqueta)}</span>
-      <small>${esc(s.motivos.slice(0, 3).join(' · ') || 'Sin avisos')}</small>
-      <small>${historial ? `Cerrado ${cuando(p.cerrado)}` : p.enviado ? `Último envío ${cuando(p.enviado)}` : `Alta ${cuando(p.creado)}`}</small></a>`;
+      <strong>${esc(p.nombre)}</strong>${sello(p, s)}
+      <small>${esc(s.motivos.slice(0, 3).map(m => m.texto).join(' · ') || 'Sin avisos')}</small>
+      <small>${historial ? `Cerrado ${cuando(p.cerrado)}` : ultimaInfo(s) + (s.atrasado && s.nivel >= 2 ? ' · <b class="atrasado">sin datos al día</b>' : '')}</small></a>`;
+    const grupos = G.GRUPOS.map(g => {
+      const suyos = lista.filter(x => G.grupo(x.s) === g.id);
+      return suyos.length ? `<h2 class="grupo g${g.id}">${g.titulo} (${suyos.length})</h2><div class="lista">${suyos.map(fila).join('')}</div>` : '';
+    }).join('');
     return `<header class="titular"><h1>${historial ? 'Historial' : 'Pacientes'}</h1><p>${esc(consultorio)}</p></header>
       ${frescura()}
       <div class="fila">${historial ? '<a class="boton" href="#">Volver a pacientes</a>' : '<a class="boton principal" href="#nuevo">Nuevo paciente</a>'}
         ${boton('actualizar', 'Actualizar')}${historial ? '' : '<a class="boton" href="#historial">Historial</a>'}</div>
       ${historial || !('Notification' in window) || Notification.permission === 'denied' ? '' : puedeAvisar()
-        ? '<p class="nota">Si alguien pasa a signo de alarma, te avisamos aquí mientras dejes esta página abierta.</p>'
+        ? '<p class="nota">Si alguien pasa a evaluación inmediata, te avisamos aquí mientras dejes esta página abierta.</p>'
         : boton('avisar', 'Avisarme de signos de alarma')}
-      ${!historial && C.deprueba() && !pacientes.some(p => /\(inventad[oa]\)$/.test(p.nombre)) ? boton('ejemplos', 'Cargar 3 pacientes inventados') : ''}
-      ${historial ? '' : '<p class="nota">Ordenados por lo que cada uno anotó. El orden está pendiente de validación médica y no reemplaza la evaluación.</p>'}
-      <div class="lista">${lista.length ? lista.map(fila).join('') : `<p class="nota vacio">${historial ? 'Nada en el historial.' : 'Todavía no hay pacientes.'}</p>`}</div>
+      ${!historial && C.deprueba() ? boton('ejemplos', 'Cargar pacientes inventados') : ''}
+      ${historial ? '' : '<p class="nota">Ordenados por gravedad, no por número de avisos. La app no pregunta si un sangrado es abundante, así que lo pone en evaluación inmediata. Falta validarlo: no reemplaza la evaluación.</p>'}
+      ${!lista.length ? `<p class="nota vacio">${historial ? 'Nada en el historial.' : 'Todavía no hay pacientes.'}</p>`
+        : historial ? `<div class="lista">${lista.map(fila).join('')}</div>` : grupos}
       ${boton('salir', 'Cerrar sesión', 'enlace')}`;
   }
 
@@ -139,11 +138,17 @@
     const d = p.datos;
     const volver = `<a class="boton enlace" href="#${p.cerrado ? 'historial' : ''}">← ${p.cerrado ? 'Historial' : 'Pacientes'}</a>`;
     const cabeza = `${volver}<header class="titular"><h1>${esc(p.nombre)}</h1>
-      <p><span class="sello ${p.cerrado ? 'cerrado' : 'n' + s.nivel}">${p.cerrado ? 'Cerrado' : esc(s.etiqueta)}</span></p></header>
+      <p>${sello(p, s)}</p><p>${ultimaInfo(s)}${s.atrasado && d ? ' · sin datos al día' : ''}</p></header>
       ${frescura()}${otroNombre(p)}`;
     const sinDatos = !d;
     let cuerpo = '';
-    if (s.motivos.length) cuerpo += `<div class="bloque${s.nivel === 3 ? ' rojo' : s.nivel === 2 ? ' ambar' : ''}"><ul>${s.motivos.map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>`;
+    if (s.motivos.length) cuerpo += `<div class="bloque${s.nivel >= 3 ? ' rojo' : s.nivel === 2 ? ' ambar' : ''}"><ul>${s.motivos.map(m => `<li>${esc(m.texto)}${m.ts ? ` (${cuando(m.ts)})` : ''}</li>`).join('')}</ul></div>`;
+    if (s.claves.length && !p.cerrado) cuerpo += `<form id="f-resolver" class="entrada" data-paciente="${esc(p.id)}" novalidate>
+        ${campo('nota', 'Qué encontraste o qué indicaste', 'maxlength="300" autocomplete="off"')}
+        <p class="error" role="alert"></p><button>Dar los avisos por resueltos</button></form>
+      <p class="nota">Los avisos siguen hasta que anotes esto. Un dato nuevo vuelve a avisar.</p>`;
+    const hechas = (p.resoluciones || []).slice().reverse();
+    if (hechas.length) cuerpo += `<h2>Avisos resueltos</h2><div class="lista">${hechas.map(r => `<div class="renglon"><span><strong>${cuando(r.ts)}</strong><small>${esc(r.nota)}</small></span></div>`).join('')}</div>`;
     if (d) {
       const f = d.ficha;
       const tel = String(f.telefono || '').replace(/[^\d+]/g, '');
@@ -309,6 +314,13 @@
         invitacion = { ...r, nombre };
         await cargar(); return pintar();
       }
+      if (f.id === 'f-resolver') {
+        const nota = v('nota');
+        if (!nota) { error.textContent = 'Escribe qué encontraste o qué indicaste.'; return; }
+        const p = pacientes.find(x => x.id === f.dataset.paciente);
+        await pedir('POST', `pacientes/${p.id}/resolver`, { nota, claves: situacion(p).claves });
+        await cargar(); return pintar();
+      }
       if (f.id === 'f-torniquete') {
         const t = L.torniquete(v('pas'), v('pad'), v('petequias'));
         if (!t) { error.textContent = 'Revisa la presión y el número de petequias.'; return; }
@@ -333,7 +345,8 @@
      pisar un formulario, un código en pantalla ni una confirmación a medias. */
   async function refrescar() {
     const [primero, segundo] = partes();
-    const quieto = primero === 'nuevo' || segundo === 'torniquete' || invitacion || porConfirmar;
+    const escribiendo = !!(document.getElementById('nota') || {}).value;
+    const quieto = primero === 'nuevo' || segundo === 'torniquete' || invitacion || porConfirmar || escribiendo;
     /* Con los avisos puestos se sigue mirando aunque la pestaña esté detrás. */
     if (!clave || ((document.hidden || quieto) && !puedeAvisar())) return;
     await cargar();

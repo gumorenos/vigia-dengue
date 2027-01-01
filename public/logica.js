@@ -422,41 +422,6 @@
     return { ejemplo: false, ficha: { nombre: '', edad: null, telefono: '', peso: null, talla: null, dm: false, hta: false, gestante: false, obesidad: false, riesgoSocial: false, otro: '', medicamentos: '', inicio: '', metaLiquidos: null }, registros: [], orina: [], lab: [], liquidos: [], atenciones: [], controles: [], alarmas: [], borrados: [] };
   }
 
-  /* ---------- Para el panel del médico ----------
-     Ordena solo con lo que está anotado. No mide gravedad clínica y no usa
-     umbrales propios: pendiente de validación médica. */
-  const NIVELES = ['Sin avisos', 'Vigilar', 'Revisar pronto', 'Signo de alarma'];
-  function prioridad(estado, ahora) {
-    const f = estado.ficha || {};
-    const motivos = [];
-    let nivel = 0;
-    const sumar = (n, texto) => { motivos.push({ n, texto }); nivel = Math.max(nivel, n); };
-    for (const a of senales(estado)) sumar(3, nombreSigno(a.signo) + (a.porRevisar ? ' (revisar)' : ''));
-    const control = estadoControl(estado, ahora);
-    if (control.tipo === 'dudas') sumar(2, 'Tiene dudas sobre signos de alarma');
-    const fiebre = estadoFiebre(estado, ahora).tipo;
-    if (fiebre === 'revisar') sumar(2, 'Temperatura y fiebre no coinciden: revisar');
-    if (fiebre === 'bajo') sumar(2, 'La fiebre bajó hoy');
-    if (fiebre === 'despues') sumar(2, 'Sin fiebre hoy, después de haber tenido');
-    const orina = avisoOrina(estado, ahora);
-    if (orina && orina.tipo === 'atraso') sumar(2, 'Sin orina anotada en 6 h o más');
-    if (orina && orina.tipo === 'hueco') sumar(2, 'Más de 6 h entre una orina y otra');
-    if (orina && orina.tipo === 'cero') sumar(2, 'Anotó 0 mL de orina');
-    if (mencionaMetamizol(f.medicamentos)) sumar(2, 'Anotó metamizol');
-    const meds = medicamentosAEvitar(f.medicamentos);
-    if (meds.length) sumar(2, 'Anotó ' + meds.join(', '));
-    const riesgo = motivosRiesgo(f);
-    if (riesgo.length) sumar(1, 'Riesgo: ' + riesgo.join(', '));
-    if (fiebre === 'con_fiebre') sumar(1, 'Con fiebre hoy');
-    if (exposicionLepto(f.exposicion)) sumar(1, 'Posible exposición a leptospirosis');
-    const tiempos = ['registros', 'orina', 'lab', 'liquidos', 'atenciones', 'controles', 'alarmas'].flatMap(k => (estado[k] || []).map(x => x.ts));
-    const ultimo = tiempos.length ? Math.max(...tiempos) : null;
-    if (ultimo === null) sumar(1, 'Todavía no anota nada');
-    else if (ahora - ultimo > 24 * HORA) sumar(1, 'Sin anotaciones hace más de un día');
-    motivos.sort((a, b) => b.n - a.n);
-    return { nivel, etiqueta: NIVELES[nivel], motivos: motivos.map(m => m.texto), ultimo };
-  }
-
   /* ---------- Leptospirosis ----------
      Preguntas para que el médico la tenga presente. No la descarta ni la
      diagnostica. Fuente: recomendaciones del Minsa; pendiente de validación. */
@@ -659,7 +624,7 @@
     return { pas: a, pad: b, presion: Math.round((a + b) / 2), petequias: n, positiva: n >= TORNIQUETE.positivaDesde };
   }
 
-  const api = { textoAtencion, proximoControl, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, prioridad, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
+  const api = { textoAtencion, proximoControl, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);
