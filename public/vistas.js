@@ -197,7 +197,7 @@
         : { titulo, valor: 'Sin anotar', detalle: '' };
     };
     const [temp] = ultimos(p.registros, 'temp');
-    const orina = L.porFecha(p.orina).pop();
+    const orina = L.porFecha(p.orina).filter(o => !o.nose).pop();
     const flujo = orina ? L.flujoUrinario(orina.ml, f.peso, orina.horas) : null;
     const alarmas = L.senales(p);
     const control = L.porFecha(p.controles).pop();
@@ -251,7 +251,7 @@
         fila('Presión arterial', R, x => hay(x.pas) ? `${x.pas}/${x.pad}` : '')
       ]],
       ['Orina, líquidos y alarma', [
-        fila('Orina (mL / horas)', O, x => x.ml == null ? 'sin medir' : hay(x.horas) ? `${x.ml} / ${x.horas}` : `${x.ml}`),
+        fila('Orina (mL / horas)', O, x => x.nose ? 'no sabe' : x.ml == null ? 'sin medir' : hay(x.horas) ? `${x.ml} / ${x.horas}` : `${x.ml}`),
         fila('Flujo (mL/kg/h)', O, x => L.flujoUrinario(x.ml, f.peso, x.horas)),
         fila('Color de la orina', O, val('color')),
         ['Líquidos (mL)', Q.map(x => x.length ? [String(x.reduce((s, y) => s + y.ml, 0))] : [])],

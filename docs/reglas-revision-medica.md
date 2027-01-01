@@ -19,8 +19,8 @@ Si tiene poco tiempo, empiece por la sección H (cifras sin aviso) y la K (difer
 | Signo | Cómo lo pregunta la app | Fuente | Su decisión |
 | --- | --- | --- | --- |
 | A1. Dolor abdominal intenso (en la app: «Dolor fuerte de barriga») | «¿Te duele mucho la barriga, o el dolor no se quita?» «También cuenta si te duele al tocar la barriga.» | Cartilla. El dolor al tocar: NTS 211. | ☐ De acuerdo ☐ Cambiar |
-| A2. Vómitos persistentes (en la app: «Vómitos que no paran») | «¿Vomitas una y otra vez?» | Cartilla. La NTS 211 lo define como 3 o más en 1 hora o 4 en 6 horas; la app no pone número. | ☐ De acuerdo ☐ Cambiar |
-| A3. Sangrado | «¿Has tenido algún sangrado?» «Cualquier sangre: en las encías o la nariz, moretones, sangre por la vagina o regla muy fuerte.» | Cartilla. Los ejemplos: NTS 211. | ☐ De acuerdo ☐ Cambiar |
+| A2. Vómitos persistentes (en la app: «Vómitos que no paran») | «¿Vomitas una y otra vez?» «Cuenta si son 3 o más en 1 hora, o 4 o más en 6 horas. Si no puedes retener líquidos, no esperes a llegar a esa cuenta.» | Cartilla. La cifra: NTS 211 y el epidemiólogo que revisó la app. | ☐ De acuerdo ☐ Cambiar |
+| A3. Sangrado | «¿Has tenido algún sangrado?» «Cualquier sangre: en las encías o la nariz, en el vómito, moretones, sangre por la vagina o regla muy fuerte.» | Cartilla. Los ejemplos: NTS 211 y el epidemiólogo. | ☐ De acuerdo ☐ Cambiar |
 | A4. Somnolencia o irritabilidad (en la app: «Mucho sueño, inquietud o mal genio») | «¿Tienes mucho sueño o estás muy decaído, inquieto o de mal genio?» | Cartilla. Decaído e inquieto: a partir de la NTS 211. | ☐ De acuerdo ☐ Cambiar |
 | A5. Mareo o desmayo | «¿Te has mareado o desmayado?» | Cartilla. La NTS 211 habla de lipotimia. | ☐ De acuerdo ☐ Cambiar |
 | A6. Dificultad respiratoria (en la app: «Cuesta respirar») | «¿Te cuesta respirar?» | Cartilla | ☐ De acuerdo ☐ Cambiar |
@@ -48,13 +48,13 @@ Si tiene poco tiempo, empiece por la sección H (cifras sin aviso) y la K (difer
 | C5. Tabla por días | D1 a D4 «Febril», D5 y D6 «Crítica», D7 sin rótulo, D8 a D10 «Recuperación», con la nota de que la fase crítica no ocurre necesariamente en días fijos. La cartilla no tiene columna D7; la app la agrega para no perder ese día. | Cartilla | ☐ De acuerdo ☐ Cambiar |
 | C6. Después del día 10 | «La app llega hasta el día 10. Habla con tu médico.» | Equipo | ☐ De acuerdo ☐ Cambiar |
 | C7. Gráficos de temperatura | Pinta los días 3 a 7 con «Más cuidado» y dice: «Días 3 al 7: más cuidado, sobre todo si baja la fiebre. No son fijos: vigila siempre.» Incluye los D5 y D6 que la cartilla rotula «Crítica». La tabla por días no cambia (ver K5). | NTS 211 (rango de días). Texto: equipo. | ☐ De acuerdo ☐ Cambiar |
-| C8. Temperatura y respuesta que no coinciden | Si la temperatura anotada es más de 38 °C y no marcó «Sí», o si marca «No» con una temperatura igual o mayor que la de su último «Sí», la app no tranquiliza: «Revisa la temperatura» y «Si te sientes mal, ve al hospital sin esperar». Guarda lo anotado sin cambiarlo y lo marca «(revisar)» en el resumen, la tabla, el PDF y el panel. La cifra de 38 °C solo sirve para pedir la revisión. | Malaysian Family Physician 2014;9(2):2-10 (la fiebre se considera cedida con 38 °C o menos). Falta aprobación médica. | ☐ De acuerdo ☐ Cambiar la cifra: ____ |
+| C8. Temperatura y respuesta que no coinciden | Si la temperatura anotada es 38,0 °C o más y no marcó «Sí», o si marca «No» con una temperatura igual o mayor que la de su último «Sí», la app no tranquiliza: «Revisa la temperatura» y «Si te sientes mal, ve al hospital sin esperar». Guarda lo anotado sin cambiarlo y lo marca «(revisar)» en el resumen, la tabla, el PDF y el panel. La cifra de 38 °C solo sirve para pedir la revisión. | El epidemiólogo que revisó la app (fiebre es 38,0 °C o más). Falta la validación formal. | ☐ De acuerdo ☐ Cambiar la cifra: ____ |
 
 ## D. Grupos de riesgo
 
 | Cuándo | Qué dice la app | Fuente | Su decisión |
 | --- | --- | --- | --- |
-| D1. Diabetes, hipertensión, embarazo, obesidad, vive solo, lejos o sin transporte, 65 años o más, menos de 1 año, o cualquier otro antecedente que escriba | «Ve a un centro de salud. Anotaste \[el antecedente\]. Por eso te deben ver y vigilar en un centro de salud, aunque no tengas señales de alarma.» | NTS 211, grupo B1 (la app cita también la guía de la OPS). Ver diferencias en K. | ☐ De acuerdo ☐ Cambiar |
+| D1. Diabetes, hipertensión, embarazo, obesidad, vive solo, lejos o sin transporte, mal de los riñones, del corazón o del hígado, problemas de coagulación, defensas bajas, remedios que aclaran la sangre, 65 años o más, menos de 1 año, o cualquier otro antecedente que escriba | «Ve a un centro de salud. Anotaste \[el antecedente\]. Por eso te deben ver y vigilar en un centro de salud, aunque no tengas señales de alarma.» | NTS 211, grupo B1 (la app cita también la guía de la OPS); riñones, corazón, hígado, coagulación, defensas y anticoagulantes: el epidemiólogo. Ver diferencias en K. | ☐ De acuerdo ☐ Cambiar |
 
 ## E. Medicamentos
 
@@ -72,18 +72,19 @@ Nombres que la app reconoce hoy: aspirina (ácido acetilsalicílico, Ecotrin), i
 
 | Cuándo | Qué dice o hace la app | Fuente | Su decisión |
 | --- | --- | --- | --- |
-| F1. Nunca anotó orina | «Si llevas más de 6 horas sin orinar, habla con tu médico o ve al hospital.» | NTS 211 (orinar al menos cada 6 horas) | ☐ De acuerdo ☐ Cambiar |
-| F2. Van 6 horas o más desde la última anotada (0 mL no cuenta como orina) | «Si orinaste, anótalo. Si no has orinado en más de 6 horas, habla con tu médico o ve al hospital.» | NTS 211 | ☐ De acuerdo ☐ Cambiar |
-| F3. Pasaron más de 6 horas entre una orina y otra (sin redondear; 0 mL no cuenta) | «Pasar más de 6 horas sin orinar es un aviso. Habla con tu médico o ve al hospital.» | NTS 211 | ☐ De acuerdo ☐ Cambiar |
+| F1. Nunca anotó orina | «Si llevas 6 horas o más sin orinar, ve al hospital ahora.» | NTS 211 (orinar al menos cada 6 horas) y el epidemiólogo | ☐ De acuerdo ☐ Cambiar |
+| F2. Van 6 horas o más desde la última anotada (0 mL no cuenta como orina) | «¿Has orinado? Si orinaste, anótalo. Si no has orinado en 6 horas o más, ve al hospital ahora.» | NTS 211 y el epidemiólogo | ☐ De acuerdo ☐ Cambiar |
+| F3. Pasaron 6 horas o más entre una orina y otra (sin redondear; 0 mL no cuenta) | «Si no orinaste en todo ese tiempo, ve al hospital ahora.» | NTS 211 y el epidemiólogo | ☐ De acuerdo ☐ Cambiar |
 | F4. Flujo urinario | Calcula volumen ÷ (peso × horas) y muestra el número, sin decir si está bien o mal, solo en los gráficos y el resumen de «Para el médico»; la pantalla Hoy muestra los mL. En el resumen cita las dos referencias, como pendiente de confirmar. | Fórmula: cartilla. Sin aviso: equipo. | ☐ De acuerdo ☐ Cambiar |
 | F5. Líquidos | Suma lo del día. Solo hay meta si la dio el médico; la app no propone ninguna. | Cartilla (según indicación médica). La NTS 211 indica al menos 2 L al día en adultos de 70 kg. | ☐ De acuerdo ☐ Cambiar |
-| F6. Anotó 0 mL y la última orina tiene menos de 6 horas, o no hay ninguna | «Anotaste 0 mL de orina. Si no has orinado en más de 6 horas, habla con tu médico o ve al hospital.» Si al anotarlo dice que pasaron más de 6 horas: «Llevas más de 6 horas sin orinar. Habla con tu médico o ve al hospital.» | Equipo, a partir de la NTS 211 | ☐ De acuerdo ☐ Cambiar |
+| F6. Anotó 0 mL y la última orina tiene menos de 6 horas, o no hay ninguna | «Anotaste 0 mL de orina. Si no has orinado en 6 horas o más, ve al hospital ahora.» Si al anotarlo dice que pasaron 6 horas o más: pantalla roja, «Llevas 6 horas o más sin orinar. Ve al hospital ahora.» | NTS 211 y el epidemiólogo | ☐ De acuerdo ☐ Cambiar |
+| F7. Marcó «No sé si orinó» | No cuenta como orina ni como que no orinó: «Fíjate la próxima vez que orine y anótalo. Si pasan 6 horas sin orinar, ve al hospital ahora.» | El epidemiólogo | ☐ De acuerdo ☐ Cambiar |
 
 ## G. Cuidados en casa
 
 Esto es lo que lee el paciente:
 
-> Mejor toma suero oral, la cantidad que te diga tu médico. Si tienes azúcar alta (diabetes), presión alta, mal del corazón o de los riñones, o estás embarazada, pregunta antes qué y cuánto tomar. Descansa. Paracetamol solo si tu médico te lo dijo. Para la fiebre también ayudan los paños de agua tibia y la ropa delgada. No tomes antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) ni corticoides (prednisona, dexametasona). No tomes metamizol (dipirona) si un médico no te ha revisado. Debes orinar al menos cada 6 horas. Si no, habla con tu médico. Usa mosquitero, de día y de noche, y repelente; también tu familia. Ve a tus citas de control. Con una sola señal de alarma, ve al hospital ya. No esperes a que confirmen que es dengue.
+> Mejor toma suero oral, la cantidad que te diga tu médico. Si tienes azúcar alta (diabetes), presión alta, mal del corazón o de los riñones, o estás embarazada, pregunta antes qué y cuánto tomar. Descansa. Paracetamol solo si tu médico te lo dijo. Para la fiebre también ayudan los paños de agua tibia y la ropa delgada. No tomes antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) ni corticoides (prednisona, dexametasona). No tomes metamizol (dipirona) si un médico no te ha revisado. Debes orinar al menos cada 6 horas. Si pasan 6 horas sin orinar, ve al hospital ahora. Usa mosquitero, de día y de noche, y repelente; también tu familia. Ve a tus citas de control. Con una sola señal de alarma, ve al hospital ya. No esperes a que confirmen que es dengue.
 
 Fuente: cartilla, más NTS 211 en lo del metamizol y las 6 horas. El suero oral, los paños, la ropa ligera y el mosquitero vienen de comentarios generales de un médico y están pendientes de validación.
 
@@ -113,15 +114,16 @@ Eso significa que un paciente puede anotar plaquetas muy bajas, un hematocrito q
 
 ## I. Leptospirosis
 
-La cartilla solo pregunta «¿Puedo tener leptospirosis?». Las cuatro preguntas las armamos nosotros a partir de recomendaciones del Minsa y falta confirmarlas. La app aclara que no la confirman ni la descartan.
+La cartilla solo pregunta «¿Puedo tener leptospirosis?». Las cuatro primeras preguntas las armamos nosotros a partir de recomendaciones del Minsa y falta confirmarlas; la de la piel amarilla la pidió el epidemiólogo. La app aclara que no la confirman ni la descartan.
 
 | Cuándo | Qué pregunta o dice la app | Su decisión |
 | --- | --- | --- |
 | I1. Exposición | «¿Tuviste contacto con agua estancada, de inundación o con barro en las últimas semanas?» «¿Hay ratas o ratones donde vives o trabajas?» | ☐ De acuerdo ☐ Cambiar |
-| I2. Molestias | «¿Te duelen mucho las pantorrillas, las piernas o la parte baja de la espalda?» «¿Tienes los ojos rojos?» | ☐ De acuerdo ☐ Cambiar |
+| I2. Molestias | «¿Te duelen mucho las pantorrillas, las piernas o la parte baja de la espalda?» «¿Tienes los ojos rojos?» «¿Tienes la piel o los ojos amarillos?» | ☐ De acuerdo ☐ Cambiar |
 | I3. Sí a una exposición | «Cuéntale a tu médico para que revise si también es leptospirosis. Solo se sabe con análisis.» | ☐ De acuerdo ☐ Cambiar |
 | I4. Sí solo a una molestia | «Cuéntale pronto a tu médico o ve a un centro de salud.» | ☐ De acuerdo ☐ Cambiar |
 | I5. Todo «No» | «Si pasa algo de esto, responde otra vez y cuéntale a tu médico.» | ☐ De acuerdo ☐ Cambiar |
+| I6. Sí a la piel o los ojos amarillos | «Piel u ojos amarillos: ve al hospital ahora.» Sale también en la pantalla Hoy y en el panel como evaluación inmediata. | ☐ De acuerdo ☐ Cambiar |
 
 ## J. Panel del médico (todavía en pruebas)
 

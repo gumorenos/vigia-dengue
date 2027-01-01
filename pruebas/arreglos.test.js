@@ -15,7 +15,7 @@ const etiquetas = t => dictar(t).items.map(i => i.etiqueta);
 test('0 mL no apaga el aviso de orina', () => {
   const e = con({ orina: [orina('a', 7, 200), orina('b', 1, 0), orina('c', 0, 0)] });
   /* Con 7 h sin orina y un 0 mL anotado, se muestra el 0 mL con esas horas. */
-  assert.deepEqual(L.avisoOrina(e, ahora), { tipo: 'cero', horas: 7 });
+  assert.deepEqual(L.avisoOrina(e, ahora), { tipo: 'cero', horas: 7, confirmado: false });
   assert.equal(L.avisoOrina(con({ orina: [orina('a', 1, 0)] }), ahora).tipo, 'cero');
   assert.equal(L.avisoOrina(con({ orina: [orina('a', 3, 200), orina('b', 0, 0)] }), ahora).tipo, 'cero');
   assert.equal(L.avisoOrina(con({ orina: [orina('a', 3, 0), orina('b', 1, 200, 2)] }), ahora), null);
@@ -25,8 +25,8 @@ test('0 mL no apaga el aviso de orina', () => {
 test('las horas entre orinas se comparan sin redondear', () => {
   const hueco = h => L.avisoOrina(con({ orina: [orina('a', h, 200), orina('b', 0, 200)] }), ahora);
   assert.equal(hueco(5.99), null);
-  assert.equal(hueco(6), null);
-  assert.deepEqual(hueco(6 + 1 / 60), { tipo: 'hueco', horas: 6.1 });
+  assert.deepEqual(hueco(6), { tipo: 'hueco', horas: 6 });
+  assert.deepEqual(hueco(6 + 7 / 60), { tipo: 'hueco', horas: 6.1 });
   assert.equal(L.avisoOrina(con({ orina: [orina('a', 5.99, 200)] }), ahora), null);
   assert.equal(L.avisoOrina(con({ orina: [orina('a', 6, 200)] }), ahora).tipo, 'atraso');
   assert.equal(L.avisoOrina(con({}), ahora).tipo, 'sin_anotar');

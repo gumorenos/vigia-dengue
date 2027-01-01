@@ -26,8 +26,9 @@
       return Object.keys(r).length ? r : null;
     },
     orina: x => {
-      const ml = num(x.ml), horas = num(x.horas);
-      return { ml, horas, color: uno(x.color, L.COLORES_ORINA) };
+      const color = uno(x.color, L.COLORES_ORINA);
+      if (x.nose === true) return { ml: null, horas: null, color, nose: true };
+      return { ml: num(x.ml), horas: num(x.horas), color };
     },
     lab: x => {
       const r = sinVacios({ hto: num(x.hto), leu: num(x.leu), plt: num(x.plt), tgo: num(x.tgo), tgp: num(x.tgp), ns1: uno(x.ns1, RESULTADOS), igm: uno(x.igm, RESULTADOS), pcr: uno(x.pcr, RESULTADOS), lepto: uno(x.lepto, LEPTO) });
@@ -54,6 +55,7 @@
       ficha: {
         nombre: texto(f.nombre, 80), edad: num(f.edad), telefono: texto(f.telefono, 30), peso: num(f.peso), talla: num(f.talla),
         dm: f.dm === true, hta: f.hta === true, gestante: f.gestante === true, obesidad: f.obesidad === true, riesgoSocial: f.riesgoSocial === true,
+        ...Object.fromEntries(L.OTROS_RIESGOS.map(([clave]) => [clave, f[clave] === true])),
         otro: texto(f.otro), medicamentos: texto(f.medicamentos, 500),
         inicio: L.fechaReal(f.inicio) ? f.inicio : '',
         metaLiquidos: num(f.metaLiquidos) || null
@@ -159,7 +161,7 @@
       agregar(r, 'Presión máxima', r.pas, 'mmHg'); agregar(r, 'Presión mínima', r.pad, 'mmHg');
     }
     for (const o of p.orina) {
-      agregar(o, 'Orina', o.ml == null ? 'Sin medir' : o.ml, o.ml == null ? '' : 'mL');
+      agregar(o, 'Orina', o.nose ? 'No sabe si orinó' : o.ml == null ? 'Sin medir' : o.ml, o.ml == null ? '' : 'mL');
       agregar(o, 'Horas desde la orina anterior', o.horas, 'h'); agregar(o, 'Flujo urinario', L.flujoUrinario(o.ml, p.ficha.peso, o.horas), 'mL/kg/h'); agregar(o, 'Color de orina', o.color);
     }
     for (const x of p.liquidos) agregar(x, x.sro ? 'Suero oral tomado' : 'Líquido tomado', x.ml, 'mL');

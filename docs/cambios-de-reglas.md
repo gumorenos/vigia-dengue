@@ -15,3 +15,4 @@ Al cambiar una regla se agrega una fila con la fecha, qué cambió, dónde qued�
 | 31/12/2026 | Propuesta contra el mosquito (texto en «Ayuda e información» y láminas en `laminas.html`), según lo que escribió el epidemiólogo. | Solo prueba | No |
 | 31/12/2026 | Consejos contra el mosquito y una lámina para imprimir (`laminas.html`). Se añade botar el agua del lavado en la tierra, no en el desagüe. | Prueba y producción | No |
 | 31/12/2026 | Se puede anotar si hubo atención, las indicaciones y el próximo control. No cambia ni quita ningún aviso. | Prueba y producción | No aplica |
+| 01/01/2027 | Según las respuestas del epidemiólogo: fiebre desde 38,0 °C; vómitos 3 en 1 hora o 4 en 6; sangre en el vómito; con 6 horas sin orinar, ir al hospital ahora, y opción «no sé si orinó»; más antecedentes de riesgo (riñones, corazón, hígado, coagulación, defensas, anticoagulantes); piel u ojos amarillos, ir al hospital ahora. | Prueba y producción | No |
