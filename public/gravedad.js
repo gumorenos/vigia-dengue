@@ -103,6 +103,9 @@
       const antes = porTipo.get(a.tipo);
       if (!antes || (a.ts || 0) >= (antes.ts || 0)) porTipo.set(a.tipo, a);
     }
+    /* La subida sostenida ya cuenta la última subida: no se repite en dos renglones. */
+    const seguido = porTipo.get('hematocrito seguido'), simple = porTipo.get('hematocrito');
+    if (seguido && simple && (seguido.ts || 0) >= (simple.ts || 0)) porTipo.delete('hematocrito');
     const motivos = [...porTipo.values()].sort((a, b) => b.n - a.n || (b.ts || 0) - (a.ts || 0))
       .map(({ n, texto, ts }) => ({ n, texto, ts }));
     const nivel = Math.max(1, ...motivos.map(m => m.n));

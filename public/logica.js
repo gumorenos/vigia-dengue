@@ -460,12 +460,12 @@
     const liq = porFecha(estado.liquidos);
     if (liq.length) {
       const dias = new Map();
-      for (const x of liq) {
+      for (const x of liq.filter(x => !x.noTolera)) { // «no pudo tomar» va en su propia lista
         const k = fechaLocal(x.ts);
         const antes = dias.get(k) || { ml: 0, sro: 0 };
         dias.set(k, { ts: x.ts, ml: antes.ml + x.ml, sro: antes.sro + (x.sro ? x.ml : 0) });
       }
-      L.push('', 'Líquidos tomados por día' + (f.metaLiquidos ? ` (meta indicada: ${f.metaLiquidos} mL)` : ''));
+      if (dias.size) L.push('', 'Líquidos tomados por día' + (f.metaLiquidos ? ` (meta indicada: ${f.metaLiquidos} mL)` : ''));
       for (const [k, v] of dias) {
         const d = diaEnfermedad(f.inicio, v.ts);
         L.push(`- ${d >= 1 ? 'D' + d + ' ' : ''}${k.slice(8)}/${k.slice(5, 7)}: ${v.ml} mL${v.sro ? ` (${v.sro} mL de suero oral)` : ''}`);

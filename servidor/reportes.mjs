@@ -117,8 +117,10 @@ export async function resumen(request, env) {
   await env.DB.prepare(TABLA).run();
   const { results } = await env.DB.prepare(`SELECT semana, departamento, distrito, COUNT(*) AS casos, SUM(alarma) AS alarmas
     FROM reportes GROUP BY semana, departamento, distrito HAVING COUNT(*) >= ? ORDER BY semana DESC, casos DESC LIMIT ?`).bind(minimo, MAXIMO_GRUPOS + 1).all();
+  /* Solo las semanas que se van a mostrar. */
   const { results: detalle } = await env.DB.prepare(`SELECT semana, departamento, distrito, edad, dia, COUNT(*) AS veces
-    FROM reportes GROUP BY semana, departamento, distrito, edad, dia`).all();
+    FROM reportes WHERE semana >= ? GROUP BY semana, departamento, distrito, edad, dia`)
+    .bind(results.length ? results[Math.min(results.length, MAXIMO_GRUPOS) - 1].semana : '').all();
   const clave = f => [f.semana, f.departamento, f.distrito].join('|');
   const porGrupo = new Map();
   for (const d of detalle) {

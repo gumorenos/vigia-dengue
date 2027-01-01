@@ -171,8 +171,12 @@
       ${fila('Orina', O, L.textoOrina)}
       ${fila('Flujo (mL/kg/h)', O, x => L.flujoUrinario(x.ml, f.peso, x.horas))}
       ${fila('Color', O, val('color'))}
-      ${fila('Líquidos (mL)', Q.map(dia => dia.length ? [{ ml: dia.reduce((s, x) => s + x.ml, 0) }] : []), x => x.ml)}
+      ${fila('Líquidos (mL)', Q.map(dia => [
+        ...(dia.some(x => !x.noTolera) ? [String(dia.reduce((s, x) => s + x.ml, 0))] : []),
+        ...dia.filter(x => x.noTolera).map(x => `No toleró ${L.horaLocal(x.ts)}`)
+      ]), x => x)}
       ${p.liquidos.some(x => x.sro) ? fila('De eso, suero oral (mL)', Q.map(dia => dia.some(x => x.sro) ? [{ ml: dia.reduce((s, x) => s + (x.sro ? x.ml : 0), 0) }] : []), x => x.ml) : ''}
+      ${(p.remedios || []).length ? fila('Remedios tomados', porDia(p.remedios), x => `${x.nombre}${x.mg ? ` ${x.mg} mg` : ''} ${L.horaLocal(x.ts)}`) : ''}
       ${fila('Signo de alarma', A, L.textoSenal)}
       ${fila('Hematocrito (%)', Lb, val('hto'))}${fila('Leucocitos', Lb, val('leu'))}${fila('Plaquetas', Lb, val('plt'))}
       ${fila('TGO / TGP', Lb, x => x.tgo != null || x.tgp != null ? `${x.tgo ?? '?'} / ${x.tgp ?? '?'}` : '')}
@@ -261,7 +265,7 @@
         fila('Orina (mL / horas)', O, x => x.nose ? 'no sabe' : x.ml == null ? 'sin medir' : hay(x.horas) ? `${x.ml} / ${x.horas}` : `${x.ml}`),
         fila('Flujo (mL/kg/h)', O, x => L.flujoUrinario(x.ml, f.peso, x.horas)),
         fila('Color de la orina', O, val('color')),
-        ['Líquidos (mL)', Q.map(x => x.length ? [String(x.reduce((s, y) => s + y.ml, 0)), ...x.filter(y => y.noTolera).map(y => `No toleró ${L.horaLocal(y.ts)}`)] : [])],
+        ['Líquidos (mL)', Q.map(x => [...(x.some(y => !y.noTolera) ? [String(x.reduce((s, y) => s + y.ml, 0))] : []), ...x.filter(y => y.noTolera).map(y => `No toleró ${L.horaLocal(y.ts)}`)])],
         ...(p.liquidos.some(x => x.sro) ? [['De eso, suero oral (mL)', Q.map(x => x.some(y => y.sro) ? [String(x.reduce((s, y) => s + (y.sro ? y.ml : 0), 0))] : [])]] : []),
         ...(p.remedios && p.remedios.length ? [fila('Remedios tomados', Rm, x => `${x.nombre}${x.mg ? ` ${x.mg} mg` : ''} ${L.horaLocal(x.ts)}`)] : []),
         fila('Signo de alarma', A, L.textoSenal)

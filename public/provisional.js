@@ -23,7 +23,7 @@
   /* El último análisis subió frente al anterior. Es progresivo si entre los dos
      pasaron 6 horas o más, o si el anterior ya había subido. */
   function hematocrito(estado, ahora) {
-    const htos = L.porFecha(estado.lab || []).filter(l => l.hto != null && l.ts <= ahora + 60000);
+    const htos = L.porFecha(estado.lab || []).filter(l => l.hto != null && L.yaPaso(l, ahora));
     const hto = htos[htos.length - 1], antes = htos[htos.length - 2], previo = htos[htos.length - 3];
     if (!antes || !(hto.hto > antes.hto)) return null;
     const progresivo = hto.ts - antes.ts >= HORAS_ENTRE_ANALISIS * HORA || !!(previo && antes.hto > previo.hto);
@@ -41,7 +41,7 @@
       salida.push({ id: 'hematocrito', nivel: h.progresivo ? 'rojo' : 'ambar', titulo: `Tu hematocrito subió: de ${h.antes.hto}% a ${h.hto.hto}%`,
         texto: h.progresivo ? 'Sigue subiendo entre un análisis y otro. Ve al hospital ahora.' : 'Muestra este análisis a tu médico hoy. Si no puedes, ve al hospital.', fuente: EPI });
     }
-    if ((estado.liquidos || []).some(x => x.noTolera && reciente(x) && x.ts <= ahora + 60000)) {
+    if ((estado.liquidos || []).some(x => x.noTolera && reciente(x) && L.yaPaso(x, ahora))) {
       salida.push({ id: 'no_tolera', nivel: 'rojo', titulo: 'No puedes tomar líquidos o los vomitas',
         texto: 'Ve al hospital ahora.', fuente: EPI });
     }
@@ -51,7 +51,7 @@
   /* Los avisos graves no se van solos porque pase el tiempo o llegue un dato
      mejor: siguen hasta que se anota que un médico atendió. */
   function anteriores(estado, ahora) {
-    const hasta = x => x.ts <= ahora + 60000;
+    const hasta = x => L.yaPaso(x, ahora);
     const visto = Math.max(0, ...(estado.atenciones || []).filter(a => a.atendido === 'si' && hasta(a)).map(a => a.ts));
     const edad = (estado.ficha || {}).edad;
     const actuales = new Set([...L.avisosGraves(estado, ahora), ...avisos(estado, ahora)].filter(a => a.nivel === 'rojo').map(a => a.id));
@@ -90,7 +90,7 @@
   /* Fases según la fiebre, no según el día. Los días 3 al 7 quedan como guía.
      La app no declara la recuperación: eso lo decide el médico. */
   function fase(estado, ahora) {
-    const hasta = x => x.ts <= ahora + 60000;
+    const hasta = x => L.yaPaso(x, ahora);
     const conFiebre = r => r.fiebre === 'si' || r.temp >= 38;
     const medidas = L.porFecha(estado.registros || []).filter(r => hasta(r) && (conFiebre(r) || r.fiebre === 'no'));
     const ultimaFiebre = medidas.filter(conFiebre).pop();
@@ -109,7 +109,7 @@
   const ES_PARACETAMOL = /paracetamol|acetaminofen|panadol/i;
   const ES_ANTIGRIPAL = /antigripal|gripe|resfri/i;
   function remediosDelDia(estado, ahora) {
-    const lista = L.porFecha(estado.remedios || []).filter(x => x.ts <= ahora + 60000 && ahora - x.ts < VENTANA);
+    const lista = L.porFecha(estado.remedios || []).filter(x => L.yaPaso(x, ahora) && ahora - x.ts < VENTANA);
     const solos = lista.filter(x => ES_PARACETAMOL.test(x.nombre) && !ES_ANTIGRIPAL.test(x.nombre));
     const antigripales = lista.some(x => ES_ANTIGRIPAL.test(x.nombre)) || ES_ANTIGRIPAL.test((estado.ficha || {}).medicamentos || '');
     return { lista, tomas: solos.length, mg: solos.reduce((s, x) => s + (x.mg || 0), 0), sinCantidad: solos.filter(x => !x.mg).length, doble: antigripales && solos.length > 0 };
@@ -121,7 +121,7 @@
     const h = hematocrito(estado, ahora);
     if (h && h.progresivo) salida.push({ n: 3, tipo: 'hematocrito seguido', texto: `Hematocrito que sigue subiendo: de ${h.antes.hto}% a ${h.hto.hto}%`, ts: h.hto.ts, clave: 'htop:' + (h.hto.id || h.hto.ts) });
     for (const x of estado.liquidos || []) {
-      if (x.noTolera && x.ts <= ahora + 60000) salida.push({ n: 3, tipo: 'no tolera', texto: 'No puede tomar líquidos o los vomita', ts: x.ts, clave: 'tolera:' + (x.id || x.ts) });
+      if (x.noTolera && L.yaPaso(x, ahora)) salida.push({ n: 3, tipo: 'no tolera', texto: 'No puede tomar líquidos o los vomita', ts: x.ts, clave: 'tolera:' + (x.id || x.ts) });
     }
     return salida;
   }
