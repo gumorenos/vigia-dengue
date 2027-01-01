@@ -11,8 +11,9 @@ const con = (cambios, edad = 30) => ({ ...L.vacio(), ...cambios, ficha: { ...L.v
 const ids = (e) => [...L.avisosGraves(e, ahora), ...P.avisos(e, ahora)].map(a => a.id);
 const pa = (pas, pad, hace = 1) => ({ id: 'p' + hace, ts: h(hace), pas, pad });
 
-test('en Node no hay dirección: las reglas en prueba quedan apagadas', () => {
-  assert.strictEqual(P.ACTIVO, false);
+test('en Node no hay dirección: lo del panel queda apagado y lo del paciente no', () => {
+  assert.strictEqual(P.PRUEBA, false);
+  assert.ok(L.EXTRA_DESTACADOS.includes(P.destacados));
 });
 test('sin datos no hay avisos', () => assert.deepStrictEqual(ids(con({})), []));
 test('presión máxima menor de 90 en adulto o sin edad', () => {
@@ -39,24 +40,36 @@ test('orina rojiza de las últimas 24 horas', () => {
   assert.deepStrictEqual(ids(con({ orina: [{ id: 'a', ts: h(30), color: 'Rojizo', ml: 100 }] })), []);
   assert.deepStrictEqual(ids(con({ orina: [{ id: 'a', ts: h(1), color: 'Marrón', ml: 100 }] })), []);
 });
-test('hematocrito: subida aislada se ve hoy; la progresiva manda ir ya', () => {
+test('el hematocrito no avisa al paciente: solo va en el resumen para el médico', () => {
   const an = (hace, hto) => ({ id: 'h' + hace, ts: h(hace), hto });
-  const ver = (...lab) => P.avisos(con({ lab }), ahora).map(x => [x.id, x.nivel]);
-  assert.deepStrictEqual(ver(an(5, 40), an(2, 44)), [['hematocrito', 'ambar']]);
-  assert.deepStrictEqual(ver(an(8, 40), an(2, 44)), [['hematocrito', 'rojo']], '6 horas entre uno y otro');
-  assert.deepStrictEqual(ver(an(5, 38), an(3, 40), an(2, 44)), [['hematocrito', 'rojo']], 'dos subidas seguidas');
-  assert.deepStrictEqual(ver(an(2, 44)), [], 'con un solo dato no se compara');
-  assert.deepStrictEqual(ver(an(30, 44), an(2, 40)), []);
+  for (const lab of [[an(5, 40), an(2, 44)], [an(8, 40), an(2, 44)], [an(40, 38), an(30, 44)]]) {
+    const e = con({ lab });
+    assert.deepStrictEqual(ids(e), []);
+    assert.deepStrictEqual(P.anteriores(e, ahora), []);
+  }
+  const lineas = lab => P.destacados(con({ lab }), ahora).map(x => x.texto).filter(t => /Hematocrito/.test(t));
+  assert.match(lineas([an(8, 40), an(2, 44)])[0], /Hematocrito que sigue subiendo: de 40% a 44%/);
+  assert.strictEqual(lineas([an(40, 38), an(30, 44)]).length, 1, 'sigue en el resumen aunque pase un día');
+  assert.deepStrictEqual(lineas([an(5, 40), an(2, 44)]), [], 'una subida aislada no');
+  assert.deepStrictEqual(lineas([an(2, 44)]), []);
 });
 
-test('lo grave sigue hasta que se anota que un médico atendió', () => {
+test('lo grave sigue hasta que un médico atendió y las ocho preguntas salen en No', () => {
   const registros = [pa(85, 50, 30), pa(110, 70, 1)];
   const ver = extra => P.anteriores(con({ registros, ...extra }), ahora).map(x => x.id);
+  const si = hace => [{ id: 'a', ts: h(hace), atendido: 'si' }];
+  const resp = (hace, cambios) => ({ id: 'c' + hace, ts: h(hace), respuestas: { ...Object.fromEntries(L.SIGNOS.map(s => [s.id, 'no'])), ...cambios } });
+  const uno = L.SIGNOS[3].id;
   assert.deepStrictEqual(ids(con({ registros })), [], 'la última medida está bien');
   assert.deepStrictEqual(ver(), ['presion_baja']);
-  assert.deepStrictEqual(ver({ atenciones: [{ id: 'a', ts: h(2), atendido: 'no' }] }), ['presion_baja']);
-  assert.deepStrictEqual(ver({ atenciones: [{ id: 'a', ts: h(40), atendido: 'si' }] }), ['presion_baja'], 'la atención fue antes');
-  assert.deepStrictEqual(ver({ atenciones: [{ id: 'a', ts: h(2), atendido: 'si' }] }), []);
+  assert.deepStrictEqual(ver({ atenciones: [{ id: 'a', ts: h(2), atendido: 'no' }], controles: [resp(1)] }), ['presion_baja']);
+  assert.deepStrictEqual(ver({ atenciones: si(40), controles: [resp(1)] }), ['presion_baja'], 'la atención fue antes');
+  assert.deepStrictEqual(ver({ atenciones: si(2) }), ['presion_baja'], 'faltan las preguntas');
+  assert.deepStrictEqual(ver({ atenciones: si(2), controles: [resp(3)] }), ['presion_baja'], 'respondidas antes de la atención');
+  assert.deepStrictEqual(ver({ atenciones: si(2), controles: [resp(1, { [uno]: 'si' })] }), ['presion_baja']);
+  assert.deepStrictEqual(ver({ atenciones: si(2), controles: [resp(1, { [uno]: 'nose' })] }), ['presion_baja']);
+  assert.deepStrictEqual(ver({ atenciones: si(2), controles: [{ id: 'c', ts: h(1), respuestas: { [uno]: 'no' } }] }), ['presion_baja'], 'incompletas');
+  assert.deepStrictEqual(ver({ atenciones: si(2), controles: [resp(1)] }), []);
 });
 test('lo que ya se avisa no se repite como anterior', () => {
   assert.deepStrictEqual(P.anteriores(con({ registros: [pa(85, 50, 1)] }), ahora), []);
@@ -120,15 +133,39 @@ test('la hoja y el texto para el médico llevan remedios y «no tolera»', () =>
   assert.match(L.resumenTexto(p, ahora), /No pudo tomar líquidos o los vomitó/);
 });
 
+const toma = mg => [{ id: 'a', ts: h(2), nombre: 'Paracetamol', mg }];
+const tope = (ficha, remedios) => P.topeParacetamol({ ...L.vacio(), remedios, ficha: { ...L.vacio().ficha, ...ficha } }, ahora);
+const NO_SE = { sinCalculo: true };
+
 test('tope de paracetamol: adultos de más de 50 kg a 3 g y niños a 60 mg por kilo', () => {
-  const toma = mg => [{ id: 'a', ts: h(2), nombre: 'Paracetamol', mg }];
-  const t = (mg, ficha) => P.topeParacetamol({ ...L.vacio(), remedios: toma(mg), ficha: { ...L.vacio().ficha, ...ficha } }, ahora);
+  const t = (mg, ficha) => tope(ficha, toma(mg));
   assert.strictEqual(t(2999, { edad: 40, peso: 70 }), null);
   assert.strictEqual(t(3000, { edad: 40, peso: 70 }).porKilo, false);
-  assert.strictEqual(t(3000, { edad: 40, peso: 50 }), null);
-  assert.strictEqual(t(3000, { edad: 40 }), null);
   assert.strictEqual(t(1200, { edad: 6, peso: 20 }).tope, 1200);
   assert.strictEqual(t(1199, { edad: 6, peso: 20 }), null);
-  assert.strictEqual(t(600, { edad: 0, edadMeses: 2, peso: 5 }), null);
-  assert.strictEqual(t(1200, { edad: 6, peso: 20, higado: true }), null);
+  assert.strictEqual(t(480, { edad: 0, edadMeses: 6, peso: 8 }).tope, 480);
+  assert.strictEqual(tope({ edad: 40, peso: 70 }, []), null, 'sin paracetamol anotado no dice nada');
+});
+
+test('paracetamol: donde el tope no aplica o no se puede calcular, no da cifra', () => {
+  for (const ficha of [{ edad: 40, peso: 50 }, { edad: 40, peso: 48 }, { edad: 40 }, { peso: 70 },
+    { edad: 0, peso: 8 }, { edad: 0, edadMeses: 2, peso: 5 }, { edad: 65, peso: 70 }]) {
+    assert.deepStrictEqual(tope(ficha, toma(500)), NO_SE, JSON.stringify(ficha));
+    assert.deepStrictEqual(tope(ficha, toma(4000)), NO_SE, JSON.stringify(ficha));
+  }
+  const riesgos = [{ dm: true }, { hta: true }, { gestante: true }, { obesidad: true }, { riesgoSocial: true }, { rinon: true }, { corazon: true },
+    { higado: true }, { coagulacion: true }, { defensas: true }, { anticoagulante: true }, { medicamentos: 'warfarina' }, { otro: 'cirrosis' }];
+  for (const r of riesgos) {
+    assert.deepStrictEqual(tope({ edad: 40, peso: 70, ...r }, toma(3000)), NO_SE, JSON.stringify(r));
+    assert.deepStrictEqual(tope({ edad: 6, peso: 20, ...r }, toma(1200)), NO_SE, JSON.stringify(r));
+  }
+});
+
+test('paracetamol: con un antigripal o una toma sin cantidad la suma no está completa', () => {
+  const ficha = { edad: 40, peso: 70 };
+  const gripe = { id: 'g', ts: h(1), nombre: 'Antigripal X' };
+  assert.deepStrictEqual(tope(ficha, [...toma(500), gripe]), NO_SE);
+  assert.deepStrictEqual(tope(ficha, [...toma(500), { id: 'b', ts: h(1), nombre: 'Panadol' }]), NO_SE);
+  assert.strictEqual(tope(ficha, [...toma(3000), gripe]).tope, 3000, 'si ya llegó, se avisa igual');
+  assert.match(P.destacados({ ...L.vacio(), remedios: [...toma(500), gripe] }, ahora).map(x => x.texto).join('\n'), /sin contar remedios para la gripe/);
 });

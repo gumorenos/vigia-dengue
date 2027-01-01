@@ -8,7 +8,7 @@
   'use strict';
   const nodo = typeof module !== 'undefined' && module.exports;
   const L = nodo ? require('./logica.js') : raiz.Logica;
-  /* Reglas en prueba: solo suman en la versión de prueba. */
+  /* El panel sigue en prueba: estas reglas solo suman ahí. */
   const P = nodo ? require('./provisional.js') : raiz.Provisional;
 
   const NIVELES = { 4: 'Emergencia', 3: 'Evaluación inmediata', 2: 'Prioritaria hoy', 1: 'Seguimiento programado' };
@@ -78,7 +78,7 @@
     if (L.exposicionLepto(f.exposicion)) sumar(2, 'lepto', 'Posible exposición a leptospirosis', null, 'lepto:' + (f.exposicion.ts || 0));
     const riesgo = L.motivosRiesgo(f);
     if (riesgo.length) sumar(2, 'riesgo', 'Grupo de riesgo: ' + riesgo.join(', '));
-    if (P && P.ACTIVO) salida.push(...P.graves(estado, ahora));
+    if (P && P.PRUEBA) salida.push(...P.graves(estado, ahora));
     /* No suben el nivel: son datos que conviene mirar. */
     const sinIr = L.textoCitaVencida(estado, ahora);
     if (sinIr) sumar(1, 'cita', sinIr);

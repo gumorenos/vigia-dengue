@@ -1,12 +1,12 @@
-/* Reglas en prueba, por validar por un médico. Solo se encienden en la dirección
-   de prueba (staging) y en la computadora de quien desarrolla: en la app
-   publicada no se muestran. Cada cifra sale de una fuente; donde no hay fuente,
-   no hay regla. Más en docs/reglas-revision-medica.md */
+/* Reglas que falta que apruebe un médico: la app lo dice en cada aviso. Cada
+   cifra sale de una fuente; donde no hay fuente, no hay regla. Lo que suman al
+   panel del médico solo corre en la versión de prueba (PRUEBA).
+   Más en docs/reglas-revision-medica.md */
 (function (raiz) {
   'use strict';
   const L = typeof module !== 'undefined' && module.exports ? require('./logica.js') : raiz.Logica;
   const host = raiz.location ? raiz.location.hostname : '';
-  const ACTIVO = ['vigia-dengue-staging.pages.dev', 'localhost', '127.0.0.1'].includes(host);
+  const PRUEBA = ['vigia-dengue-staging.pages.dev', 'localhost', '127.0.0.1'].includes(host);
 
   const VENTANA = 24 * 3600000;
   /* Las cifras que usan estos avisos y el orden del panel (gravedad.js). */
@@ -30,17 +30,13 @@
     return { hto, antes, progresivo };
   }
 
-  /* Avisos de las últimas 24 horas que siguen en prueba. Los de presión, llenado,
-     orina rojiza y transaminasas ya están en la app publicada (logica.js). */
+  /* Avisos de las últimas 24 horas que se suman a los de logica.js. El
+     hematocrito no avisa al paciente: el médico lo reservó al personal de salud,
+     así que solo va en el resumen. */
   function avisos(estado, ahora) {
     const salida = [];
     const reciente = x => x && ahora - x.ts < VENTANA;
 
-    const h = hematocrito(estado, ahora);
-    if (h && reciente(h.hto)) {
-      salida.push({ id: 'hematocrito', nivel: h.progresivo ? 'rojo' : 'ambar', titulo: `Tu hematocrito subió: de ${h.antes.hto}% a ${h.hto.hto}%`,
-        texto: h.progresivo ? 'Sigue subiendo entre un análisis y otro. Ve al hospital ahora.' : 'Muestra este análisis a tu médico hoy. Si no puedes, ve al hospital.', fuente: EPI });
-    }
     if ((estado.liquidos || []).some(x => x.noTolera && reciente(x) && L.yaPaso(x, ahora))) {
       salida.push({ id: 'no_tolera', nivel: 'rojo', titulo: 'No puedes tomar líquidos o los vomitas',
         texto: 'Ve al hospital ahora.', fuente: EPI });
@@ -48,11 +44,20 @@
     return salida;
   }
 
+  /* Hora de la última atención después de la cual se volvieron a responder las
+     ocho preguntas de alarma, todas con No. */
+  function atendidoYRevisado(estado, ahora) {
+    const hasta = x => L.yaPaso(x, ahora);
+    const limpio = Math.max(0, ...(estado.controles || []).filter(c => hasta(c) && L.SIGNOS.every(s => (c.respuestas || {})[s.id] === 'no')).map(c => c.ts));
+    return Math.max(0, ...(estado.atenciones || []).filter(a => a.atendido === 'si' && hasta(a) && a.ts <= limpio).map(a => a.ts));
+  }
+
   /* Los avisos graves no se van solos porque pase el tiempo o llegue un dato
-     mejor: siguen hasta que se anota que un médico atendió. */
+     mejor: siguen hasta que se anota que un médico atendió y, después, se
+     responde No a las ocho preguntas. */
   function anteriores(estado, ahora) {
     const hasta = x => L.yaPaso(x, ahora);
-    const visto = Math.max(0, ...(estado.atenciones || []).filter(a => a.atendido === 'si' && hasta(a)).map(a => a.ts));
+    const visto = atendidoYRevisado(estado, ahora);
     const edad = (estado.ficha || {}).edad;
     const actuales = new Set([...L.avisosGraves(estado, ahora), ...avisos(estado, ahora)].filter(a => a.nivel === 'rojo').map(a => a.id));
     const ultimos = {};
@@ -75,11 +80,6 @@
       if (o.ml === 0 && o.horas >= 6) sumar('orina_cero', o, '6 horas o más sin orinar');
     }
     for (const x of estado.liquidos || []) if (x.noTolera) sumar('no_tolera', x, 'No podías tomar líquidos o los vomitabas');
-    const htos = L.porFecha(estado.lab || []).filter(l => l.hto != null && hasta(l));
-    htos.forEach((h, i) => {
-      const r = hematocrito({ lab: htos.slice(0, i + 1) }, ahora);
-      if (r && r.progresivo) sumar('hematocrito', h, `Hematocrito que subía: ${r.antes.hto}% a ${h.hto}%`);
-    });
     return Object.values(ultimos).sort((a, b) => b.ts - a.ts);
   }
 
@@ -116,19 +116,26 @@
     return { lista, tomas: solos.length, mg: solos.reduce((s, x) => s + (x.mg || 0), 0), sinCantidad: solos.filter(x => !x.mg).length, doble: antigripales && solos.length > 0 };
   }
 
-  /* Aviso de tope de paracetamol: 3 g en 24 horas en adultos de más de 50 kg y
-     60 mg por kilo en niños de 3 meses a más. Lo dio un médico que revisó la app.
-     Sin peso, con menos de 3 meses o en adultos de 50 kg o menos no se calcula;
-     en niños con mal del hígado tampoco. No es permiso para llegar a la cifra. */
+  /* Aviso de tope de paracetamol: 3 g en 24 horas en adultos de más de 50 kg sin
+     factores de riesgo y 60 mg por kilo en niños de 3 meses a más. Lo dio un
+     médico que revisó la app. Fuera de eso, o si la suma está incompleta, la app
+     no da cifra: dice que no puede calcularlo. No es permiso para llegar a la cifra. */
   const TOPE = { adultoMg: 3000, pesoAdulto: 50, ninoMgKg: 60, minMeses: 3, adulto: 18 };
   function topeParacetamol(estado, ahora) {
     const f = estado.ficha || {};
-    const { mg } = remediosDelDia(estado, ahora);
-    if (!mg || f.edad == null || !f.peso) return null;
-    if (f.edad >= TOPE.adulto) return f.peso > TOPE.pesoAdulto && mg >= TOPE.adultoMg ? { mg, tope: TOPE.adultoMg, porKilo: false } : null;
-    if (f.higado || (f.edadMeses != null && f.edadMeses < TOPE.minMeses)) return null;
-    const tope = Math.round(TOPE.ninoMgKg * f.peso);
-    return mg >= tope ? { mg, tope, porKilo: true } : null;
+    const r = remediosDelDia(estado, ahora);
+    if (!r.tomas) return null;
+    const sinCalculo = { sinCalculo: true };
+    if (f.edad == null || !f.peso) return sinCalculo;
+    const adulto = f.edad >= TOPE.adulto;
+    /* En niños, tener menos de un año no impide calcular desde los 3 meses. */
+    if (L.motivosRiesgo(f).some(m => adulto || m !== 'menos de 1 año')) return sinCalculo;
+    if (adulto && !(f.peso > TOPE.pesoAdulto)) return sinCalculo;
+    if (f.edad < 1 && !(f.edadMeses >= TOPE.minMeses)) return sinCalculo;
+    const tope = adulto ? TOPE.adultoMg : Math.round(TOPE.ninoMgKg * f.peso);
+    if (r.mg >= tope) return { mg: r.mg, tope, porKilo: !adulto };
+    /* Bajo el tope solo vale si se sumó todo lo que trae paracetamol. */
+    return r.sinCantidad || r.doble ? sinCalculo : null;
   }
 
   /* Lo que el panel del médico suma en la versión de prueba. */
@@ -153,8 +160,11 @@
     else if (f && f.tipo === 'sin_datos') sumar('fiebre', 'Tuvo fiebre y no hay temperatura anotada en las últimas 24 horas');
     for (const a of avisos(estado, ahora).filter(a => a.nivel === 'rojo')) sumar('dato', a.titulo);
     for (const a of anteriores(estado, ahora)) sumar('dato', `Antes, sin atención anotada: ${a.texto} (${fecha(a.ts)})`);
+    const htos = L.porFecha(estado.lab || []).filter(l => l.hto != null && L.yaPaso(l, ahora));
+    const subida = htos.map((l, i) => hematocrito({ lab: htos.slice(0, i + 1) }, ahora)).filter(h => h && h.progresivo).pop();
+    if (subida && subida.hto.ts > atendidoYRevisado(estado, ahora)) sumar('dato', `Hematocrito que sigue subiendo: de ${subida.antes.hto}% a ${subida.hto.hto}% (${fecha(subida.hto.ts)})`);
     const r = remediosDelDia(estado, ahora);
-    if (r.lista.length) sumar('remedio', 'Remedios en las últimas 24 horas: ' + r.lista.map(x => `${x.nombre}${x.mg ? ` ${x.mg} mg` : ''}`).join(', ') + (r.mg ? `. Paracetamol: ${r.mg} mg${r.sinCantidad ? ', sin contar tomas sin cantidad' : ''}` : ''));
+    if (r.lista.length) sumar('remedio', 'Remedios en las últimas 24 horas: ' + r.lista.map(x => `${x.nombre}${x.mg ? ` ${x.mg} mg` : ''}`).join(', ') + (r.mg ? `. Paracetamol: ${r.mg} mg${r.sinCantidad ? ', sin contar tomas sin cantidad' : ''}${r.doble ? ', sin contar remedios para la gripe' : ''}` : ''));
     return salida;
   }
 
@@ -162,15 +172,13 @@
   const NOTA_ALTA = 'Que se vaya la fiebre no basta. Para dar de alta, la OPS pide, entre otras cosas, 48 horas sin fiebre y sin remedios para la fiebre. Lo decide tu médico.';
   const SANGRADO_EXTRA = ' También sangre en la orina o heces negras.';
 
-  if (ACTIVO) {
-    const s = L.SIGNOS.find(x => x.id === 'sangrado');
-    if (s && !s.ayuda.endsWith(SANGRADO_EXTRA)) s.ayuda += SANGRADO_EXTRA;
-    /* El dictado pregunta por lo mismo que la ayuda. */
-    L.EXTRA_DESTACADOS.push(destacados);
-    L.MENCIONES.push(['sangrado', /heces (muy )?negras|(popo|caca|deposicion(es)?) (muy )?negr[ao]s?/]);
-  }
+  const sangrado = L.SIGNOS.find(x => x.id === 'sangrado');
+  if (sangrado && !sangrado.ayuda.endsWith(SANGRADO_EXTRA)) sangrado.ayuda += SANGRADO_EXTRA;
+  /* El dictado pregunta por lo mismo que la ayuda. */
+  L.EXTRA_DESTACADOS.push(destacados);
+  L.MENCIONES.push(['sangrado', /heces (muy )?negras|(popo|caca|deposicion(es)?) (muy )?negr[ao]s?/]);
 
-  const api = { ACTIVO, CIFRAS, avisos, anteriores, fase, remediosDelDia, topeParacetamol, TOPE, graves, NOTA_ALTA, destacados, SANGRADO_EXTRA, FUENTES: { NTS, OPS, CDC, EPI } };
+  const api = { PRUEBA, CIFRAS, avisos, anteriores, fase, remediosDelDia, topeParacetamol, TOPE, graves, NOTA_ALTA, destacados, SANGRADO_EXTRA, FUENTES: { NTS, OPS, CDC, EPI } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Provisional = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -92,13 +92,11 @@ Fuente: cartilla, más NTS 211 en lo del metamizol y las 6 horas. El suero oral,
 
 ## H. Cifras que se anotan y no avisan
 
-Esto describe la app publicada. En la versión de prueba, algunas ya avisan: ver la sección N.
+Algunas cifras ya avisan: ver la sección N. Lo demás de esta sección se guarda sin aviso.
 
-La temperatura, el pulso, la presión, el llenado capilar, el flujo urinario, el hematocrito, los leucocitos, las plaquetas, TGO, TGP y NS1, IgM o PCR se guardan y se grafican, **sin ningún aviso**. La app dice: «Los gráficos solo muestran lo que anotaste. No dicen si un número está bien o mal.»
+La temperatura, el pulso, el flujo urinario, el hematocrito, los leucocitos, las plaquetas y NS1, IgM o PCR se guardan y se grafican, sin decir si un número está bien o mal.
 
-Tampoco avisa el color de la orina, aunque se anote «Rojizo» o «Marrón».
 
-Eso significa que un paciente puede anotar plaquetas muy bajas, un hematocrito que sube o un llenado capilar lento y la app no le dirá nada. No pusimos umbrales porque no nos toca decidirlos.
 
 | Cifra | ¿Debe avisar? | Desde qué valor y qué debe decir |
 | --- | --- | --- |
@@ -157,9 +155,9 @@ No fue una revisión regla por regla. Falta validarlos.
 | M4. Signo de alarma | «No esperes tu cita ni que confirmen que es dengue.» Ofrece llamar al 106, buscar hospitales en el mapa y ver las camas de dengue que reporta el Minsa, con aviso de que pueden no estar al día. | ☐ De acuerdo ☐ Cambiar |
 | M5. Prevención, hasta el día 10 | «Mosquitero de día y de noche, repelente para ti y tu familia, y sin agua estancada.» | ☐ De acuerdo ☐ Cambiar |
 
-## N. Reglas en prueba (solo en la versión de prueba)
+## N. Reglas publicadas que falta validar
 
-No están en la app publicada. Los avisos miran la última medida de las últimas 24 horas; N9 los mantiene después. Falta validarlas.
+Están en la app publicada desde el 01/01/2027, con la nota de que falta que un médico las apruebe. Los avisos miran la última medida de las últimas 24 horas; N9 los mantiene después.
 
 | Cuándo | Qué dice la app | Fuente | Su decisión |
 | --- | --- | --- | --- |
@@ -167,15 +165,17 @@ No están en la app publicada. Los avisos miran la última medida de las última
 | N2. Las dos cifras de presión con 20 o menos de diferencia, a cualquier edad | «Ve al hospital ahora» | NTS 211 | ☐ De acuerdo ☐ Cambiar |
 | N3. Llenado capilar de más de 2 segundos | «Ve al hospital ahora» | NTS 211 | ☐ De acuerdo ☐ Cambiar |
 | N4. Orina «Rojizo» | «Puede ser sangre. Ve al hospital ahora» | Guía de bolsillo del CDC | ☐ De acuerdo ☐ Cambiar |
-| N5. Hematocrito más alto que el anterior, por poco que sea | «Muestra este análisis a tu médico hoy. Si no puedes, ve al hospital». Si hay 6 horas o más entre los dos análisis, o es la segunda subida seguida: «Sigue subiendo. Ve al hospital ahora» | NTS 211 y respuesta del epidemiólogo. ¿Desde qué subida? ¿Se entendió bien lo de las 6 horas? | ☐ De acuerdo ☐ Cambiar |
+| N5. Hematocrito que sigue subiendo (6 horas o más entre los dos análisis, o segunda subida seguida) | No avisa al paciente. Sale en el resumen para el médico, y en el panel de la versión de prueba | Respuesta del epidemiólogo: lo reservó al personal de salud | ☐ De acuerdo ☐ Cambiar |
 | N6. Ya bajó la fiebre | «Para dar de alta, la OPS pide, entre otras cosas, 48 horas sin fiebre y sin remedios para la fiebre. Lo decide tu médico.» | Guía de la OPS | ☐ De acuerdo ☐ Cambiar |
 | N7. Ayuda del signo «Sangrado» | Suma «sangre en la orina o heces negras» | Guía de bolsillo del CDC | ☐ De acuerdo ☐ Cambiar |
 | N8. Al anotar la temperatura | «Si ya tomas un remedio recetado, pregunta antes de dejarlo» | Equipo | ☐ De acuerdo ☐ Cambiar |
-| N9. Presión baja o junta, llenado lento, orina rojiza, 6 horas sin orinar, no tolerar líquidos o hematocrito que sigue subiendo, aunque luego salga normal | «Antes anotaste algo grave»: sigue en Hoy hasta que se anote una atención posterior | Respuesta del epidemiólogo. ¿Quién puede darlo por resuelto? | ☐ De acuerdo ☐ Cambiar |
+| N9. Presión baja o junta, llenado lento, orina rojiza, 6 horas sin orinar o no tolerar líquidos, aunque luego salga normal | «Antes anotaste algo grave»: sigue en Hoy hasta que se anote una atención y, después, se respondan No las ocho preguntas de alarma | Respuesta del epidemiólogo. ¿Quién puede darlo por resuelto? | ☐ De acuerdo ☐ Cambiar |
 | N10. Fases según la fiebre | Fiebre; «la fiebre bajó: momento de más cuidado» desde la segunda medida sin fiebre, con las horas desde la última fiebre o remedio y «las primeras 24 a 48 horas son las de más peligro». Con una sola medida, o sin datos de 24 horas, no da la fiebre por bajada. Nunca dice que pasó el peligro | Respuesta del epidemiólogo | ☐ De acuerdo ☐ Cambiar |
-| N11. «¿Tomaste un remedio?» | Anota nombre, mg y hora; suma el paracetamol de 24 horas; avisa si un antigripal puede repetirlo y si hay mal del hígado. No pone dosis máxima | Respuesta del epidemiólogo | ☐ De acuerdo ☐ Cambiar |
+| N11. «¿Tomaste un remedio?» | Anota nombre, mg y hora; suma el paracetamol de 24 horas; avisa si un antigripal puede repetirlo y si hay mal del hígado | Respuesta del epidemiólogo | ☐ De acuerdo ☐ Cambiar |
 | N12. Al anotar líquidos | «Prepara el suero como dice el envase y tómalo en poquitos y seguido» | Respuesta del epidemiólogo | ☐ De acuerdo ☐ Cambiar |
 | N13. «No puedo tomar o lo vomito» | «Ve al hospital ahora» | Respuesta del epidemiólogo | ☐ De acuerdo ☐ Cambiar |
+| N14. Paracetamol en 24 horas | Al llegar a 3 g (adultos de más de 50 kg sin factores de riesgo) o a 60 mg por kilo (niños de 3 meses a más): «No des ni tomes más sin preguntar a un médico». Con algún factor de riesgo, adultos de 50 kg o menos, sin edad o peso, menores de 3 meses, o con la suma incompleta (antigripal o toma sin cantidad): no da cifra y manda preguntar al médico | Médico que revisó la app | ☐ De acuerdo ☐ Cambiar |
+| N15. Suero casero, si no hay sobre | 1 litro de agua limpia, 6 cucharaditas rasas de azúcar y media de sal; se bota a las 24 horas; para un bebé, preguntar antes | Receta habitual de la OMS/OPS | ☐ De acuerdo ☐ Cambiar |
 
 Sin regla, porque no hallamos una cifra oficial que podamos aplicar: plaquetas, pulso, temperatura, flujo urinario, leucocitos, TGO, TGP, orina «Marrón», presión mínima y presión máxima en niños.
 
@@ -185,7 +185,7 @@ Sin regla, porque no hallamos una cifra oficial que podamos aplicar: plaquetas, 
 - No comprobamos si hay una versión de la norma más nueva que la que leímos.
 - Las preguntas de leptospirosis, el torniquete y la traducción al inglés están pendientes de revisión.
 - La lista de medicamentos y lo que entiende el dictado están incompletos.
-- La app no calcula el alta. La publicada no cuenta horas sin fiebre; la de prueba sí (N10).
+- La app cuenta las horas sin fiebre ni remedios (N10), pero no calcula el alta.
 - No se ha probado con pacientes.
 
 ## Comentarios

@@ -215,8 +215,8 @@
     const porRevisar = todoNo && (L.estadoFiebre(p, ahora).tipo === 'revisar' || !!(temp && L.fiebreDudosa(temp, p.registros)));
     const respondioNo = todoNo ? `Respondió No a las ${L.SIGNOS.length} preguntas el ${cuandoPdf(control.ts)}` : '';
     /* Lo grave anotado después de ese control manda sobre el «Ninguno». */
-    const enPrueba = raiz.Provisional && raiz.Provisional.ACTIVO ? raiz.Provisional.graves(p, ahora).map(g => ({ ts: g.ts, titulo: g.texto })) : [];
-    const despues = todoNo ? [...new Set([...L.datosGraves(p, ahora), ...enPrueba].filter(g => g.ts > control.ts).sort((a, b) => b.ts - a.ts)
+    const sinAprobar = raiz.Provisional ? raiz.Provisional.graves(p, ahora).map(g => ({ ts: g.ts, titulo: g.texto })) : [];
+    const despues = todoNo ? [...new Set([...L.datosGraves(p, ahora), ...sinAprobar].filter(g => g.ts > control.ts).sort((a, b) => b.ts - a.ts)
       .map(g => g.titulo.replace(/^Anotaste /, '')))] : [];
     const cajaAlarma = alarmas.length
       ? { titulo: 'Signos de alarma', valor: `Sí, ${alarmas.length}`, detalle: 'Ver la lista de abajo', alerta: true }

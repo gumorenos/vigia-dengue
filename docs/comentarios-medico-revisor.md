@@ -96,7 +96,7 @@ Lo que repite del primer comentario se remite a la sección 1.
 - **Pide:** que un aviso grave siga hasta que se anote la atención, aunque luego salga una cifra normal o se cierre la pantalla.
 - **Ya está:** en las dos, la señal de alarma anotada mantiene la pantalla roja hasta que la persona la borre como error. En el panel del médico los avisos siguen hasta darlos por resueltos (en producción el panel está cerrado; en prueba hay una muestra).
 - **Desde el 01/01/2027, en las dos:** presión baja o con cifras juntas, llenado lento, orina rojiza y TGO o TGP de 1000 o más se avisan en Hoy durante 24 horas.
-- **Solo prueba:** esos avisos, 6 horas sin orinar, no poder tomar líquidos y el hematocrito que sigue subiendo se quedan en Hoy hasta que se anote una atención.
+- **También en las dos (01/01):** esos avisos, 6 horas sin orinar y no poder tomar líquidos se quedan en Hoy hasta que se anote una atención y, después, se respondan No las ocho preguntas.
 - **Falta:** confirmar cuáles son graves y quién puede dar por resuelto un aviso; después, pasarlo a producción.
 - **Por qué:** confirmación.
 
@@ -202,8 +202,8 @@ Lo que repite del primer comentario se remite a la sección 1.
 ### 3.7 Medicamentos y cuidados
 
 - **Pide:** anotar paracetamol (presentación, dosis, hora y total en 24 horas), avisar si se repite en antigripales o hay mal del hígado; tratar el metamizol según la norma sin igualarlo a los antiinflamatorios; no mandar a suspender tratamientos propios.
-- **Ya está:** en las dos, las advertencias, el metamizol y los cuidados en casa. Solo prueba: registro de cada remedio con hora y mg, total de paracetamol en 24 horas, aviso si puede estar repetido en un antigripal o hay mal del hígado y «si ya tomas un remedio recetado, pregunta antes de dejarlo».
-- **Falta:** la presentación del paracetamol, una dosis máxima (desde el 01/01/2027 hay en prueba un aviso, ver 4.6) y pasar esto a producción.
+- **Ya está:** en las dos, las advertencias, el metamizol y los cuidados en casa. Desde el 01/01 también en las dos: registro de cada remedio con hora y mg, total de paracetamol en 24 horas, aviso si puede estar repetido en un antigripal o hay mal del hígado y «si ya tomas un remedio recetado, pregunta antes de dejarlo».
+- **Falta:** la presentación del paracetamol y que un médico apruebe el aviso de tope (ver 4.6).
 - **Por qué:** confirmación.
 
 ### 3.8 Leptospirosis
@@ -228,10 +228,10 @@ Lo que repite del primer comentario se remite a la sección 1.
 | En niños, usar cifras por edad | Falta (confirmación) |
 | Sin edad anotada, preguntarla sin demorar el aviso | Parcial: avisa igual, no la pregunta (sin programar) |
 | Orina bajo 0,5 mL/kg/h sostenida: ir ya | Falta (confirmación) |
-| Orina rojiza: ir ya | En las dos (24 horas); en prueba se queda hasta anotar la atención; el panel la marca |
+| Orina rojiza: ir ya | En las dos; se queda hasta anotar la atención y responder No a las ocho preguntas; el panel la marca |
 | Orina marrón que sigue: valorar el mismo día | Solo en el panel |
-| Hematocrito que sube: ver hoy; si sigue subiendo, ir ya | Solo prueba: «muestra hoy», o «ve ya» si sigue subiendo |
-| Subida seguida medida con 6 h de diferencia | Solo prueba: «ve ya» si sube entre dos análisis separados 6 h o más, o dos veces seguidas (confirmar si se entendió bien) |
+| Hematocrito que sube: ver hoy; si sigue subiendo, ir ya | Sin aviso al paciente; si sigue subiendo, sale en el resumen para el médico y en el panel de prueba |
+| Subida seguida medida con 6 h de diferencia | Se usa en el resumen y en el panel de prueba (confirmar si se entendió bien) |
 | Plaquetas y leucocitos como tendencia, sin clasificar por una cifra | En las dos: gráfico de plaquetas y lista de leucocitos |
 | TGO o TGP de 1000 o más: ir ya | En las dos y en el panel, con la nota de que falta que un médico lo apruebe |
 | Pulso según la edad | La app no avisa por pulso |
@@ -305,7 +305,7 @@ Su recomendación final: lanzar primero una versión beta en la que los datos so
 | Lo que pide | Hoy en la app |
 | --- | --- |
 | Anticoagulantes y antiagregantes: evaluación médica prioritaria | Solo suman un factor de riesgo |
-| Un aviso grave sigue hasta anotar la atención y volver a evaluar; si hay síntomas, se mantiene | En producción los avisos por cifras duran 24 horas; en prueba cualquier atención los cierra |
+| Un aviso grave sigue hasta anotar la atención y volver a evaluar; si hay síntomas, se mantiene | Se cierra con una atención seguida de las ocho preguntas en No, en las dos (01/01) |
 | Separar emergencias de signos de alarma | Una sola pantalla roja «Ve al hospital» |
 | Leptospirosis: exposición del último mes, inundaciones y orina de animales; ir al hospital también si cuesta respirar u orina mucho menos | Pregunta por «las últimas semanas»; en esa pantalla solo la piel u ojos amarillos mandan al hospital |
 | Floreros y bebederos cada tres días | «Cada semana» |
@@ -390,6 +390,13 @@ Su recomendación final: lanzar primero una versión beta en la que los datos so
 - El recuadro «Por confirmar con un médico» ya usa la referencia de orina de la NTS 211 y deja para el personal de salud los signos que indicó.
 - Fecha de nacimiento para menores de 2 años; los meses se calculan solos. La fecha no se envía al panel del médico.
 - El resumen para el médico (texto y hoja) empieza con lo importante: avisos, remedios y, en la prueba, horas desde la última fiebre.
+
+**Publicado en las dos versiones (01/01, tarde)**
+
+- Paracetamol, suero casero, horas sin fiebre, «Lo de hoy», resumen con lo importante primero y «Avisar a mi familia», marcados como sin aprobar cuando son reglas médicas.
+- Donde el tope de paracetamol no aplica o la suma está incompleta, la app no da cifra.
+- El aviso de lo grave anterior se quita solo con una atención y, después, las ocho preguntas en No.
+- El hematocrito ya no avisa al paciente: queda en el resumen para el médico.
 
 **Sin hacer**
 
