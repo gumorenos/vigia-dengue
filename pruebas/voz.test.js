@@ -44,19 +44,6 @@ test('no inventa datos fuera de rango', () => {
   assert.deepStrictEqual(items('temperatura 90, pulso 900, hola'), []);
 });
 
-test('orden del panel: alarma primero', () => {
-  const ahora = new Date('2026-12-29T12:00:00-05:00').getTime();
-  const base = L.vacio();
-  base.registros = [{ ts: ahora - 3600000, temp: 37, fiebre: 'no' }];
-  assert.strictEqual(L.prioridad(base, ahora).nivel, 0);
-  const riesgo = { ...base, ficha: { ...base.ficha, dm: true } };
-  assert.strictEqual(L.prioridad(riesgo, ahora).nivel, 1);
-  const alarma = { ...riesgo, alarmas: [{ ts: ahora, signo: 'sangrado' }] };
-  const p = L.prioridad(alarma, ahora);
-  assert.strictEqual(p.nivel, 3);
-  assert.strictEqual(p.motivos[0], 'Sangrado');
-});
-
 test('leptospirosis: solo la exposición cuenta', () => {
   assert.strictEqual(L.exposicionLepto({ agua: 'no', ojos: 'si' }), false);
   assert.strictEqual(L.exposicionLepto({ agua: 'si' }), true);

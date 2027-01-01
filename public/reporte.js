@@ -9,7 +9,8 @@
   /* Para encenderlo de verdad: PRODUCCION = true y poner quién responde por los datos.
      Antes, los pasos de docs/reportes-anonimos.md */
   const PRODUCCION = false;
-  const RESPONSABLE = '';
+  const RESPONSABLE = 'Gustavo Moreno Salazar';
+  const CORREO = 'gumorenos@gmail.com';
   const host = raiz.location ? raiz.location.hostname : '';
   const PRUEBA = host === HOST_PRUEBA;
   const ACTIVO = PRUEBA || (PRODUCCION && host === HOST_PRODUCCION);
@@ -40,7 +41,7 @@
     };
   }
 
-  const api = { ACTIVO, PRUEBA, PRODUCCION, RESPONSABLE, HOST_PRUEBA, HOST_PRODUCCION, EDADES, DIAS, rangoEdad, semana, armar };
+  const api = { ACTIVO, PRUEBA, PRODUCCION, RESPONSABLE, CORREO, HOST_PRUEBA, HOST_PRODUCCION, EDADES, DIAS, rangoEdad, semana, armar };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Reporte = api;
 })(typeof window !== 'undefined' ? window : globalThis);

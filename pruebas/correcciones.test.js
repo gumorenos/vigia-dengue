@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const L = require('../public/logica.js');
+const G = require('../public/gravedad.js');
 const D = require('../public/datos.js');
 
 const DIA = 86400000;
@@ -18,7 +19,7 @@ test('39 °C marcado como sin fiebre no tranquiliza: pide revisar', () => {
   assert.strictEqual(h.fiebre.tipo, 'revisar');
   assert.strictEqual(h.nivel, 'ambar');
   assert.match(h.detalle, /39 °C.*no tienes fiebre/);
-  assert.ok(L.prioridad(p, AHORA).motivos.some(m => /no coinciden/.test(m)));
+  assert.ok(G.clasificar(p, AHORA).motivos.some(m => /no coinciden/.test(m.texto)));
   assert.match(L.resumenTexto(p, AHORA), /sin fiebre \(revisar/);
   assert.match(D.csv(p), /No \(revisar\)/);
 });
@@ -42,7 +43,7 @@ test('«La fiebre bajó» sale solo el día en que pasó de Sí a No', () => {
   const p = paciente([si, no, hoy]);
   assert.strictEqual(L.estadoFiebre(p, AHORA).tipo, 'despues');
   assert.match(L.estadoHoy(p, AHORA).titulo, /Sigue vigilando/);
-  assert.ok(!L.prioridad(p, AHORA).motivos.includes('La fiebre bajó hoy'));
+  assert.ok(!G.clasificar(p, AHORA).motivos.some(m => m.texto === 'La fiebre bajó hoy'));
 });
 
 test('un No contradictorio de ayer no cuenta como el día en que bajó', () => {
@@ -64,7 +65,7 @@ test('una copia sin la señal pero con el Sí sigue avisando', () => {
   p.alarmas = [];
   const leido = D.leerCopia(D.copia(librito(p), AHORA)).pacientes[0];
   assert.strictEqual(L.estadoHoy(leido, AHORA).nivel, 'rojo');
-  assert.strictEqual(L.prioridad(leido, AHORA).nivel, 3);
+  assert.strictEqual(G.clasificar(leido, AHORA).nivel, 3);
   assert.match(L.resumenTexto(leido, AHORA), /Sangrado.*revisar|revisar: falta la señal/);
   assert.match(D.csv(leido), /falta la señal/);
   L.quitarSenal(leido, L.senales(leido)[0], AHORA);

@@ -1,5 +1,16 @@
-# Cloudflare Pages: entorno de staging. Solo se publica la carpeta public/.
+# Cloudflare Pages: la web pública. Solo se publica la carpeta public/.
 # El comando de compilación solo corre las pruebas; si fallan, no se publica.
-name = "vigia-dengue-staging"
+name = "vigia-dengue"
 pages_build_output_dir = "public"
 compatibility_date = "2026-12-01"
+
+# Consultorio real: el paciente comparte con permiso y el médico entra con la clave.
+# Queda cerrado mientras el dueño no ponga VIGIA_CLAVE_MEDICO como secreto en
+# Cloudflare (no va aquí). La base guarda datos de salud: no es la de pruebas.
+[vars]
+CONSULTORIO = "on"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "vigia-dengue-consultorio"
+database_id = "6a105e40-d6b1-4567-91ce-f0f32fdc2ea0"
