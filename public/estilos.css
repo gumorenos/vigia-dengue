@@ -84,7 +84,7 @@ svg.icono { width: 22px; height: 22px; flex: none; fill: none; stroke: currentCo
 
 /* Aviso de que no está validada */
 .aviso-medico { margin: 0 -20px; background: var(--amarillo); color: var(--sobre-amarillo); padding: 8px 20px; font-size: 0.8438rem; line-height: 1.35; font-weight: 600; }
-.aviso-medico a { font-weight: 800; padding: 12px 6px; }
+.aviso-medico a { font-weight: 800; padding: 12px 6px; margin: 0 -6px; }
 .titular + .aviso-medico, .tira + .aviso-medico { margin-top: -12px; }
 .ejemplo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 10px; font-size: 0.875rem; color: var(--suave); margin-block: -8px; }
 .ejemplo .enlace { padding-inline: 0; }
@@ -258,6 +258,8 @@ nav a:focus-visible { outline: 3px solid var(--amarillo); outline-offset: -6px; 
 
 /* Pantallas completas: preguntas guiadas y alarma */
 #capa { position: fixed; inset: 0; overflow-y: auto; z-index: 10; background: var(--fondo); }
+/* Con una pantalla encima, la de atrás no se mueve (ni muestra otra barra). */
+@media screen { html.con-capa { overflow: hidden; } }
 .pantalla { max-width: 520px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; gap: 12px; padding: 0 20px env(safe-area-inset-bottom); }
 .pantalla > p, .pantalla > .columna { flex: none; }
 .pantalla > p:last-child { margin-bottom: 14px; }
