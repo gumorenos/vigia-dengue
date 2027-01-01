@@ -30,7 +30,8 @@ Lo que pidió el médico revisor, punto por punto, con lo hecho y lo que falta: 
 
 ### Solo depende del dueño de la app o de un médico
 
-- Probar en un celular real: PDF, dictado y GPS.
+- Probar en un celular real: PDF, dictado, «Escuchar» con pausa y GPS. En iPhone, el dictado probarlo en Safari y desde el ícono de inicio (ahí el navegador no lo ofrece y la app manda al micrófono del teclado).
+- «Escuchar» usa la voz del celular. Una voz grabada y más natural queda sin hacer.
 - Pasar [la hoja de reglas](reglas-revision-medica.md) a un médico.
 - Antes de usar el panel real con pacientes: registrar el banco de datos ante la autoridad (ANPD) y después consultar a un especialista.
 - Poner la clave del panel en Cloudflare, proyecto `vigia-dengue` (la de prueba ya está puesta).

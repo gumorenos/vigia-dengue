@@ -3,8 +3,8 @@
    demoró, sus archivos salen de la copia sin volver a esperar. */
 const ESPERA = 2000;
 let lentoHasta = 0;
-const VERSION = 'vigia-dengue-8629f2142e';
-const ARCHIVOS = ['./', 'laminas.html', 'laminas-pagina.js', 'laminas/a-una-hoja.png', 'laminas/senales-de-alarma.png', 'laminas/en-casa.png', 'estilos.css', 'tema.js', 'fuentes/archivo-400.woff2', 'fuentes/archivo-600.woff2', 'fuentes/archivo-800.woff2', 'dibujos.js', 'version.js', 'idioma.js', 'logica.js', 'provisional.js', 'datos.js', 'vistas.js', 'compartir.js', 'reporte.js', 'pdf.js', 'hospitales.js', 'camas.js', 'avisos.js', 'distritos.js', 'ubicacion.js', 'mapa.js', 'app.js', 'manifest.webmanifest',
+const VERSION = 'vigia-dengue-71069af6f2';
+const ARCHIVOS = ['./', 'laminas.html', 'laminas-pagina.js', 'laminas/a-una-hoja.png', 'laminas/senales-de-alarma.png', 'laminas/en-casa.png', 'estilos.css', 'tema.js', 'fuentes/archivo-400.woff2', 'fuentes/archivo-600.woff2', 'fuentes/archivo-800.woff2', 'dibujos.js', 'version.js', 'idioma.js', 'logica.js', 'provisional.js', 'datos.js', 'vistas.js', 'compartir.js', 'reporte.js', 'pdf.js', 'hospitales.js', 'camas.js', 'avisos.js', 'distritos.js', 'ubicacion.js', 'mapa.js', 'habla.js', 'app.js', 'manifest.webmanifest',
   'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png', 'iconos/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

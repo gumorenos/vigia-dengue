@@ -491,7 +491,46 @@
   /* ---------- Dictar o escribir ---------- */
   let dictado = null; // lo entendido, a la espera de confirmación
   let textoDictado = '';
-  const Voz = window.SpeechRecognition || window.webkitSpeechRecognition;
+  /* En el iPhone, la app abierta desde su ícono no tiene dictado (fallo 225298 de WebKit). */
+  const Voz = navigator.standalone === true ? null : window.SpeechRecognition || window.webkitSpeechRecognition;
+  const TECLADO = 'Para dictar, toca el cuadro y luego el micrófono de tu teclado.';
+  /* Qué decir según cómo terminó el dictado. */
+  const FIN_DICTADO = {
+    listo: 'Listo. Revisa lo escrito y toca Revisar.',
+    nada: 'No te escuché. Toca Hablar otra vez o usa el micrófono de tu teclado.',
+    'no-speech': 'No te escuché. Toca Hablar otra vez o usa el micrófono de tu teclado.',
+    mudo: 'El dictado no responde en este celular. Toca el cuadro y usa el micrófono de tu teclado.',
+    'not-allowed': 'No hay permiso para usar el micrófono. Toca el cuadro y usa el micrófono de tu teclado.',
+    'service-not-allowed': 'Este celular no deja dictar desde la app. Toca el cuadro y usa el micrófono de tu teclado.',
+    network: 'El dictado necesita internet. Escribe o usa el micrófono de tu teclado.',
+    otro: 'No se pudo escuchar. Toca el cuadro y usa el micrófono de tu teclado.'
+  };
+  const ESTADO_DICTADO = { abriendo: 'Abriendo el micrófono…', escuchando: 'Escuchando… habla ahora.' };
+  let estadoDictado = ''; // lo que se dice debajo del botón
+  let antesDeDictar = '';
+  const cajaDictado = () => document.getElementById('t-dictado');
+  function avisoDictado(texto, mal) {
+    estadoDictado = texto;
+    const p = app.querySelector('#estado-dictado');
+    if (p) { p.textContent = texto; p.className = mal ? 'error' : 'nota'; }
+    const b = app.querySelector('[data-accion="hablar"]');
+    if (b) b.textContent = dictador.activo() ? 'Detener' : 'Hablar';
+  }
+  const dictador = Voz && Habla.crearDictado(Voz, {
+    alEstado: e => avisoDictado(ESTADO_DICTADO[e]),
+    alTexto: t => {
+      const c = cajaDictado();
+      if (!c) return;
+      textoDictado = [antesDeDictar, t].filter(Boolean).join(', ');
+      c.value = textoDictado;
+      olvidarEntendido(c);
+    },
+    alFin: motivo => {
+      avisoDictado(FIN_DICTADO[motivo] || FIN_DICTADO.otro, motivo !== 'listo');
+      const c = cajaDictado();
+      if (c && motivo !== 'listo') c.focus();
+    }
+  });
   function vistaDictar() {
     const d = dictado && dictado.paciente === estado.id ? dictado : null;
     const signos = d && d.alarmas.length ? `<div class="bloque rojo" role="alert"><h2>Mencionaste una señal de alarma</h2>
@@ -507,7 +546,8 @@
       <form id="f-dictar" class="entrada" novalidate>
         <label for="t-dictado">Cuenta lo que quieres anotar<textarea id="t-dictado" name="t-dictado" rows="4" placeholder="Temperatura 38 y medio, tomé dos vasos, oriné 300">${esc(textoDictado)}</textarea></label>
         ${I.actual() === 'en' ? '<p class="nota">Por ahora solo entiende español.</p>' : ''}
-        ${Voz ? boton('hablar', 'Hablar') + '<p class="nota">Lo que hablas lo entiende tu navegador y puede salir del celular. También puedes usar el micrófono del teclado.</p>' : '<p class="nota">Puedes usar el micrófono de tu teclado.</p>'}
+        ${Voz ? (dictador.activo() ? boton('hablar', 'Detener') : boton('hablar', 'Hablar'))
+          + `<p id="estado-dictado" class="nota" role="status">${estadoDictado}</p><p class="nota">Lo que hablas lo entiende tu navegador y puede salir del celular.</p><p class="nota">${TECLADO}</p>` : `<p><strong>${TECLADO}</strong></p>`}
         <p class="error" role="alert"></p><button class="principal">Revisar</button></form>
       ${signos}
       ${remedios}
@@ -541,19 +581,26 @@
     return registrosDictados(items, Date.now()).map(r => L.fiebreDudosa(r, estado.registros)).find(Boolean) || null;
   }
 
+  /* Si el texto cambia, lo entendido antes ya no vale. */
+  function olvidarEntendido(caja) {
+    if (!dictado) return;
+    dictado = null;
+    const f = caja.closest('form');
+    while (f.nextSibling) f.nextSibling.remove();
+  }
   function escuchar() {
-    const r = new Voz();
-    r.lang = 'es-PE'; r.interimResults = false;
-    const caja = () => document.getElementById('t-dictado');
-    const error = t => { const e = app.querySelector('#f-dictar .error'); if (e) e.textContent = t; };
-    r.onresult = ev => {
-      const c = caja();
-      if (!c) return;
-      textoDictado = [c.value.trim(), Array.from(ev.results).map(x => x[0].transcript).join(' ')].filter(Boolean).join(', ');
-      c.value = textoDictado;
-    };
-    r.onerror = () => error('No se pudo escuchar. Usa el micrófono del teclado o escribe.');
-    try { r.start(); error(''); } catch (e) { error('No se pudo escuchar. Escribe o usa el teclado.'); }
+    if (!dictador) return;
+    if (!dictador.activo()) {
+      callar();
+      const c = cajaDictado();
+      antesDeDictar = c ? c.value.trim() : '';
+    }
+    dictador.empezar('es-PE');
+    if (dictador.activo()) avisoDictado(estadoDictado);
+  }
+  function dejarDeDictar() {
+    if (dictador) dictador.cancelar();
+    estadoDictado = '';
   }
 
   /* ---------- Hoy ---------- */
@@ -1180,28 +1227,33 @@
   }
   /* ---------- Escuchar ---------- */
   /* Usa la voz del propio celular. El botón solo aparece si tiene una voz en el
-     idioma de la pantalla. */
+     idioma de la pantalla. Escuchar, Pausa y Seguir son el mismo botón. */
   const voces = () => window.speechSynthesis && window.SpeechSynthesisUtterance ? window.speechSynthesis : null;
-  const voz = () => voces() && voces().getVoices().find(v => v.lang.toLowerCase().startsWith(I.actual()));
+  const voz = () => voces() && Habla.elegirVoz(voces().getVoices(), I.actual());
+  const ROTULO = { quieto: 'Escuchar', leyendo: 'Pausa', pausa: 'Seguir' };
+  const lector = voces() && Habla.crearLector(voces(), window.SpeechSynthesisUtterance, {
+    alEstado: e => capa.querySelectorAll('.escuchar').forEach(b => { b.innerHTML = icono('audio') + ROTULO[e]; })
+  });
   const botonEscuchar = () => voces() ? `<button type="button" class="escuchar" data-accion="escuchar"${voz() ? '' : ' hidden'}>${icono('audio')}Escuchar</button>` : '';
-  const callar = () => { if (voces()) voces().cancel(); };
+  const callar = () => { if (lector) lector.parar(); };
   function leerPantalla() {
+    if (!lector) return;
+    if (lector.estado() === 'leyendo') return lector.pausar();
+    if (lector.estado() === 'pausa') return lector.seguir();
     const v = voz();
-    if (!v) return;
-    const texto = [...capa.querySelectorAll('[data-leer]')].map(e => e.textContent.trim().replace(/[.\s]+$/, '')).filter(Boolean).join('. ');
-    callar();
-    const dicho = new SpeechSynthesisUtterance(texto);
-    dicho.voice = v; dicho.lang = v.lang; dicho.rate = 0.9;
-    voces().speak(dicho);
+    if (v) lector.empezar([...capa.querySelectorAll('[data-leer]')].map(e => e.textContent), v);
   }
   /* En algunos celulares la lista de voces llega un momento después. */
   if (voces() && voces().addEventListener) {
     voces().getVoices();
     voces().addEventListener('voiceschanged', () => { if (voz()) capa.querySelectorAll('.escuchar').forEach(b => { b.hidden = false; }); });
   }
+  /* Si la app queda atrás, la lectura queda en pausa. */
+  document.addEventListener('visibilitychange', () => { if (document.hidden && lector) lector.pausar(); });
 
   function abrir(clase, html) {
     callar();
+    dejarDeDictar();
     if (capa.hidden) volverA = senaDe(document.activeElement);
     capa.className = clase;
     capa.innerHTML = `<div class="pantalla">${html}</div>`;
@@ -1614,6 +1666,7 @@
       if (form.id === 'f-codigo') return revisarCodigo(form);
       if (form.id === 'f-reporte') return enviarReporte(form);
       if (form.id === 'f-dictar') {
+        dejarDeDictar();
         textoDictado = form.elements['t-dictado'].value.trim();
         if (!textoDictado) throw new Error('Escribe o di algo primero.');
         dictado = { paciente: estado.id, ...L.interpretarDictado(textoDictado) };
@@ -1669,12 +1722,12 @@
   app.addEventListener('toggle', e => e.target.querySelectorAll('textarea:not([readonly])').forEach(crecer), true);
   app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('textarea.linea')) e.preventDefault(); });
 
-  /* Si el texto cambia, lo entendido antes ya no vale. */
   app.addEventListener('input', e => {
-    if (e.target.id !== 't-dictado' || !dictado) return;
-    dictado = null; textoDictado = e.target.value;
-    const f = e.target.closest('form');
-    while (f.nextSibling) f.nextSibling.remove();
+    if (e.target.id !== 't-dictado') return;
+    /* Quien escribe encima manda: el dictado se corta para no pisarlo. */
+    if (dictador && dictador.activo()) { dejarDeDictar(); avisoDictado(''); }
+    textoDictado = e.target.value;
+    olvidarEntendido(e.target);
   });
   function elegirFecha(calendario) {
     const caja = document.getElementById(calendario.dataset.para);
@@ -1972,6 +2025,7 @@
     porConfirmar = null;
     tomarInvitacion();
     if (['compartir', 'mas'].includes(vistaActual())) revisarServidor();
+    dejarDeDictar();
     if (vistaActual() !== 'dictar') { dictado = null; textoDictado = ''; }
     if (vistaActual() !== 'anotar-liquido') sueroDe = null;
     if (vistaActual() !== 'compartir') { consentimiento = null; avisoCompartir = ''; }
