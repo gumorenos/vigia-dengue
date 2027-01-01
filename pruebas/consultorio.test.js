@@ -46,6 +46,22 @@ test('apagado fuera de la prueba: no toca la base', async () => {
   }
 });
 
+test('en la web pública: cerrado sin clave y, con clave, sin pacientes inventados', async () => {
+  const real = mas => ({ CONSULTORIO: 'on', DB: baseDePrueba(), ...mas }), publica = 'https://vigia-dengue.pages.dev';
+  const cerrado = await consultorio(real(), publica);
+  assert.strictEqual((await cerrado('GET', '/api/estado')).x.falta, 'clave');
+  for (const [metodo, ruta, cuerpo] of [['GET', '/api/medico/pacientes'], ['POST', '/api/medico/pacientes', { nombre: 'Persona Inventada' }], ['POST', '/api/vincular', { codigo: 'ABCD2345', acepta: true, datos }], ['PUT', '/api/mi', { datos }]]) {
+    assert.strictEqual((await cerrado(metodo, ruta, cuerpo, CLAVE)).estado, 503, ruta);
+  }
+  const abierto = await consultorio(real({ VIGIA_CLAVE_MEDICO: CLAVE }), publica);
+  assert.strictEqual((await abierto('GET', '/api/estado')).x.prueba, false);
+  assert.strictEqual((await abierto('GET', '/api/medico/pacientes')).estado, 401);
+  assert.strictEqual((await abierto('GET', '/api/medico/pacientes', null, CLAVE)).estado, 200);
+  assert.strictEqual((await abierto('POST', '/api/medico/ejemplos', null, CLAVE)).estado, 404);
+  const otra = await consultorio(real({ VIGIA_CLAVE_MEDICO: CLAVE }), 'https://otra.pages.dev');
+  assert.strictEqual((await otra('GET', '/api/estado')).estado, 404);
+});
+
 test('sin la clave puesta, el panel no abre', async () => {
   const pedir = await consultorio(encendido({ VIGIA_CLAVE_MEDICO: undefined }));
   assert.strictEqual((await pedir('GET', '/api/estado')).x.falta, 'clave');
