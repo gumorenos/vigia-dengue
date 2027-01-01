@@ -118,7 +118,7 @@
     const fila = ({ p, s }) => `<a class="paciente renglon" href="#p=${esc(p.id)}">
       <strong>${esc(p.nombre)}</strong>${sello(p, s)}
       <small>${esc(s.motivos.slice(0, 3).map(m => m.texto).join(' · ') || 'Sin avisos')}</small>
-      <small>${historial ? `Cerrado ${cuando(p.cerrado)}` : ultimaInfo(s) + (s.atrasado && s.nivel >= 2 ? ' · <b class="atrasado">sin datos al día</b>' : '')}</small></a>`;
+      <small>${historial ? `Cerrado ${cuando(p.cerrado)}` : ultimaInfo(s) + (s.atrasado && s.nivel >= 2 ? ' · <b class="atrasado">sin datos de salud al día</b>' : '')}</small></a>`;
     const grupos = G.GRUPOS.map(g => {
       const suyos = lista.filter(x => G.grupo(x.s) === g.id);
       return suyos.length ? `<h2 class="grupo g${g.id}">${g.titulo} (${suyos.length})</h2><div class="lista">${suyos.map(fila).join('')}</div>` : '';
@@ -168,7 +168,7 @@
     const d = p.datos;
     const volver = `<a class="boton enlace" href="#${p.cerrado ? 'historial' : ''}">← ${p.cerrado ? 'Historial' : 'Pacientes'}</a>`;
     const cabeza = `${volver}<header class="titular"><h1>${esc(p.nombre)}</h1>
-      <p>${sello(p, s)}</p><p>${ultimaInfo(s)}${s.atrasado && d ? ' · sin datos al día' : ''}</p></header>
+      <p>${sello(p, s)}</p><p>${ultimaInfo(s)}${s.atrasado && d ? ' · sin datos de salud al día' : ''}</p></header>
       ${muestra ? '' : frescura()}${otroNombre(p)}`;
     const sinDatos = !d;
     let cuerpo = '';

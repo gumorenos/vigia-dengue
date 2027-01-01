@@ -141,19 +141,37 @@
       ['meloxicam', /meloxicam|\bmobic/], ['piroxicam', /piroxicam|feldene/], ['indometacina', /indometacin/],
       ['ácido mefenámico', /mefenamic|ponstan/], ['nimesulida', /nimesulid/], ['aceclofenaco', /aceclofenac/],
       ['celecoxib', /celecoxib|celebrex/], ['etoricoxib', /etoricoxib|arcoxia/],
+      /* Los que pidió sumar el médico que revisó la app. */
+      ['flurbiprofeno', /flurbiprofen/], ['sulindaco', /sulindac/], ['diflunisal', /diflunisal/], ['tolmetina', /tolmetin/], ['nabumetona', /nabumeton/],
+      ['subsalicilato de bismuto', /subsalicilat|salicilato de bismuto|bismutol|pepto[ -]?bismol/],
       ['prednisona', /prednison/], ['prednisolona', /prednisolon/], ['dexametasona', /dexametason/],
       ['betametasona', /betametason/], ['hidrocortisona', /hidrocortison/], ['deflazacort', /deflazacort/]
   ];
+  /* «No tomo ibuprofeno» o «soy alérgico a la aspirina» no es haberlo tomado.
+     Ante la duda se avisa: «ya no tomo», «no tomo … desde ayer» o «no puedo
+     dormir sin tomar…» pueden ser de alguien que sí lo tomó. */
+  const NIEGA_REMEDIO = /\b(?:no|ni|nunca|tampoco|sin|alergic[oa] al?)\s+(?:(?:me|le|se|he|ha) )*(?:(?:debo|debe|puedo|puede|voy a) )?(?:(?:tom|us|pus|recib)\w* |doy |da |dio |dado )?(?:(?:el|la|un|una|nada de|ningun) )?$/;
+  const ALERGIA = /\balergi(?:a|co|ca)(?: al?| ?:)\s*(?:(?:el|la|los|las) )?$/;
+  const PARA_LA_ALERGIA = /\bpara (?:la |mi |su |una )?alergi/;
+  const ORACION = /[.,;!?\n]|\b(?:pero|aunque|sino)\b/;
+  function negado(t, m) {
+    const antes = t.slice(0, m.index).split(ORACION).pop();
+    if (ALERGIA.test(antes) && !PARA_LA_ALERGIA.test(antes)) return true;
+    if (!NIEGA_REMEDIO.test(antes)) return false;
+    const despues = t.slice(m.index + m[0].length).split(ORACION)[0];
+    return !/\bya no\b|\bno\b.*\bsin\b/.test(antes) && !/\b(?:desde|hasta)\b/.test(despues);
+  }
+  const dicho = (t, re) => [...t.matchAll(new RegExp(re.source, 'g'))].some(m => !negado(t, m));
   function medicamentosAEvitar(texto) {
     const t = sinTildes(texto);
-    return A_EVITAR.filter(([, re]) => re.test(t)).map(([n]) => n);
+    return A_EVITAR.filter(([, re]) => dicho(t, re)).map(([n]) => n);
   }
 
   /* Metamizol (dipirona): la NTS 211 lo contraindica inyectable y en pastillas
      solo con evaluación médica. Falta que un médico apruebe esto. */
   const METAMIZOL = /metamizol|dipirona|antalgina|novalgina/;
   function mencionaMetamizol(texto) {
-    return METAMIZOL.test(sinTildes(texto));
+    return dicho(sinTildes(texto), METAMIZOL);
   }
 
   const porFecha = lista => [...(lista || [])].sort((a, b) => a.ts - b.ts);
@@ -349,9 +367,23 @@
   ].filter(Boolean).join(' · ');
 
   /* La fecha del próximo control según la última atención anotada, si no pasó. */
+  /* La cita dada sigue hasta que otra la reemplace o se anote una atención sin
+     nueva fecha. Anotar que no atendieron no la borra. */
+  function citaAnotada(estado) {
+    let cita = '';
+    for (const a of porFecha(estado.atenciones || [])) {
+      if (a.proximo) cita = a.proximo;
+      else if (a.atendido === 'si') cita = '';
+    }
+    return cita;
+  }
   function proximoControl(estado, ahora) {
-    const ultima = porFecha(estado.atenciones || []).pop();
-    return ultima && ultima.proximo && ultima.proximo >= fechaLocal(ahora) ? ultima.proximo : '';
+    const cita = citaAnotada(estado);
+    return cita && cita >= fechaLocal(ahora) ? cita : '';
+  }
+  function citaVencida(estado, ahora) {
+    const cita = citaAnotada(estado);
+    return cita && cita < fechaLocal(ahora) ? cita : '';
   }
 
   /* Texto plano para enviar o leer al médico. */
@@ -380,6 +412,9 @@
     const alarmas = senales(estado);
     L.push('Señales de alarma: ' + (alarmas.length ? '' : lineaControl(estadoControl(estado, ahora))));
     alarmas.forEach(a => L.push(`- ${cuando(a.ts)}: ${textoSenal(a)}`));
+    const control = estadoControl(estado, ahora);
+    if (!alarmas.length && control.tipo === 'todo_no') datosGraves(estado, ahora).filter(g => g.ts > control.ts)
+      .forEach(g => L.push(`- Después anotó, ${cuando(g.ts)}: ${g.titulo.replace(/^Anotaste /, '')}`));
     const bloque = (titulo, lista, fila) => {
       if (!lista.length) return;
       L.push('', titulo);
@@ -478,7 +513,8 @@
   const NUMEROS = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10 };
   const MENCIONES = [
     ['abdomen', /dolor[^.,;]{0,20}(barriga|estomago|abdomen|abdominal|panza)|(barriga|estomago|abdomen)[^.,;]{0,12}duele|duele[^.,;]{0,20}(barriga|estomago|abdomen|panza)/],
-    ['vomitos', /vomit/],
+    /* También «no puedo retener líquidos», dicho sin la palabra vómito. */
+    ['vomitos', /vomit|\bno (?:(?:me|le|se) )?(?:(?:puedo|puede|pueden|logro|logra|consigo|consigue) )?(?:retener|retiene|retengo|aguantar|aguanta|aguanto|tolerar|tolera|tolero)\b[^.,;]{0,20}?\b(?:nada|liquidos?|agua|suero|comida|alimentos?)\b|\bno (?:puedo|puede|logro|logra) (?:tomar|beber|pasar) (?:nada(?! de )\b|(?:ni )?(?:el |los )?(?:agua|liquidos?|suero)\b)/],
     ['sangrado', /sangr|moreton|(sali\w+|tengo) (unos |muchos )?morados|(menstruacion|regla)[^.,;]{0,12}abundante|abundante (menstruacion|regla)/],
     ['sueno', /somnol|mucho sueno|muy dormid|no (se |lo |la )?(quiere |puedo |puede )?(despierta|despertar)|no reacciona|irritab|decai|inquiet|letarg/],
     ['mareo', /mare[oa]|desmay/],
@@ -545,11 +581,8 @@
   const ORINA_ROJA = /\b(?:orin\w*|pis|pichi)\b[^.,;]{0,20}?\b(?:roj[oa]s?|rojiz[oa]s?)\b/;
 
   /* Remedios que no se deben tomar, dichos sin negarlos («no tomé ibuprofeno»). */
-  const NIEGA_REMEDIO = /\b(?:no|ni|nunca|tampoco|sin|alergic[oa] al?)\s+(?:(?:me|le|se|he|ha) )*(?:(?:debo|debe|puedo|puede|voy a) )?(?:(?:tom|us|pus|recib)\w* |doy |da |dio |dado )?(?:(?:el|la|un|una|nada de|ningun) )?$/;
   function remediosDichos(t) {
-    const dicho = re => [...t.matchAll(new RegExp(re.source, 'g'))].some(m =>
-      !NIEGA_REMEDIO.test(t.slice(0, m.index).split(/[.,;!?\n]|\b(?:pero|aunque|sino)\b/).pop()));
-    return { evitar: A_EVITAR.filter(([, re]) => dicho(re)).map(([n]) => n), metamizol: dicho(METAMIZOL) };
+    return { evitar: A_EVITAR.filter(([, re]) => dicho(t, re)).map(([n]) => n), metamizol: dicho(t, METAMIZOL) };
   }
 
   const DESDE = /\bdesde (?:ayer|anoche|anteayer|antier|hace \w+ (?:horas?|dias?))\b/g;
@@ -709,10 +742,56 @@
     return { pas: a, pad: b, presion: Math.round((a + b) / 2), petequias: n, positiva: n >= TORNIQUETE.positivaDesde };
   }
 
-  /* Cifras de la NTS 211 que usan el orden del panel y las reglas en prueba. */
-  const CIFRAS = { pasMinima: 90, adulto: 18, presionJunta: 20, llenadoMaximo: 2 };
+  /* Cifras de la NTS 211 que usan los avisos, la hoja y el orden del panel. */
+  const CIFRAS = { pasMinima: 90, adulto: 18, presionJunta: 20, llenadoMaximo: 2, transaminasas: 1000 };
 
-  const api = { CIFRAS, textoAtencion, proximoControl, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
+  /* Datos anotados que por sí solos son para ir al hospital. La cifra mínima de
+     presión es para adultos: sin edad anotada se avisa igual. */
+  function datosGraves(estado, ahora) {
+    const edad = (estado.ficha || {}).edad;
+    const salida = [];
+    const pasado = lista => porFecha(lista || []).filter(x => x.ts <= ahora + 60000);
+    const sumar = (id, x, titulo) => salida.push({ id, ts: x.ts, titulo, dato: x });
+    for (const r of pasado(estado.registros)) {
+      if (r.pas != null && r.pad != null) {
+        if (r.pas < CIFRAS.pasMinima && (edad == null || edad >= CIFRAS.adulto)) sumar('presion_baja', r, `Presión baja: ${r.pas}/${r.pad}`);
+        else if (r.pas - r.pad <= CIFRAS.presionJunta) sumar('presion_junta', r, `Presión: ${r.pas}/${r.pad}`);
+      }
+      if (r.llenado != null && r.llenado > CIFRAS.llenadoMaximo) sumar('llenado', r, `Llenado capilar lento: ${r.llenado} s`);
+    }
+    for (const o of pasado(estado.orina)) {
+      if (o.color === 'Rojizo') sumar('orina_rojiza', o, 'Anotaste orina rojiza');
+      if (o.ml === 0) sumar('orina_cero', o, 'Anotaste 0 mL de orina');
+    }
+    for (const l of pasado(estado.lab)) {
+      const alta = Math.max(l.tgo || 0, l.tgp || 0);
+      if (alta >= CIFRAS.transaminasas) sumar('transaminasas', l, `TGO o TGP muy alta: ${alta}`);
+    }
+    return porFecha(salida);
+  }
+
+  /* Avisos al paciente: la última medida de cada cosa, si es de las últimas 24
+     horas. El 0 mL tiene su propio aviso (avisoOrina). Falta la validación. */
+  const TEXTOS_GRAVES = {
+    presion_baja: ['Con menos de 90 de presión máxima, ve al hospital ahora.', 'NTS 211 del Minsa'],
+    presion_junta: ['Las dos cifras están muy juntas (20 o menos de diferencia). Ve al hospital ahora.', 'NTS 211 del Minsa'],
+    llenado: ['Si el color tarda más de 2 segundos en volver, ve al hospital ahora.', 'NTS 211 del Minsa'],
+    orina_rojiza: ['Puede ser sangre. Ve al hospital ahora.', 'guía de bolsillo del CDC'],
+    transaminasas: ['Con 1000 o más, ve al hospital ahora.', 'NTS 211 del Minsa']
+  };
+  function avisosGraves(estado, ahora) {
+    const reciente = x => !!x && ahora - x.ts < 24 * HORA;
+    const ultimo = (lista, hay) => porFecha(lista || []).filter(x => hay(x) && x.ts <= ahora + 60000).pop();
+    const pa = ultimo(estado.registros, r => r.pas != null && r.pad != null);
+    const ultimas = { presion_baja: pa, presion_junta: pa, llenado: ultimo(estado.registros, r => r.llenado != null), transaminasas: ultimo(estado.lab, l => l.tgo != null || l.tgp != null) };
+    /* Una orina rojiza de las últimas 24 horas sigue contando aunque después salga clara. */
+    const vale = g => g.id === 'orina_rojiza' || ultimas[g.id] === g.dato;
+    const porId = new Map(datosGraves(estado, ahora).filter(g => reciente(g) && g.id !== 'orina_cero' && vale(g)).map(g => [g.id, g]));
+    return Object.keys(TEXTOS_GRAVES).filter(id => porId.has(id))
+      .map(id => ({ id, nivel: 'rojo', titulo: porId.get(id).titulo, texto: TEXTOS_GRAVES[id][0], fuente: TEXTOS_GRAVES[id][1] }));
+  }
+
+  const api = { CIFRAS, datosGraves, avisosGraves, textoAtencion, proximoControl, citaVencida, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

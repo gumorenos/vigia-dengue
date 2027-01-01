@@ -208,8 +208,12 @@
     const viejo = todoNo && L.estadoControl(p, ahora).tipo !== 'todo_no';
     const porRevisar = todoNo && (L.estadoFiebre(p, ahora).tipo === 'revisar' || !!(temp && L.fiebreDudosa(temp, p.registros)));
     const respondioNo = todoNo ? `Respondió No a las ${L.SIGNOS.length} preguntas el ${cuandoPdf(control.ts)}` : '';
+    /* Lo grave anotado después de ese control manda sobre el «Ninguno». */
+    const despues = todoNo ? [...new Set(L.datosGraves(p, ahora).filter(g => g.ts > control.ts).reverse()
+      .map(g => g.titulo.replace(/^Anotaste /, '')))] : [];
     const cajaAlarma = alarmas.length
       ? { titulo: 'Signos de alarma', valor: `Sí, ${alarmas.length}`, detalle: 'Ver la lista de abajo', alerta: true }
+      : despues.length ? { titulo: 'Signos de alarma', valor: 'Por revisar', detalle: `${respondioNo}. Después anotó: ${despues.slice(0, 2).join('; ')}${despues.length > 2 ? ' y más' : ''}.`, alerta: true }
       : viejo || porRevisar ? { titulo: 'Signos de alarma', valor: 'Por revisar', detalle: `${respondioNo}. ${viejo ? 'Falta revisarlas hoy.' : 'Revisa la temperatura y la fiebre.'}`, alerta: true }
       : todoNo ? { titulo: 'Signos de alarma', valor: 'Ninguno', detalle: respondioNo }
       : dudas.length ? { titulo: 'Signos de alarma', valor: 'Con dudas', detalle: `${cuandoPdf(control.ts)}: ${dudas.join(', ').toLowerCase()}`, alerta: true }

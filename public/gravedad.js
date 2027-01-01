@@ -80,8 +80,10 @@
     return salida;
   }
 
-  function ultimaAnotacion(estado) {
-    const tiempos = ['registros', 'orina', 'lab', 'liquidos', 'atenciones', 'controles', 'alarmas'].flatMap(k => (estado[k] || []).map(x => x.ts));
+  /* Un vaso anotado o un «no me atendieron» no dicen cómo sigue la persona. */
+  const DE_SALUD = ['registros', 'orina', 'lab', 'controles', 'alarmas'];
+  function ultimaAnotacion(estado, listas) {
+    const tiempos = (listas || [...DE_SALUD, 'liquidos', 'atenciones']).flatMap(k => (estado[k] || []).map(x => x.ts));
     return tiempos.length ? Math.max(...tiempos) : null;
   }
 
@@ -99,7 +101,8 @@
       .map(({ n, texto, ts }) => ({ n, texto, ts }));
     const nivel = Math.max(1, ...motivos.map(m => m.n));
     const ultimo = ultimaAnotacion(estado);
-    const atrasado = ultimo === null || ahora - ultimo > DIA;
+    const deSalud = ultimaAnotacion(estado, DE_SALUD);
+    const atrasado = deSalud === null || ahora - deSalud > DIA;
     return { nivel, etiqueta: nivel === 1 && atrasado ? 'Sin datos al día' : NIVELES[nivel], motivos, ultimo, atrasado,
       claves: pendientes.filter(a => a.clave).map(a => a.clave) };
   }

@@ -580,16 +580,18 @@
     /* Avisos que mandan al hospital aunque no haya una señal marcada. */
     const sinOrina = !!orina && orina.tipo === 'cero' && orina.confirmado;
     const amarillo = L.ictericia(f.exposicion);
-    const urgente = !alarma && (sinOrina || amarillo);
+    /* Presión, llenado, orina rojiza o transaminasas de las últimas 24 horas. */
+    const graves = L.avisosGraves(estado, ahora);
+    const urgente = !alarma && (sinOrina || amarillo || graves.length > 0);
 
     let h = libro.pacientes.filter(p => p !== estado && L.senales(p).length).map(p =>
       `<div class="bloque rojo"><h2>${esc(nombreDe(p))} tiene una señal de alarma anotada</h2>${boton('activar', 'Ver ahora', 'peligro', p.id)}</div>`).join('');
     const segunda = alarma || urgente ? '<em>Ve al hospital.</em>' : `<em>${TITULARES[s.fiebre.tipo]}</em>`;
-    const sub = urgente ? 'No esperes tu cita.' : !alarma && s.fiebre.tipo === 'bajo' ? 'Todavía no pasó: ahora hay que cuidarse más.' : s.detalle;
+    const sub = urgente ? (graves.length ? 'Por un dato que anotaste. No esperes tu cita.' : 'No esperes tu cita.') : !alarma && s.fiebre.tipo === 'bajo' ? 'Todavía no pasó: ahora hay que cuidarse más.' : s.detalle;
     /* La curva va en la franja de arriba. Si hay avisos, baja debajo de ellos
        para que no queden escondidos. */
     const revisar = s.fiebre.tipo === 'revisar';
-    const hayAvisos = amarillo || meds.length || L.mencionaMetamizol(f.medicamentos) || orina || riesgo.length || alarma || revisar || !(dia >= 1) || dia > 10;
+    const hayAvisos = amarillo || meds.length || L.mencionaMetamizol(f.medicamentos) || orina || riesgo.length || alarma || revisar || graves.length || !(dia >= 1) || dia > 10;
     const curva = V.curva(estado, ahora);
     h += `<header class="titular hoy${alarma || urgente ? ' roja' : ''}" role="status">${marca(fechaHoy())}<h1>${dia >= 1 ? `Día ${dia}` : 'Hoy'}<br>${segunda}</h1><p>${esc(sub)}</p>${hayAvisos ? '' : curva}</header>`;
     const revisado = s.control.tipo === 'todo_no';
@@ -598,7 +600,9 @@
       + boton('elegir-signo', 'Tengo una señal de alarma', 'signo-alarma');
     /* Con una alarma, qué hacer va pegado al titular. */
     if (alarma) h += acciones;
+    if (urgente && graves.length && !sinOrina && !amarillo) h += verHospitales();
     h += bajoFranja();
+    h += graves.map(a => `<div class="bloque rojo" role="alert"><h3>${esc(a.titulo)}</h3><p>${esc(a.texto)}</p><p class="nota">Falta que un médico apruebe esto. Fuente: ${esc(a.fuente)}.</p></div>`).join('');
     /* La temperatura y lo marcado no coinciden: se pide revisar, sin tranquilizar. */
     if (revisar) h += `<div class="bloque ambar">${alarma || urgente ? `<h3>Revisa la temperatura</h3><p>${esc(L.avisoFiebre(s.fiebre))}</p>` : '<p>Si te sientes mal, ve al hospital sin esperar.</p>'}<p class="nota">Falta que un médico apruebe esto.</p><a class="boton" href="#anotar-temp">Anotar de nuevo</a></div>`;
     if (!(dia >= 1)) h += `<div class="bloque ambar"><p>Falta el día en que empezaste a sentirte mal.</p><a class="boton" href="#ficha">Completar la ficha</a></div>`;
@@ -632,7 +636,9 @@
     if (vigilar) h += `<div class="bloque ambar"><h3>Día ${dia}: vigila aunque se vaya la fiebre</h3><p>Lo más peligroso suele empezar cuando baja la fiebre, entre el día 3 y el 7. Que se vaya la fiebre no quiere decir que ya pasó el peligro.</p><p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa.</p></div>`;
 
     const proximo = L.proximoControl(estado, ahora);
-    if (proximo && !alarma) h += `<p class="control">${proximo === L.fechaLocal(ahora) ? 'Hoy te toca volver a control.' : `Próximo control: ${L.fechaDMA(proximo)}.`}</p>`;
+    if (proximo && !alarma && !urgente) h += `<p class="control">${proximo === L.fechaLocal(ahora) ? 'Hoy te toca volver a control.' : `Próximo control: ${L.fechaDMA(proximo)}.`}</p>`;
+    const vencida = L.citaVencida(estado, ahora);
+    if (vencida && !alarma && !urgente) h += `<p class="control">Tu control era el ${L.fechaDMA(vencida)}. Si no fuiste, ve. <a href="#anotar-atencion">Anotar qué pasó</a></p>`;
 
     h += `<h2 class="que-anotar">¿Qué quieres anotar?</h2><div class="rondas">
       ${ronda('anotar-temp', 'temp', 'Temperatura', temp && (temp.temp != null ? `${temp.temp}°` : temp.fiebre === 'si' ? 'Con fiebre' : 'Sin fiebre'), temp && cuando(temp.ts), tempDudosa)}
@@ -715,7 +721,8 @@
      hacia abajo, para que 5 h y unos minutos no cuenten como 6. */
   function horasHasta(ts) {
     const ant = ultimo(estado.orina, o => L.huboOrina(o) && o.ts < ts);
-    const horas = ant ? Math.floor((ts - ant.ts) / 360000) / 10 : null;
+    /* A la centésima: redondear a la décima cambia el flujo por hora. */
+    const horas = ant ? Math.floor((ts - ant.ts) / 36000) / 100 : null;
     return horas >= 0.25 && horas <= 24 ? { ant, horas } : { ant: null, horas: '' };
   }
   /* Si se cambia la hora, la sugerencia se recalcula. Lo escrito no se toca. */
@@ -749,6 +756,13 @@
   /* Marca "es suero oral" mientras se está en la pantalla de líquidos. */
   let sueroDe = null;
   const conSuero = datos => sueroDe === estado.id ? { ...datos, sro: true } : datos;
+  /* El dato de la guía para un adulto. No se muestra a quien puede hacerle daño
+     tomar de más, ni a niños, ni si su médico ya le dio una meta. */
+  function referenciaLiquidos(f) {
+    if (f.metaLiquidos || (f.edad != null && f.edad < 18) || f.dm || f.hta || f.gestante || f.corazon || f.rinon) return '';
+    return '<p class="nota">Como referencia, un adulto necesita cerca de 2 litros de líquidos al día. Si tu médico te dijo otra cantidad, sigue la suya.</p>';
+  }
+
   function vistaAnotarLiquido() {
     const liq = L.liquidosDelDia(estado, Date.now());
     const hoyL = L.porFecha(estado.liquidos).filter(x => L.fechaLocal(x.ts) === L.fechaLocal(Date.now())).reverse();
@@ -760,6 +774,7 @@
       <p class="donde">Suero oral hoy: ${miles(suero)} mL</p>
       <p class="donde">${orinaU ? `Última orina: ${cuando(orinaU.ts)}` : 'Todavía no anotaste ninguna orina'}</p>
       <p class="nota">Con un toque queda anotado. Mejor suero oral. Si tienes azúcar alta (diabetes), presión alta, mal del corazón o de los riñones, o estás embarazada, pregunta antes a tu médico.</p>
+      ${referenciaLiquidos(estado.ficha)}
       <p class="nota">Falta que un médico apruebe esto.</p>
       <form id="f-liq" data-paciente="${estado.id}" class="entrada" novalidate>
         ${grande('q-ml', 'Otra cantidad', 'mL', 'inputmode="numeric"')}${cuandoCampo('q')}
@@ -1393,6 +1408,9 @@
       pintar(); window.scrollTo(0, 0);
     }, e => { error.textContent = e.message; });
   }
+  /* Estos avisos se ven en «Hoy»: si lo anotado en otra pantalla deja uno, se vuelve ahí. */
+  const hayAvisoGrave = () => L.avisosGraves(estado, Date.now()).length > 0;
+
   function guardarDictado(form) {
     const elegidos = dictado.items.filter((x, i) => form.elements['d-' + i].checked);
     if (!elegidos.length) throw new Error('Marca al menos uno.');
@@ -1411,7 +1429,7 @@
     guardar();
     const duda = registros.some(r => r.temp != null && L.fiebreDudosa(r, estado.registros));
     brindis(avisoGuardado(duda ? 'Anotado. Revisa la temperatura y la fiebre' : elegidos.length === 1 ? 'Anotado' : `${elegidos.length} datos anotados`));
-    if (alarmas.length) { pintarEnSitio(); pantallaElegir(); } else volver();
+    if (alarmas.length) { pintarEnSitio(); pantallaElegir(); } else if (hayAvisoGrave()) reemplazar('hoy'); else volver();
   }
 
   app.addEventListener('submit', e => {
@@ -1444,6 +1462,7 @@
     }
     if (form.id === 'f-ficha' && vistaActual() === 'empezar') return reemplazar(sesion(CLAVE_INVITACION) ? 'compartir' : 'hoy');
     if (form.id === 'f-ficha') brindis(avisoGuardado('Datos guardados'));
+    if (['f-pulso', 'f-orina', 'f-lab'].includes(form.id) && hayAvisoGrave()) return reemplazar('hoy');
     volver();
   });
 
