@@ -14,11 +14,12 @@ test('orina: aviso desde las 6 horas, medida o no', () => {
   assert.strictEqual(L.orinaPendiente(L.vacio(), ahora), null);
 });
 
-test('orina: avisa si nunca se anotó o si llegó después de más de 6 horas', () => {
+test('orina: avisa si nunca se anotó o si llegó después de 6 horas o más', () => {
   assert.strictEqual(L.avisoOrina(L.vacio(), ahora).tipo, 'sin_anotar');
   assert.deepStrictEqual(L.avisoOrina(con({ orina: [{ ts: hace(1), ml: 100, horas: 10 }] }), ahora), { tipo: 'hueco', horas: 10 });
   assert.deepStrictEqual(L.avisoOrina(con({ orina: [{ ts: hace(11), ml: null }, { ts: hace(1), ml: null, horas: null }] }), ahora), { tipo: 'hueco', horas: 10 });
-  assert.strictEqual(L.avisoOrina(con({ orina: [{ ts: hace(1), ml: 100, horas: 6 }] }), ahora), null);
+  assert.strictEqual(L.avisoOrina(con({ orina: [{ ts: hace(1), ml: 100, horas: 5.9 }] }), ahora), null);
+  assert.deepStrictEqual(L.avisoOrina(con({ orina: [{ ts: hace(1), ml: 100, horas: 6 }] }), ahora), { tipo: 'hueco', horas: 6 });
   assert.strictEqual(L.avisoOrina(con({ orina: [{ ts: hace(7), ml: 100, horas: 3 }] }), ahora).tipo, 'atraso');
 });
 

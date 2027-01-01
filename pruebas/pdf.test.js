@@ -58,7 +58,7 @@ test('con los 10 días llenos pasa de hoja, repite los días y nada queda fuera 
 
 test('un solo día usa 5 columnas y no dice "Ninguno" si no respondió las preguntas', () => {
   const p = vacio({ peso: 68 });
-  p.registros.push({ ts: ts(4, 9), temp: 38 });
+  p.registros.push({ ts: ts(4, 9), temp: 37.8 });
   let m = modeloHoja(p, AHORA);
   assert.deepStrictEqual(m.dias.map(d => d.split(' ')[0]), ['D4', 'D5', 'D6', 'D7', 'D8']);
   assert.strictEqual(m.resumen[5].valor, 'Sin anotar');

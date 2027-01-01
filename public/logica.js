@@ -6,8 +6,8 @@
 
   const SIGNOS = [
     { id: 'abdomen', nombre: 'Dolor fuerte de barriga', pregunta: '¿Te duele mucho la barriga, o el dolor no se quita?', ayuda: 'También cuenta si te duele al tocar la barriga.' },
-    { id: 'vomitos', nombre: 'Vómitos que no paran', pregunta: '¿Vomitas una y otra vez?' },
-    { id: 'sangrado', nombre: 'Sangrado', pregunta: '¿Has tenido algún sangrado?', ayuda: 'Cualquier sangre: en las encías o la nariz, moretones, sangre por la vagina o regla muy fuerte.' },
+    { id: 'vomitos', nombre: 'Vómitos que no paran', pregunta: '¿Vomitas una y otra vez?', ayuda: 'Cuenta si son 3 o más en 1 hora, o 4 o más en 6 horas. Si no puedes retener líquidos, no esperes a llegar a esa cuenta.' },
+    { id: 'sangrado', nombre: 'Sangrado', pregunta: '¿Has tenido algún sangrado?', ayuda: 'Cualquier sangre: en las encías o la nariz, en el vómito, moretones, sangre por la vagina o regla muy fuerte.' },
     { id: 'sueno', nombre: 'Mucho sueño, inquietud o mal genio', pregunta: '¿Tienes mucho sueño o estás muy decaído, inquieto o de mal genio?' },
     { id: 'mareo', nombre: 'Mareo o desmayo', pregunta: '¿Te has mareado o desmayado?' },
     { id: 'respirar', nombre: 'Cuesta respirar', pregunta: '¿Te cuesta respirar?' },
@@ -86,6 +86,18 @@
 
   const sinTildes = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+  /* Más antecedentes que ponen en riesgo, según el epidemiólogo que revisó la
+     app: campo de la ficha, cómo se marca y cómo se nombra. */
+  const OTROS_RIESGOS = [
+    ['rinon', 'Mal de los riñones', 'mal de los riñones'],
+    ['corazon', 'Mal del corazón', 'mal del corazón'],
+    ['higado', 'Mal del hígado', 'mal del hígado'],
+    ['coagulacion', 'Problemas de coagulación', 'problemas de coagulación'],
+    ['defensas', 'Defensas bajas', 'defensas bajas'],
+    ['anticoagulante', 'Toma remedios que aclaran la sangre', 'toma remedios que aclaran la sangre']
+  ];
+  const otrosRiesgos = f => OTROS_RIESGOS.filter(([clave]) => f[clave]).map(r => r[2]);
+
   /* Grupo B1 de la NTS 211 (Minsa) y de la OPS: pendiente de validación médica. */
   function motivosRiesgo(ficha) {
     const f = ficha || {};
@@ -95,6 +107,7 @@
     if (f.gestante) m.push('embarazo');
     if (f.obesidad) m.push('obesidad');
     if (f.riesgoSocial) m.push('vive solo, lejos o sin transporte');
+    m.push(...otrosRiesgos(f));
     if (typeof f.edad === 'number' && f.edad >= 65) m.push('65 años o más');
     if (typeof f.edad === 'number' && f.edad < 1) m.push('menos de 1 año');
     if (hayOtro(f.otro)) m.push('otro antecedente');
@@ -116,7 +129,7 @@
   function antecedentes(ficha) {
     const f = ficha || {};
     return [f.dm && 'diabetes', f.hta && 'hipertensión', f.gestante && 'gestante', f.obesidad && 'obesidad',
-      f.riesgoSocial && 'vive solo, lejos o sin transporte', hayOtro(f.otro) ? f.otro : ''].filter(Boolean);
+      f.riesgoSocial && 'vive solo, lejos o sin transporte', ...otrosRiesgos(f), hayOtro(f.otro) ? f.otro : ''].filter(Boolean);
   }
 
   /* La cartilla pide evitar los antiinflamatorios (AINE) y los corticoides. La
@@ -175,14 +188,14 @@
   }
 
   /* Un número que contradice lo marcado sobre la fiebre. No decide si hay fiebre:
-     solo pide revisar los dos datos. Cifra: la fiebre se considera cedida con 38 °C
-     o menos (Malaysian Family Physician, 2014). Falta que un médico lo apruebe. */
+     solo pide revisar los dos datos. Cifra: fiebre es 38,0 °C o más, según el
+     epidemiólogo que revisó la app. Falta la validación formal. */
   const TEMP_REVISAR = 38;
-  const cuentaFiebre = r => r.fiebre === 'si' || r.fiebre === 'no' || r.temp > TEMP_REVISAR;
+  const cuentaFiebre = r => r.fiebre === 'si' || r.fiebre === 'no' || r.temp >= TEMP_REVISAR;
   /* `registros` son los del paciente, para comparar con lo que él mismo anotó antes. */
   function fiebreDudosa(r, registros) {
     if (r.fiebre === 'si' || r.temp == null) return null;
-    if (r.temp > TEMP_REVISAR) return { temp: r.temp, marcado: r.fiebre === 'no' };
+    if (r.temp >= TEMP_REVISAR) return { temp: r.temp, marcado: r.fiebre === 'no' };
     if (r.fiebre !== 'no') return null;
     const si = porFecha(registros).filter(x => x.ts < r.ts && x.fiebre === 'si').pop();
     return si && si.temp != null && r.temp >= si.temp ? { temp: r.temp, marcado: true, antes: si.temp } : null;
@@ -234,10 +247,12 @@
 
   const HORA = 3600000;
 
-  /* Anotar 0 mL es decir que no orinó: no cuenta como orina ni apaga el aviso. */
-  const huboOrina = o => o.ml !== 0;
+  /* Anotar 0 mL es decir que no orinó, y «no sé» no confirma nada: ninguno cuenta
+     como orina ni apaga un aviso. */
+  const huboOrina = o => o.ml !== 0 && !o.nose;
 
-  /* La norma pide orinar al menos cada 6 horas (NTS 211). Pendiente de validación. */
+  /* Seis horas sin orinar es para ir al hospital (NTS 211 y el epidemiólogo que
+     revisó la app). Falta la validación formal. */
   function orinaPendiente(estado, ahora) {
     const ult = porFecha(estado.orina).filter(huboOrina).pop();
     if (!ult) return null;
@@ -254,12 +269,16 @@
     /* Un 0 mL anotado dice más que «no hay orinas»: se muestra aunque además haya
        atraso, con las horas desde la última orina. */
     const ceros = todas.filter(o => o.ml === 0 && (!ult || o.ts >= ult.ts));
-    if (ceros.length) return { tipo: 'cero', horas: Math.max(atraso ? (ahora - ult.ts) / HORA : 0, ...ceros.map(o => o.horas || 0)) };
+    /* «Confirmado» solo si quien anotó el 0 mL puso 6 horas o más. Que falten
+       anotaciones no confirma que no haya orinado. */
+    if (ceros.length) return { tipo: 'cero', horas: Math.max(atraso ? (ahora - ult.ts) / HORA : 0, ...ceros.map(o => o.horas || 0)), confirmado: ceros.some(o => o.horas >= 6) };
     if (atraso) return { tipo: 'atraso', horas: atraso.horas };
+    const ultima = todas[todas.length - 1];
+    if (ultima && ultima.nose) return { tipo: 'nose' };
     if (!ult) return { tipo: 'sin_anotar' };
     const ant = lista[lista.length - 2];
     const horas = ult.horas ?? (ant ? (ult.ts - ant.ts) / HORA : null);
-    return horas > 6 ? { tipo: 'hueco', horas: Math.ceil(horas * 10) / 10 } : null;
+    return horas >= 6 ? { tipo: 'hueco', horas: Math.floor(horas * 10) / 10 } : null;
   }
 
   function liquidosDelDia(estado, ahora) {
@@ -318,7 +337,7 @@
     else sacar(estado, 'controles', c, ahora);
   }
 
-  const textoOrina = o => o.ml == null ? 'orinó, sin medir' : `${o.ml} mL${o.horas != null ? ` en ${o.horas} h` : ''}`;
+  const textoOrina = o => o.nose ? 'no sabe si orinó' : o.ml == null ? 'orinó, sin medir' : `${o.ml} mL${o.horas != null ? ` en ${o.horas} h` : ''}`;
 
   /* Lo que se anota al volver de un control. Es solo un registro: no cambia ni
      quita ningún aviso, y no dice que alguien esté vigilando. */
@@ -429,7 +448,7 @@
   }
 
   function vacio() {
-    return { ejemplo: false, ficha: { nombre: '', edad: null, telefono: '', peso: null, talla: null, dm: false, hta: false, gestante: false, obesidad: false, riesgoSocial: false, otro: '', medicamentos: '', inicio: '', metaLiquidos: null }, registros: [], orina: [], lab: [], liquidos: [], atenciones: [], controles: [], alarmas: [], borrados: [] };
+    return { ejemplo: false, ficha: { nombre: '', edad: null, telefono: '', peso: null, talla: null, dm: false, hta: false, gestante: false, obesidad: false, riesgoSocial: false, ...Object.fromEntries(OTROS_RIESGOS.map(([clave]) => [clave, false])), otro: '', medicamentos: '', inicio: '', metaLiquidos: null }, registros: [], orina: [], lab: [], liquidos: [], atenciones: [], controles: [], alarmas: [], borrados: [] };
   }
 
   /* ---------- Leptospirosis ----------
@@ -439,12 +458,16 @@
     { id: 'agua', pregunta: '¿Tuviste contacto con agua estancada, de inundación o con barro en las últimas semanas?', exposicion: true },
     { id: 'roedores', pregunta: '¿Hay ratas o ratones donde vives o trabajas?', exposicion: true },
     { id: 'dolor', pregunta: '¿Te duelen mucho las pantorrillas, las piernas o la parte baja de la espalda?' },
-    { id: 'ojos', pregunta: '¿Tienes los ojos rojos?' }
+    { id: 'ojos', pregunta: '¿Tienes los ojos rojos?' },
+    { id: 'amarillo', pregunta: '¿Tienes la piel o los ojos amarillos?' }
   ];
+  /* Con la piel o los ojos amarillos se va al hospital de inmediato (epidemiólogo
+     que revisó la app). */
+  const ictericia = e => !!e && e.amarillo === 'si';
   const exposicionLepto = e => !!e && PREGUNTAS_LEPTO.some(q => q.exposicion && e[q.id] === 'si');
   function lineaLepto(e) {
     if (!e) return '';
-    const si = PREGUNTAS_LEPTO.filter(q => e[q.id] === 'si').map(q => ({ agua: 'contacto con agua estancada o barro', roedores: 'roedores cerca', dolor: 'dolor en piernas o espalda baja', ojos: 'ojos rojos' }[q.id]));
+    const si = PREGUNTAS_LEPTO.filter(q => e[q.id] === 'si').map(q => ({ agua: 'contacto con agua estancada o barro', roedores: 'roedores cerca', dolor: 'dolor en piernas o espalda baja', ojos: 'ojos rojos', amarillo: 'piel u ojos amarillos' }[q.id]));
     return si.length ? 'Respondió Sí a: ' + si.join(', ') + '.' : 'No respondió Sí a ninguna pregunta.';
   }
 
@@ -689,7 +712,7 @@
   /* Cifras de la NTS 211 que usan el orden del panel y las reglas en prueba. */
   const CIFRAS = { pasMinima: 90, adulto: 18, presionJunta: 20, llenadoMaximo: 2 };
 
-  const api = { CIFRAS, textoAtencion, proximoControl, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
+  const api = { CIFRAS, textoAtencion, proximoControl, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

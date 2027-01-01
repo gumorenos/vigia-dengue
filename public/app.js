@@ -407,7 +407,7 @@
       ${tema('Líquidos y reposo', '<p>Mejor toma suero oral, la cantidad que te diga tu médico. Si tienes azúcar alta (diabetes), presión alta, mal del corazón o de los riñones, o estás embarazada, pregunta antes qué y cuánto tomar. Descansa y anota cada vez que orines.</p>')}
       ${tema('Remedios que no debes tomar', '<p>No tomes antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) ni corticoides (prednisona, dexametasona). Metamizol solo si un médico te revisa. No tomes remedios por tu cuenta.</p>')}
       ${tema('Que no piquen los mosquitos', MOSQUITO)}
-      ${tema('Leptospirosis', '<p>Se parece al dengue y se contagia por agua o barro con orina de animales, sobre todo ratas y ratones.</p><a class="boton" href="#lepto">Responder 4 preguntas</a>')}
+      ${tema('Leptospirosis', '<p>Se parece al dengue y se contagia por agua o barro con orina de animales, sobre todo ratas y ratones.</p><a class="boton" href="#lepto">Responder 5 preguntas</a>')}
       <p class="nota">Falta que un médico apruebe esta información.</p>`;
   }
 
@@ -476,10 +476,10 @@
       <form id="f-lepto" data-paciente="${estado.id}" class="entrada" novalidate>
         ${L.PREGUNTAS_LEPTO.map(q => `<fieldset><legend>${q.pregunta}</legend>${fichas('e-' + q.id, [['si', 'Sí'], ['no', 'No']], e[q.id])}</fieldset>`).join('')}
         <p class="error" role="alert"></p><button class="principal">Guardar respuestas</button></form>
-      ${estado.ficha.exposicion ? `<div class="bloque${L.PREGUNTAS_LEPTO.some(q => e[q.id] === 'si') ? ' ambar' : ''}"><p>${esc(L.lineaLepto(e))}</p>
-        <p>${L.exposicionLepto(e) ? 'Cuéntale a tu médico para que revise si también es leptospirosis. Solo se sabe con análisis.'
+      ${estado.ficha.exposicion ? `<div class="bloque${L.ictericia(e) ? ' rojo' : L.PREGUNTAS_LEPTO.some(q => e[q.id] === 'si') ? ' ambar' : ''}"><p>${esc(L.lineaLepto(e))}</p>
+        <p>${L.ictericia(e) ? '<strong>Piel u ojos amarillos: ve al hospital ahora.</strong>' : L.exposicionLepto(e) ? 'Cuéntale a tu médico para que revise si también es leptospirosis. Solo se sabe con análisis.'
           : L.PREGUNTAS_LEPTO.some(q => e[q.id] === 'si') ? 'Cuéntale pronto a tu médico o ve a un centro de salud.'
-          : 'Si pasa algo de esto, responde otra vez y cuéntale a tu médico.'}</p></div>` : ''}
+          : 'Si pasa algo de esto, responde otra vez y cuéntale a tu médico.'}</p>${L.ictericia(e) ? verHospitales() : ''}</div>` : ''}
       <p class="nota">Falta que un médico apruebe esto.</p>`;
   }
 
@@ -577,17 +577,21 @@
     const orinaAlerta = !!orina && orina.tipo !== 'sin_anotar';
     const liq = L.liquidosDelDia(estado, ahora);
     const alarma = s.control.tipo === 'alarma';
+    /* Avisos que mandan al hospital aunque no haya una señal marcada. */
+    const sinOrina = !!orina && orina.tipo === 'cero' && orina.confirmado;
+    const amarillo = L.ictericia(f.exposicion);
+    const urgente = !alarma && (sinOrina || amarillo);
 
     let h = libro.pacientes.filter(p => p !== estado && L.senales(p).length).map(p =>
       `<div class="bloque rojo"><h2>${esc(nombreDe(p))} tiene una señal de alarma anotada</h2>${boton('activar', 'Ver ahora', 'peligro', p.id)}</div>`).join('');
-    const segunda = alarma ? '<em>Ve al hospital.</em>' : `<em>${TITULARES[s.fiebre.tipo]}</em>`;
-    const sub = !alarma && s.fiebre.tipo === 'bajo' ? 'Todavía no pasó: ahora hay que cuidarse más.' : s.detalle;
+    const segunda = alarma || urgente ? '<em>Ve al hospital.</em>' : `<em>${TITULARES[s.fiebre.tipo]}</em>`;
+    const sub = urgente ? 'No esperes tu cita.' : !alarma && s.fiebre.tipo === 'bajo' ? 'Todavía no pasó: ahora hay que cuidarse más.' : s.detalle;
     /* La curva va en la franja de arriba. Si hay avisos, baja debajo de ellos
        para que no queden escondidos. */
     const revisar = s.fiebre.tipo === 'revisar';
-    const hayAvisos = meds.length || L.mencionaMetamizol(f.medicamentos) || orina || riesgo.length || alarma || revisar || !(dia >= 1) || dia > 10;
+    const hayAvisos = amarillo || meds.length || L.mencionaMetamizol(f.medicamentos) || orina || riesgo.length || alarma || revisar || !(dia >= 1) || dia > 10;
     const curva = V.curva(estado, ahora);
-    h += `<header class="titular hoy${alarma ? ' roja' : ''}" role="status">${marca(fechaHoy())}<h1>${dia >= 1 ? `Día ${dia}` : 'Hoy'}<br>${segunda}</h1><p>${esc(sub)}</p>${hayAvisos ? '' : curva}</header>`;
+    h += `<header class="titular hoy${alarma || urgente ? ' roja' : ''}" role="status">${marca(fechaHoy())}<h1>${dia >= 1 ? `Día ${dia}` : 'Hoy'}<br>${segunda}</h1><p>${esc(sub)}</p>${hayAvisos ? '' : curva}</header>`;
     const revisado = s.control.tipo === 'todo_no';
     const acciones = (s.nivel === 'rojo' ? boton('ver-alarma', 'Ver qué hacer', 'cta peligro lleno')
       : boton('empezar-control', revisado ? 'Revisar otra vez' : 'Revisar señales de alarma', 'cta principal'))
@@ -596,20 +600,23 @@
     if (alarma) h += acciones;
     h += bajoFranja();
     /* La temperatura y lo marcado no coinciden: se pide revisar, sin tranquilizar. */
-    if (revisar) h += `<div class="bloque ambar">${alarma ? `<h3>Revisa la temperatura</h3><p>${esc(L.avisoFiebre(s.fiebre))}</p>` : '<p>Si te sientes mal, ve al hospital sin esperar.</p>'}<p class="nota">Falta que un médico apruebe esto.</p><a class="boton" href="#anotar-temp">Anotar de nuevo</a></div>`;
+    if (revisar) h += `<div class="bloque ambar">${alarma || urgente ? `<h3>Revisa la temperatura</h3><p>${esc(L.avisoFiebre(s.fiebre))}</p>` : '<p>Si te sientes mal, ve al hospital sin esperar.</p>'}<p class="nota">Falta que un médico apruebe esto.</p><a class="boton" href="#anotar-temp">Anotar de nuevo</a></div>`;
     if (!(dia >= 1)) h += `<div class="bloque ambar"><p>Falta el día en que empezaste a sentirte mal.</p><a class="boton" href="#ficha">Completar la ficha</a></div>`;
     else if (dia > 10) h += `<p class="nota">La app llega hasta el día 10. Habla con tu médico.</p>`;
 
     /* Los avisos van antes de la curva, para que no queden escondidos. */
+    if (amarillo) h += `<div class="bloque rojo" role="alert"><h3>Anotaste piel u ojos amarillos</h3><p>Ve al hospital ahora.</p><p class="nota">Falta que un médico apruebe esto.</p>${verHospitales()}</div>`;
     if (meds.length) h += `<div class="bloque rojo"><h3>Revisa tus medicamentos hoy</h3><p>Anotaste ${esc(meds.join(', '))}. Con dengue no se deben tomar antiinflamatorios ni corticoides. Habla hoy con tu médico.</p></div>`;
     if (L.mencionaMetamizol(f.medicamentos)) h += `<div class="bloque rojo"><h3>Pregunta antes de tomar metamizol</h3><p>Anotaste metamizol (dipirona). Con dengue no se pone en inyección, y las pastillas solo si un médico te revisa.</p><p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa.</p></div>`;
-    if (orinaAlerta) h += `<div class="bloque ambar">${orina.tipo === 'cero'
-      ? `<h3>Anotaste 0 mL de orina</h3><p>${orina.horas > 6 ? 'Llevas más de 6 horas sin orinar. Habla con tu médico o ve al hospital.' : 'Si no has orinado en más de 6 horas, habla con tu médico o ve al hospital.'}</p>`
+    if (orinaAlerta) h += `<div class="bloque ${sinOrina ? 'rojo' : 'ambar'}"${sinOrina ? ' role="alert"' : ''}>${orina.tipo === 'cero'
+      ? `<h3>Anotaste 0 mL de orina</h3><p>${orina.confirmado ? 'Llevas 6 horas o más sin orinar. Ve al hospital ahora.' : 'Si no has orinado en 6 horas o más, ve al hospital ahora.'}</p>`
       : orina.tipo === 'atraso'
-      ? `<h3>Van ${orina.horas} h desde la última orina anotada</h3><p>Si orinaste, anótalo. Si no has orinado en más de 6 horas, habla con tu médico o ve al hospital.</p>`
-      : `<h3>Pasaron ${orina.horas} h entre una orina y otra</h3><p>Pasar más de 6 horas sin orinar es un aviso. Habla con tu médico o ve al hospital.</p>`}
-      <p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa.</p></div>`;
-    else if (orina) h += `<div class="bloque"><h3>Todavía no anotaste ninguna orina</h3><p>Si llevas más de 6 horas sin orinar, habla con tu médico o ve al hospital.</p></div>`;
+      ? `<h3>Van ${orina.horas} h desde la última orina anotada</h3><p>¿Has orinado? Si orinaste, anótalo. Si no has orinado en 6 horas o más, ve al hospital ahora.</p>`
+      : orina.tipo === 'nose'
+      ? `<h3>No se sabe si orinó</h3><p>Fíjate la próxima vez que orine y anótalo. Si pasan 6 horas sin orinar, ve al hospital ahora.</p>`
+      : `<h3>Pasaron ${orina.horas} h entre una orina y otra</h3><p>Si no orinaste en todo ese tiempo, ve al hospital ahora.</p>`}
+      <p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa.</p>${sinOrina ? verHospitales() : orina.tipo === 'atraso' ? '<a class="boton" href="#anotar-orina">Anotar orina</a>' : ''}</div>`;
+    else if (orina) h += `<div class="bloque"><h3>Todavía no anotaste ninguna orina</h3><p>Si llevas 6 horas o más sin orinar, ve al hospital ahora.</p></div>`;
     if (riesgo.length) h += `<div class="bloque ambar"><h3>Ve a un centro de salud</h3><p>Anotaste ${esc(riesgo.join(', '))}. Por eso te deben ver y vigilar en un centro de salud, aunque no tengas señales de alarma.</p><p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa y guía de la OPS.</p></div>`;
 
     if (hayAvisos) h += `<div class="tira">${curva}</div>`;
@@ -629,7 +636,7 @@
 
     h += `<h2 class="que-anotar">¿Qué quieres anotar?</h2><div class="rondas">
       ${ronda('anotar-temp', 'temp', 'Temperatura', temp && (temp.temp != null ? `${temp.temp}°` : temp.fiebre === 'si' ? 'Con fiebre' : 'Sin fiebre'), temp && cuando(temp.ts), tempDudosa)}
-      ${ronda('anotar-orina', 'orina', 'Orina', ori && (ori.ml == null ? 'Sin medir' : `${ori.ml} mL`), ori && cuando(ori.ts), orinaAlerta)}
+      ${ronda('anotar-orina', 'orina', 'Orina', ori && (ori.nose ? 'No sé' : ori.ml == null ? 'Sin medir' : `${ori.ml} mL`), ori && cuando(ori.ts), orinaAlerta)}
       ${ronda('anotar-liquido', 'vaso', 'Líquidos', `${miles(liq.total)} mL`, 'hoy')}
       ${ronda('dictar', 'voz', 'o escribir', 'Dictar')}
     </div>
@@ -647,13 +654,13 @@
     if (estado.vinculo) h += `<a class="bloque vinculado" href="#compartir">Compartiendo con ${esc(estado.vinculo.consultorio)}${estado.vinculo.pendiente ? ' · hay cambios sin enviar' : ''}</a>`;
     h += `<details class="bloque"><summary>Cuidados en casa</summary><ul>
       <li>Mejor toma suero oral, la cantidad que te diga tu médico.</li><li>Si tienes azúcar alta (diabetes), presión alta, mal del corazón o de los riñones, o estás embarazada, pregunta antes qué y cuánto tomar.</li><li>Descansa.</li><li>Paracetamol solo si tu médico te lo dijo.</li><li>Para la fiebre también ayudan los paños de agua tibia y la ropa delgada.</li>
-      <li>No tomes antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) ni corticoides (prednisona, dexametasona).</li><li>No tomes metamizol (dipirona) si un médico no te ha revisado.</li><li>Debes orinar al menos cada 6 horas. Si no, habla con tu médico.</li><li>Usa mosquitero, de día y de noche, y repelente; también tu familia.</li><li>Ve a tus citas de control.</li></ul>
+      <li>No tomes antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) ni corticoides (prednisona, dexametasona).</li><li>No tomes metamizol (dipirona) si un médico no te ha revisado.</li><li>Debes orinar al menos cada 6 horas. Si pasan 6 horas sin orinar, ve al hospital ahora.</li><li>Usa mosquitero, de día y de noche, y repelente; también tu familia.</li><li>Ve a tus citas de control.</li></ul>
       <p class="nota">Con una sola señal de alarma, ve al hospital ya. No esperes a que confirmen que es dengue.</p><p class="nota">Falta que un médico apruebe esto.</p></details>`;
     return h;
   }
 
-  /* Las veces que orinó hoy, según lo anotado. Un "0 mL" no cuenta. */
-  const orinasDeHoy = () => estado.orina.filter(o => o.ml !== 0 && L.fechaLocal(o.ts) === L.fechaLocal(Date.now())).length;
+  /* Las veces que orinó hoy, según lo anotado. Un "0 mL" o un "no sé" no cuentan. */
+  const orinasDeHoy = () => estado.orina.filter(o => L.huboOrina(o) && L.fechaLocal(o.ts) === L.fechaLocal(Date.now())).length;
 
   /* Lo que mide el personal de salud: va aparte de lo que se anota en casa. */
   function vistaAnotarOtros() {
@@ -705,10 +712,10 @@
   }
 
   /* Horas entre la orina anterior y la hora que se está anotando. Se redondea
-     hacia arriba, para que 6 h y unos minutos no queden en 6. */
+     hacia abajo, para que 5 h y unos minutos no cuenten como 6. */
   function horasHasta(ts) {
-    const ant = ultimo(estado.orina, o => o.ml !== 0 && o.ts < ts);
-    const horas = ant ? Math.ceil((ts - ant.ts) / 360000) / 10 : null;
+    const ant = ultimo(estado.orina, o => L.huboOrina(o) && o.ts < ts);
+    const horas = ant ? Math.floor((ts - ant.ts) / 360000) / 10 : null;
     return horas >= 0.25 && horas <= 24 ? { ant, horas } : { ant: null, horas: '' };
   }
   /* Si se cambia la hora, la sugerencia se recalcula. Lo escrito no se toca. */
@@ -730,6 +737,8 @@
       `${veces ? `<p class="nota">Orina anotada hoy: ${veces} ${veces === 1 ? 'vez' : 'veces'}.</p>` : ''}${grande('o-ml', 'Cuánto', 'mL', 'inputmode="numeric"')}
        <div class="rapidas">${[100, 200, 300, 400].map(v => boton('poner', `${v}`, '', 'o-ml:' + v)).join('')}</div>
        <label class="casilla" for="o-sinmedir"><input type="checkbox" id="o-sinmedir" name="o-sinmedir">Orinó, pero no medí cuánto</label>
+       <label class="casilla" for="o-nose"><input type="checkbox" id="o-nose" name="o-nose">No sé si orinó</label>
+       <p class="nota">Si no orinó nada, escribe 0.</p>
        ${grande('o-horas', 'Horas desde la vez anterior', 'h', `inputmode="decimal" value="${sugeridas}"`)}
        <p class="nota" id="o-anterior">${ant ? `La vez anterior fue ${cuando(ant.ts)}.` : ''}</p>
        <fieldset><legend>Color</legend>${fichas('o-color', L.COLORES_ORINA.map((c, i) => [c, `<i class="muestra m${i}"></i>${c}`]))}</fieldset>
@@ -744,7 +753,7 @@
     const liq = L.liquidosDelDia(estado, Date.now());
     const hoyL = L.porFecha(estado.liquidos).filter(x => L.fechaLocal(x.ts) === L.fechaLocal(Date.now())).reverse();
     const suero = hoyL.filter(x => x.sro).reduce((s, x) => s + x.ml, 0);
-    const orinaU = L.porFecha(estado.orina).filter(o => o.ml !== 0).pop();
+    const orinaU = L.porFecha(estado.orina).filter(L.huboOrina).pop();
     return `${barraAlta('Líquidos', `${esc(nombreDe(estado))} · hoy ${miles(liq.total)} mL${liq.meta ? ` de ${miles(liq.meta)}` : ''}`)}
       <label class="casilla" for="q-sro"><input type="checkbox" id="q-sro"${sueroDe === estado.id ? ' checked' : ''}>Es suero oral (sales para rehidratar)</label>
       <div class="rejilla tres">${[['½ vaso', 100], ['1 vaso', 200], ['Botella', 500]].map(([t, v]) => boton('vaso', `${t}<small>${v} mL</small>`, 'apilado alto', v)).join('')}</div>
@@ -832,8 +841,8 @@
   const texto = (id, t, valor, extra) => campo(id, t, `value="${esc(valor)}" ${extra || 'autocomplete="off"'}`);
 
   const antecedentesCampos = f => {
-    const claves = ['dm', 'hta', 'gestante', 'obesidad', 'riesgoSocial'];
-    return `<fieldset><legend>¿Tienes algo de esto? Marca lo que sí</legend>${fichas('p', [['dm', 'Azúcar alta (diabetes)'], ['hta', 'Presión alta'], ['gestante', 'Embarazada'], ['obesidad', 'Obesidad'], ['riesgoSocial', 'Vive solo, lejos o sin transporte']], claves.filter(k => f[k]), 'checkbox')}</fieldset>
+    const opciones = [['dm', 'Azúcar alta (diabetes)'], ['hta', 'Presión alta'], ['gestante', 'Embarazada'], ['obesidad', 'Obesidad'], ['riesgoSocial', 'Vive solo, lejos o sin transporte'], ...L.OTROS_RIESGOS.map(([clave, texto]) => [clave, texto])];
+    return `<fieldset><legend>¿Tienes algo de esto? Marca lo que sí</legend>${fichas('p', opciones, opciones.map(o => o[0]).filter(k => f[k]), 'checkbox')}</fieldset>
         ${largo('p-otro', '¿Otra enfermedad?', f.otro)}
         <label for="p-medicamentos">Remedios que tomas<textarea id="p-medicamentos" name="p-medicamentos" rows="2">${esc(f.medicamentos)}</textarea></label>
         <p class="nota">La app no conoce todas las marcas. Muestra a tu médico todo lo que tomas.</p>`;
@@ -1280,6 +1289,10 @@
     },
     'f-orina'(f) {
       const sinMedir = f.elements['o-sinmedir'].checked;
+      if (f.elements['o-nose'].checked) {
+        if (sinMedir || f.elements['o-ml'].value.trim()) throw new Error('Marcaste «No sé si orinó»: deja vacío cuánto y no marques que orinó.');
+        return anotar('orina', { id: nuevoId(), ts: momento(f, 'o'), ml: null, horas: null, color: '', nose: true }, 'Anotado');
+      }
       const ml = sinMedir ? null : leerNumero(f, 'o-ml', 'el volumen', 0, 3000, true);
       const horas = leerNumero(f, 'o-horas', 'las horas', 0.25, 72);
       if (!sinMedir && (ml === null || horas === null)) throw new Error('Anota cuánto y las horas, o marca que no lo mediste.');
@@ -1339,6 +1352,7 @@
         metaLiquidos: num('p-meta', a.metaLiquidos, 'la meta de líquidos', 200, 8000, true),
         dm: marcado('p-dm', a.dm), hta: marcado('p-hta', a.hta), gestante: marcado('p-gestante', a.gestante),
         obesidad: marcado('p-obesidad', a.obesidad), riesgoSocial: marcado('p-riesgoSocial', a.riesgoSocial),
+        ...Object.fromEntries(L.OTROS_RIESGOS.map(([clave]) => [clave, marcado('p-' + clave, a[clave])])),
         otro: v('p-otro', a.otro).replace(/\s+/g, ' '), medicamentos: v('p-medicamentos', a.medicamentos),
         exposicion: a.exposicion
       };

@@ -68,10 +68,12 @@
     if (fiebre === 'con_fiebre') sumar(1, 'fiebre', 'Con fiebre hoy');
     /* Sin orina anotada no es lo mismo que no orinar: se pide confirmar. */
     const orina = L.avisoOrina(estado, ahora);
-    if (orina && (orina.tipo === 'atraso' || orina.tipo === 'hueco')) sumar(2, 'sin orina', 'Más de 6 h sin anotar orina: confirmar');
+    if (orina && (orina.tipo === 'atraso' || orina.tipo === 'hueco')) sumar(2, 'sin orina', '6 h o más sin anotar orina: confirmar');
+    if (orina && orina.tipo === 'nose') sumar(2, 'sin orina', 'No sabe si orinó: confirmar');
 
     const malos = [...(L.mencionaMetamizol(f.medicamentos) ? ['metamizol'] : []), ...L.medicamentosAEvitar(f.medicamentos)];
     if (malos.length) sumar(2, 'medicamentos', 'Anotó ' + malos.join(', '), null, 'medicamentos:' + malos.join(','));
+    if (L.ictericia(f.exposicion)) sumar(3, 'ictericia', 'Anotó piel u ojos amarillos', null, 'amarillo:' + (f.exposicion.ts || 0));
     if (L.exposicionLepto(f.exposicion)) sumar(2, 'lepto', 'Posible exposición a leptospirosis', null, 'lepto:' + (f.exposicion.ts || 0));
     const riesgo = L.motivosRiesgo(f);
     if (riesgo.length) sumar(2, 'riesgo', 'Grupo de riesgo: ' + riesgo.join(', '));
