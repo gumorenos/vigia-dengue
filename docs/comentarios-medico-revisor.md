@@ -1,6 +1,6 @@
 # Comentarios del médico revisor: qué pide, qué se hizo y qué falta
 
-Estado al 31/12/2026. Reúne los tres envíos del médico revisor, resumidos con palabras propias:
+Estado al 01/01/2027. Reúne los tres envíos del médico revisor, resumidos con palabras propias:
 
 1. [Primer comentario](#1-primer-comentario-siete-mejoras): siete mejoras.
 2. [Segunda carta](#2-segunda-carta-diez-mejoras): diez mejoras.
@@ -19,7 +19,7 @@ Se comparó con el código publicado. En vivo se miraron las pantallas Hoy, Ayud
 
 **Por qué falta algo**
 
-- **Confirmación:** cambia una regla o un consejo médico. Se aplica cuando el médico confirme las dudas; las preguntas están preparadas y todavía no se le han enviado.
+- **Confirmación:** cambia una regla o un consejo médico. Se aplica o pasa a producción cuando el médico confirme las dudas; las preguntas se le enviaron el 31/12 y faltan sus respuestas. Lo que ya había respondido con claridad está programado desde el 01/01/2027.
 - **Sin programar:** no depende de nadie; aún no se ha hecho.
 - **Prueba con personas:** necesita celulares reales o usuarios.
 - **Institución:** necesita un servidor, un equipo responsable o un comité.
@@ -54,8 +54,9 @@ Termina diciendo que la app es buena y pide que se le avise cuando se mejore.
 
 - **Pide:** avisos según el día de enfermedad y dejar claro que sin fiebre no se está fuera de peligro.
 - **Ya está (en las dos):** aviso y franja en el gráfico del día 3 al 7; «La fiebre bajó» y «Todavía no pasó».
+- **Solo prueba:** fases según la fiebre ([3.2](#32-días-de-más-cuidado)).
 - **Falta:** decidir los días críticos. El gráfico marca del 3 al 7 y la hoja en PDF marca el 5 y el 6, como la cartilla.
-- **Por qué:** confirmación. Ver también las fases por fiebre en [3.2](#32-días-de-más-cuidado).
+- **Por qué:** confirmación.
 
 ### 1.5 Un solo signo de alarma basta
 
@@ -67,8 +68,9 @@ Termina diciendo que la app es buena y pide que se le avise cuando se mejore.
 
 - **Pide:** enseñar a manejar la fiebre con paracetamol indicado por un médico y medios físicos, y advertir contra antiinflamatorios y corticoides.
 - **Ya está (en las dos):** esas advertencias; paños tibios y ropa delgada; aviso si el paciente anota un remedio de la lista; metamizol solo si un médico lo revisó.
-- **Falta:** ampliar la lista y anotar las dosis ([3.7](#37-medicamentos-y-cuidados)).
-- **Por qué:** confirmación y sin programar.
+- **Solo prueba:** registro de remedios y dosis ([3.7](#37-medicamentos-y-cuidados)).
+- **Falta:** ampliar la lista.
+- **Por qué:** confirmación.
 
 ### 1.7 Vigilancia con reportes anónimos
 
@@ -92,8 +94,9 @@ Lo que repite del primer comentario se remite a la sección 1.
 
 - **Pide:** que un aviso grave siga hasta que se anote la atención, aunque luego salga una cifra normal o se cierre la pantalla.
 - **Ya está:** en las dos, la señal de alarma anotada mantiene la pantalla roja hasta que la persona la borre como error. En el panel del médico los avisos siguen hasta darlos por resueltos (en producción el panel está cerrado; en prueba hay una muestra).
-- **Falta:** que los demás avisos graves del paciente también persistan.
-- **Por qué:** confirmación de cuáles son graves.
+- **Solo prueba:** presión baja o con cifras juntas, llenado lento, orina rojiza, 6 horas sin orinar, no poder tomar líquidos y hematocrito que sigue subiendo se quedan en Hoy hasta que se anote una atención.
+- **Falta:** confirmar cuáles son graves y quién puede dar por resuelto un aviso; después, pasarlo a producción.
+- **Por qué:** confirmación.
 
 ### 2.3 Directorio de unidades de dengue
 
@@ -106,8 +109,9 @@ Lo que repite del primer comentario se remite a la sección 1.
 
 - **Pide:** meta puesta por el médico, avance, suero oral aparte de otros líquidos, cómo preparar el suero, tolerancia y vómitos; sin metas automáticas en condiciones especiales.
 - **Ya está (en las dos):** meta del médico, barra de avance, suero oral aparte y sin metas automáticas.
-- **Falta:** preparación del suero, y registro de tolerancia y de vómitos.
-- **Por qué:** el texto de preparación necesita confirmación; los registros están sin programar.
+- **Solo prueba:** «prepara el suero como dice el envase» y un botón «no puedo tomar o lo vomito», que manda ir al hospital.
+- **Falta:** un texto de preparación propio y anotar cuántos vómitos hubo.
+- **Por qué:** confirmación.
 
 ### 2.5 Modo cuidador
 
@@ -127,8 +131,8 @@ Lo que repite del primer comentario se remite a la sección 1.
 
 - **Pide:** destacar sucesos, avisos, evolución de los análisis, líquidos, remedios, horas desde que bajó la fiebre y diferenciar lo que falta de lo normal, con fecha y hora.
 - **Ya está (en las dos):** resumen con gráficos, anotaciones con fecha y hora y atención recibida; PDF y envío por WhatsApp.
-- **Falta:** destacar avisos y tendencias, horas sin fiebre y remedios tomados.
-- **Por qué:** sin programar; las horas sin fiebre además necesitan confirmación.
+- **Falta:** destacar en el resumen los avisos, las tendencias, las horas sin fiebre y los remedios tomados.
+- **Por qué:** sin programar.
 
 ### 2.8 Seguimiento de la atención
 
@@ -155,57 +159,56 @@ Lo que repite del primer comentario se remite a la sección 1.
 ### 3.1 Señales de alarma
 
 - **Pide:** mantener que una sola basta. Precisar los vómitos persistentes (3 o más en una hora, o 4 o más en seis, sin esperar a esa cifra si no retiene líquidos o empeora). Nombrar cada tipo de sangrado. Distinguir los signos de posible choque sin quitar urgencia a los demás. Sumar acumulación de líquidos, hígado agrandado y hematocrito que sube como hallazgos que evalúa un médico.
-- **Ya está:** en las dos, una sola basta y se nombran encías, nariz, moretones y sangrado vaginal; los tres hallazgos figuran como pendientes en «Para el médico». Solo prueba: orina con sangre y heces negras.
-- **Falta:** sangre en vómitos nombrada, criterio de vómitos, grupo de posible choque para el paciente y preguntar por los tres hallazgos.
+- **Ya está:** en las dos, una sola basta; se nombran encías, nariz, sangre en el vómito, moretones y sangrado vaginal; los vómitos cuentan con 3 en 1 hora o 4 en 6, sin esperar si no retiene líquidos; los tres hallazgos figuran como pendientes en «Para el médico». Solo prueba: orina con sangre y heces negras.
+- **Falta:** grupo de posible choque para el paciente y preguntar por los tres hallazgos.
 - **Por qué:** confirmación.
 
 ### 3.2 Días de más cuidado
 
 - **Pide:** dejar los días 3 a 7 solo como guía y seguir las fases según la fiebre. Anotar la última fiebre y cada remedio para la fiebre. Vigilar más en las 24 a 48 horas después de que baje. Evaluación médica diaria. Sin fiebre no es estar recuperado.
-- **Ya está (en las dos):** días 3 a 7 como guía, temperatura con fecha y hora y el mensaje de que bajar la fiebre no es sanar.
-- **Falta:** fases según la fiebre, registro de cada remedio y vigilancia de 24 a 48 horas.
+- **Ya está:** en las dos, días 3 a 7 como guía, temperatura con fecha y hora y el mensaje de que bajar la fiebre no es sanar. Solo prueba: fases según la fiebre, registro de cada remedio y vigilancia de las 24 a 48 horas después de que baja.
+- **Falta:** la evaluación médica diaria y pasar las fases a producción.
 - **Por qué:** confirmación.
 
 ### 3.3 Grupos de riesgo
 
 - **Pide:** además de los actuales, enfermedad del riñón, corazón o hígado, problemas de coagulación, defensas bajas y anticoagulantes. Edad en meses en los lactantes. Preguntar por cuidador, transporte, líquidos y acceso a seguimiento sin etiquetas que ofendan.
-- **Ya está (en las dos):** diabetes, presión alta, embarazo, obesidad, vive solo o lejos, 65 años o más, menos de un año y un campo para otra enfermedad.
-- **Falta:** las enfermedades nuevas como casillas, los meses de edad y las preguntas de apoyo.
+- **Ya está (en las dos):** diabetes, presión alta, embarazo, obesidad, mal del riñón, corazón o hígado, problemas de coagulación, defensas bajas, anticoagulantes, vive solo o lejos, 65 años o más, menos de un año y un campo para otra enfermedad.
+- **Falta:** los meses de edad y las preguntas de apoyo.
 - **Por qué:** confirmación.
 
 ### 3.4 Orina
 
 - **Pide:** hora, cantidad y veces; separar «no oriné», «oriné sin medir» y «no sé»; con 6 horas o más sin orinar, evaluación inmediata; sin anotación, preguntar antes de suponer; calcular la orina por hora solo con datos válidos.
-- **Ya está (en las dos):** cantidad, horas desde la anterior, color, «orinó sin medir», pregunta a las 6 horas sin anotar y cálculo solo con peso, cantidad y horas.
-- **Falta:** decir «ve ya» en vez de «habla con tu médico» y la opción «no sé».
-- **Por qué:** confirmación.
+- **Ya está (en las dos):** cantidad, horas desde la anterior, color, «orinó sin medir», «no sé», pregunta a las 6 horas sin anotar, «ve al hospital ahora» si lleva 6 horas o más sin orinar y cálculo solo con peso, cantidad y horas.
+- **Falta:** nada de lo que pide en este punto.
 
 ### 3.5 Temperatura que no coincide con lo marcado
 
 - **Pide:** usar 38,0 °C o más, considerar dónde y cómo se midió, separar fiebre medida de fiebre sentida, anotar remedios y no dar por bajada la fiebre con una sola lectura.
-- **Ya está (en las dos):** con más de 38 °C pide revisar sin borrar nada. Con 38,0 exactos no, salvo que marques «No» y la temperatura iguale o supere una anterior marcada con fiebre.
-- **Falta:** lugar y forma de medir, fiebre sentida, remedios y la regla de la sola lectura.
+- **Ya está:** en las dos, desde 38,0 °C cuenta como fiebre y, si se marcó «No», pide revisar sin borrar nada. Solo prueba: registro de remedios y no dar por bajada la fiebre con una sola lectura.
+- **Falta:** lugar y forma de medir y fiebre sentida.
 - **Por qué:** confirmación.
 
 ### 3.6 Líquidos
 
 - **Pide:** mantener la meta del médico; sumar como referencia, no como meta, al menos 2 litros al día en un adulto sin restricciones; tomas pequeñas y frecuentes; anotar vómitos y tolerancia; no forzar en niños, embarazadas, mayores ni enfermos del corazón o riñón.
-- **Ya está (en las dos):** meta del médico, suero oral aparte y aviso de preguntar antes en condiciones especiales.
-- **Falta:** la referencia de 2 litros, cómo preparar y tomar el suero, vómitos y tolerancia.
+- **Ya está:** en las dos, meta del médico, suero oral aparte y aviso de preguntar antes en condiciones especiales. Solo prueba: cómo preparar y tomar el suero (según el envase, en poquitos) y anotar que no se tolera.
+- **Falta:** la referencia de 2 litros.
 - **Por qué:** confirmación y sin programar.
 
 ### 3.7 Medicamentos y cuidados
 
 - **Pide:** anotar paracetamol (presentación, dosis, hora y total en 24 horas), avisar si se repite en antigripales o hay mal del hígado; tratar el metamizol según la norma sin igualarlo a los antiinflamatorios; no mandar a suspender tratamientos propios.
-- **Ya está:** en las dos, las advertencias, el metamizol y los cuidados en casa. Solo prueba: «si ya tomas un remedio recetado, pregunta antes de dejarlo».
-- **Falta:** registro de dosis y total, avisos de repetición e hígado, y llevar a producción el texto del remedio recetado.
+- **Ya está:** en las dos, las advertencias, el metamizol y los cuidados en casa. Solo prueba: registro de cada remedio con hora y mg, total de paracetamol en 24 horas, aviso si puede estar repetido en un antigripal o hay mal del hígado y «si ya tomas un remedio recetado, pregunta antes de dejarlo».
+- **Falta:** la presentación del paracetamol, una dosis máxima (no se puso ninguna) y pasar esto a producción.
 - **Por qué:** confirmación.
 
 ### 3.8 Leptospirosis
 
 - **Pide:** preguntar por más exposiciones; con fiebre y exposición, evaluación el mismo día; con piel amarilla, falta de aire, sangrado, confusión o poca orina, derivar ya; no confirmar ni descartar por síntomas.
-- **Ya está (en las dos):** cuatro preguntas (agua o barro, ratas, dolor de piernas o espalda, ojos rojos) y el consejo de contarlo al médico o ir a un centro de salud.
-- **Falta:** las exposiciones que faltan, los plazos «el mismo día» y «ya», la piel amarilla y otras causas como malaria.
+- **Ya está (en las dos):** cuatro preguntas (agua o barro, ratas, dolor de piernas o espalda, ojos rojos), el consejo de contarlo al médico o ir a un centro de salud y, con piel u ojos amarillos, «ve al hospital ahora».
+- **Falta:** las exposiciones que faltan, el plazo «el mismo día», las otras señales para derivar ya dentro de esa pantalla y otras causas como malaria.
 - **Por qué:** confirmación.
 
 ### 3.9 Mosquitos
@@ -223,10 +226,10 @@ Lo que repite del primer comentario se remite a la sección 1.
 | En niños, usar cifras por edad | Falta (confirmación) |
 | Sin edad anotada, preguntarla sin demorar el aviso | Parcial: avisa igual, no la pregunta (sin programar) |
 | Orina bajo 0,5 mL/kg/h sostenida: ir ya | Falta (confirmación) |
-| Orina rojiza: ir ya | Solo prueba; el panel la marca |
+| Orina rojiza: ir ya | Solo prueba; se queda en Hoy hasta anotar la atención; el panel la marca |
 | Orina marrón que sigue: valorar el mismo día | Solo en el panel |
-| Hematocrito que sube: ver hoy; si sigue subiendo, ir ya | Solo prueba, «muestra hoy»; el panel distingue dos subidas seguidas |
-| Subida seguida medida con 6 h de diferencia | Falta (sin programar) |
+| Hematocrito que sube: ver hoy; si sigue subiendo, ir ya | Solo prueba: «muestra hoy», o «ve ya» si sigue subiendo |
+| Subida seguida medida con 6 h de diferencia | Solo prueba: «ve ya» si sube entre dos análisis separados 6 h o más, o dos veces seguidas (confirmar si se entendió bien) |
 | Plaquetas y leucocitos como tendencia, sin clasificar por una cifra | En las dos: gráfico de plaquetas y lista de leucocitos |
 | TGO o TGP de 1000 o más: ir ya | Solo en el panel |
 | Pulso según la edad | La app no avisa por pulso |
@@ -234,8 +237,8 @@ Lo que repite del primer comentario se remite a la sección 1.
 ### 3.11 Horas sin fiebre
 
 - **Pide:** 48 horas sin fiebre y sin remedios no bastan solas. Contar las horas, mostrar «continúa vigilando» y nunca declarar solo que pasó el peligro.
-- **Ya está:** en las dos, la app nunca dice que pasó el peligro. Solo prueba: el texto de las 48 horas.
-- **Falta:** el contador y «tiempo no determinable» cuando faltan datos.
+- **Ya está:** en las dos, la app nunca dice que pasó el peligro. Solo prueba: el texto de las 48 horas, el contador de horas sin fiebre ni remedios y «no se sabe cuántas horas llevas sin fiebre» cuando faltan datos.
+- **Falta:** pasarlo a producción.
 - **Por qué:** confirmación.
 
 ### 3.12 Respuestas cortas
@@ -254,19 +257,19 @@ Lo que repite del primer comentario se remite a la sección 1.
 ### 3.14 Remedios peligrosos que faltan
 
 - **Pide:** sumar otros antiinflamatorios y salicilatos, reconocer combinaciones por principio activo, avisar paracetamol repetido y registrar anticoagulantes como remedios a revisar, sin mandar a suspenderlos.
-- **Ya está (en las dos):** reconoce los antiinflamatorios y corticoides más usados y algunas marcas.
-- **Falta:** todo lo que pide.
+- **Ya está:** en las dos, reconoce los antiinflamatorios y corticoides más usados y algunas marcas, y se puede marcar que se toman anticoagulantes. Solo prueba: aviso de paracetamol posiblemente repetido.
+- **Falta:** sumar remedios a la lista y reconocer combinaciones por principio activo.
 - **Por qué:** confirmación, y validar la lista con farmacología.
 
 ### 3.15 Reglas y avisos que faltan
 
 | Lo que pide | Estado |
 | --- | --- |
-| Aviso inmediato al anotar una cifra o hallazgo grave | En las dos para las señales de alarma; para las cifras, solo prueba |
+| Aviso inmediato al anotar una cifra o hallazgo grave | En las dos para las señales de alarma, las 6 horas sin orinar y la piel amarilla; para las demás cifras, solo prueba |
 | Revisión diaria de señales | Parcial: el botón existe, no hay tarea diaria (sin programar) |
-| Contador de horas sin fiebre | Falta (confirmación) |
+| Contador de horas sin fiebre | Solo prueba |
 | Recordatorio de controles | En las dos |
-| Anotar tolerancia de líquidos | Falta (sin programar) |
+| Anotar tolerancia de líquidos | Solo prueba |
 | Camas a la vista con su fecha y camino al lugar | En las dos |
 | No decir «bajo riesgo» con datos incompletos | En las dos: no lo dice |
 | Botón de emergencia, atención anotada y varios pacientes | En las dos |

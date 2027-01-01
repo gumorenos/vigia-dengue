@@ -38,13 +38,61 @@ test('orina rojiza de las últimas 24 horas', () => {
   assert.deepStrictEqual(ids(con({ orina: [{ id: 'a', ts: h(30), color: 'Rojizo', ml: 100 }] })), []);
   assert.deepStrictEqual(ids(con({ orina: [{ id: 'a', ts: h(1), color: 'Marrón', ml: 100 }] })), []);
 });
-test('hematocrito más alto que el anterior', () => {
-  const lab = [{ id: 'a', ts: h(30), hto: 40 }, { id: 'b', ts: h(2), hto: 44 }];
-  const a = P.avisos(con({ lab }), ahora);
-  assert.deepStrictEqual(a.map(x => [x.id, x.nivel]), [['hematocrito', 'ambar']]);
-  assert.deepStrictEqual(ids(con({ lab: [lab[1]] })), [], 'con un solo dato no se compara');
-  assert.deepStrictEqual(ids(con({ lab: [{ id: 'a', ts: h(30), hto: 44 }, { id: 'b', ts: h(2), hto: 40 }] })), []);
+test('hematocrito: subida aislada se ve hoy; la progresiva manda ir ya', () => {
+  const an = (hace, hto) => ({ id: 'h' + hace, ts: h(hace), hto });
+  const ver = (...lab) => P.avisos(con({ lab }), ahora).map(x => [x.id, x.nivel]);
+  assert.deepStrictEqual(ver(an(5, 40), an(2, 44)), [['hematocrito', 'ambar']]);
+  assert.deepStrictEqual(ver(an(8, 40), an(2, 44)), [['hematocrito', 'rojo']], '6 horas entre uno y otro');
+  assert.deepStrictEqual(ver(an(5, 38), an(3, 40), an(2, 44)), [['hematocrito', 'rojo']], 'dos subidas seguidas');
+  assert.deepStrictEqual(ver(an(2, 44)), [], 'con un solo dato no se compara');
+  assert.deepStrictEqual(ver(an(30, 44), an(2, 40)), []);
 });
+
+test('lo grave sigue hasta que se anota que un médico atendió', () => {
+  const registros = [pa(85, 50, 30), pa(110, 70, 1)];
+  const ver = extra => P.anteriores(con({ registros, ...extra }), ahora).map(x => x.id);
+  assert.deepStrictEqual(ids(con({ registros })), [], 'la última medida está bien');
+  assert.deepStrictEqual(ver(), ['presion_baja']);
+  assert.deepStrictEqual(ver({ atenciones: [{ id: 'a', ts: h(2), atendido: 'no' }] }), ['presion_baja']);
+  assert.deepStrictEqual(ver({ atenciones: [{ id: 'a', ts: h(40), atendido: 'si' }] }), ['presion_baja'], 'la atención fue antes');
+  assert.deepStrictEqual(ver({ atenciones: [{ id: 'a', ts: h(2), atendido: 'si' }] }), []);
+});
+test('lo que ya se avisa no se repite como anterior', () => {
+  assert.deepStrictEqual(P.anteriores(con({ registros: [pa(85, 50, 1)] }), ahora), []);
+});
+
+test('fases según la fiebre', () => {
+  const m = (hace, fiebre, temp) => ({ id: 'm' + hace, ts: h(hace), fiebre, temp });
+  const ver = (registros, remedios) => P.fase(con({ registros, remedios }), ahora);
+  assert.strictEqual(ver([m(2, 'no', 36.8)]), null, 'sin fiebre anotada no hay fase');
+  assert.deepStrictEqual(ver([m(2, 'si', 39)]), { tipo: 'febril' });
+  assert.deepStrictEqual(ver([m(30, 'si', 39)]), { tipo: 'sin_datos' });
+  assert.deepStrictEqual(ver([m(10, 'si', 39), m(2, 'no', 37)]), { tipo: 'una_lectura' });
+  assert.deepStrictEqual(ver([m(40, 'si', 39), m(20, 'no', 37), m(2, 'no', 36.8)]), { tipo: 'critica', conRemedio: false, horas: 40 });
+  assert.deepStrictEqual(ver([m(40, 'si', 39), m(20, 'no', 37), m(2, 'no', 36.8)], [{ id: 'r', ts: h(22), nombre: 'Paracetamol' }]), { tipo: 'critica', conRemedio: true, horas: 22 });
+  assert.deepStrictEqual(ver([m(40, 'si', 39), m(30, 'no', 38), m(2, 'no', 37)]), { tipo: 'una_lectura' }, '38,0 cuenta como fiebre');
+});
+
+test('no poder tomar líquidos manda ir ya', () => {
+  assert.deepStrictEqual(ids(con({ liquidos: [{ id: 'a', ts: h(1), ml: 0, noTolera: true }] })), ['no_tolera']);
+});
+
+test('paracetamol de las últimas 24 horas, sin dosis máxima', () => {
+  const remedios = [{ id: 'a', ts: h(30), nombre: 'Paracetamol', mg: 500 }, { id: 'b', ts: h(10), nombre: 'Paracetamol', mg: 500 }, { id: 'c', ts: h(2), nombre: 'Panadol' }];
+  const r = P.remediosDelDia(con({ remedios }), ahora);
+  assert.deepStrictEqual([r.tomas, r.mg, r.sinCantidad, r.doble], [2, 500, 1, false]);
+  assert.strictEqual(P.remediosDelDia(con({ remedios: [...remedios, { id: 'd', ts: h(1), nombre: 'Antigripal X' }] }), ahora).doble, true);
+});
+
+test('los remedios y el «no pude tomar» se guardan y se borran bien', () => {
+  const D = require('../public/datos.js');
+  const e = D.limpiarPaciente(con({ remedios: [{ id: 'a1', ts: h(1), nombre: 'Paracetamol', mg: 500, otro: 'x' }], liquidos: [{ id: 'b1', ts: h(1), ml: 0, noTolera: true }] }));
+  assert.deepStrictEqual(e.remedios, [{ id: 'a1', ts: h(1), nombre: 'Paracetamol', mg: 500 }]);
+  assert.strictEqual(e.liquidos[0].noTolera, true);
+  L.quitarAnotacion(e, 'remedios', 'a1', ahora);
+  assert.deepStrictEqual(D.limpiarPaciente(e).remedios, []);
+});
+
 test('cada aviso dice de qué fuente sale', () => {
   const e = con({ registros: [{ ...pa(85, 70), llenado: 4 }] });
   for (const a of P.avisos(e, ahora)) assert.ok(a.fuente && a.titulo && a.texto);

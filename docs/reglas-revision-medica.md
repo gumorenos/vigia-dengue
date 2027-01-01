@@ -159,7 +159,7 @@ No fue una revisión regla por regla. Falta validarlos.
 
 ## N. Reglas en prueba (solo en la versión de prueba)
 
-No están en la app publicada. Mira la última medida de las últimas 24 horas. Falta validarlas.
+No están en la app publicada. Los avisos miran la última medida de las últimas 24 horas; N9 los mantiene después. Falta validarlas.
 
 | Cuándo | Qué dice la app | Fuente | Su decisión |
 | --- | --- | --- | --- |
@@ -167,10 +167,15 @@ No están en la app publicada. Mira la última medida de las últimas 24 horas. 
 | N2. Las dos cifras de presión con 20 o menos de diferencia, a cualquier edad | «Ve al hospital ahora» | NTS 211 | ☐ De acuerdo ☐ Cambiar |
 | N3. Llenado capilar de más de 2 segundos | «Ve al hospital ahora» | NTS 211 | ☐ De acuerdo ☐ Cambiar |
 | N4. Orina «Rojizo» | «Puede ser sangre. Ve al hospital ahora» | Guía de bolsillo del CDC | ☐ De acuerdo ☐ Cambiar |
-| N5. Hematocrito más alto que el anterior, por poco que sea | «Muestra este análisis a tu médico hoy. Si no puedes, ve al hospital» | NTS 211 (signo: hematocrito en aumento). ¿Desde qué subida? | ☐ De acuerdo ☐ Cambiar |
+| N5. Hematocrito más alto que el anterior, por poco que sea | «Muestra este análisis a tu médico hoy. Si no puedes, ve al hospital». Si hay 6 horas o más entre los dos análisis, o es la segunda subida seguida: «Sigue subiendo. Ve al hospital ahora» | NTS 211 y respuesta del epidemiólogo. ¿Desde qué subida? ¿Se entendió bien lo de las 6 horas? | ☐ De acuerdo ☐ Cambiar |
 | N6. Ya bajó la fiebre | «Para dar de alta, la OPS pide, entre otras cosas, 48 horas sin fiebre y sin remedios para la fiebre. Lo decide tu médico.» | Guía de la OPS | ☐ De acuerdo ☐ Cambiar |
 | N7. Ayuda del signo «Sangrado» | Suma «sangre en la orina o heces negras» | Guía de bolsillo del CDC | ☐ De acuerdo ☐ Cambiar |
 | N8. Al anotar la temperatura | «Si ya tomas un remedio recetado, pregunta antes de dejarlo» | Equipo | ☐ De acuerdo ☐ Cambiar |
+| N9. Presión baja o junta, llenado lento, orina rojiza, 6 horas sin orinar, no tolerar líquidos o hematocrito que sigue subiendo, aunque luego salga normal | «Antes anotaste algo grave»: sigue en Hoy hasta que se anote una atención posterior | Respuesta del epidemiólogo. ¿Quién puede darlo por resuelto? | ☐ De acuerdo ☐ Cambiar |
+| N10. Fases según la fiebre | Fiebre; «la fiebre bajó: momento de más cuidado» desde la segunda medida sin fiebre, con las horas desde la última fiebre o remedio y «las primeras 24 a 48 horas son las de más peligro». Con una sola medida, o sin datos de 24 horas, no da la fiebre por bajada. Nunca dice que pasó el peligro | Respuesta del epidemiólogo | ☐ De acuerdo ☐ Cambiar |
+| N11. «¿Tomaste un remedio?» | Anota nombre, mg y hora; suma el paracetamol de 24 horas; avisa si un antigripal puede repetirlo y si hay mal del hígado. No pone dosis máxima | Respuesta del epidemiólogo | ☐ De acuerdo ☐ Cambiar |
+| N12. Al anotar líquidos | «Prepara el suero como dice el envase y tómalo en poquitos y seguido» | Respuesta del epidemiólogo | ☐ De acuerdo ☐ Cambiar |
+| N13. «No puedo tomar o lo vomito» | «Ve al hospital ahora» | Respuesta del epidemiólogo | ☐ De acuerdo ☐ Cambiar |
 
 Sin regla, porque no hallamos una cifra oficial que podamos aplicar: plaquetas, pulso, temperatura, flujo urinario, leucocitos, TGO, TGP, orina «Marrón», presión mínima y presión máxima en niños.
 
@@ -180,7 +185,7 @@ Sin regla, porque no hallamos una cifra oficial que podamos aplicar: plaquetas, 
 - No comprobamos si hay una versión de la norma más nueva que la que leímos.
 - Las preguntas de leptospirosis, el torniquete y la traducción al inglés están pendientes de revisión.
 - La lista de medicamentos y lo que entiende el dictado están incompletos.
-- La app no calcula el alta ni cuenta horas sin fiebre.
+- La app no calcula el alta. La publicada no cuenta horas sin fiebre; la de prueba sí (N10).
 - No se ha probado con pacientes.
 
 ## Comentarios

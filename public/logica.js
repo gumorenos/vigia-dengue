@@ -448,7 +448,7 @@
   }
 
   function vacio() {
-    return { ejemplo: false, ficha: { nombre: '', edad: null, telefono: '', peso: null, talla: null, dm: false, hta: false, gestante: false, obesidad: false, riesgoSocial: false, ...Object.fromEntries(OTROS_RIESGOS.map(([clave]) => [clave, false])), otro: '', medicamentos: '', inicio: '', metaLiquidos: null }, registros: [], orina: [], lab: [], liquidos: [], atenciones: [], controles: [], alarmas: [], borrados: [] };
+    return { ejemplo: false, ficha: { nombre: '', edad: null, telefono: '', peso: null, talla: null, dm: false, hta: false, gestante: false, obesidad: false, riesgoSocial: false, ...Object.fromEntries(OTROS_RIESGOS.map(([clave]) => [clave, false])), otro: '', medicamentos: '', inicio: '', metaLiquidos: null }, registros: [], orina: [], lab: [], liquidos: [], remedios: [], atenciones: [], controles: [], alarmas: [], borrados: [] };
   }
 
   /* ---------- Leptospirosis ----------

@@ -43,6 +43,40 @@
     'tu médico': 'your doctor',
     'Tu médico': 'Your doctor',
     'Guardar hoja de cálculo (CSV)': 'Save spreadsheet (CSV)',
+    'Antes anotaste algo grave': 'Earlier you logged something serious',
+    'Aunque ahora estés mejor, ve al hospital si todavía no te vio un médico.': 'Even if you feel better now, go to hospital if a doctor has not seen you yet.',
+    'Regla en prueba, por validar por un médico.': 'Test rule, to be checked by a doctor.',
+    'Regla en prueba.': 'Test rule.',
+    'Ya me vio un médico': 'A doctor has seen me',
+    'Fase de fiebre': 'Fever phase',
+    'Sigue midiendo la temperatura y revisa las señales de alarma. Cuando baje la fiebre empieza el momento de más cuidado.': 'Keep taking your temperature and check the warning signs. The time for most care starts when the fever goes down.',
+    'No se sabe cuántas horas llevas sin fiebre': 'Hours without fever unknown',
+    'Mide tu temperatura y anótala.': 'Take your temperature and log it.',
+    'Todavía no se sabe si la fiebre bajó': 'Not yet clear whether the fever has gone down',
+    'Una sola medida no basta. Vuelve a medir más tarde y revisa las señales de alarma.': 'One reading is not enough. Measure again later and check the warning signs.',
+    'La fiebre bajó: momento de más cuidado': 'The fever went down: time for most care',
+    'Tomaste un remedio después de la fiebre: puede haber bajado por el remedio.': 'You took a medicine after the fever: the medicine may be why it went down.',
+    'Sigue vigilando. Que no haya fiebre no quiere decir que ya estás sano.': 'Keep watching. No fever does not mean you are well yet.',
+    '¿Tomaste un remedio?': 'Did you take a medicine?',
+    'Anota cuál, cuánto y la hora': 'Log which one, how much and when',
+    'Remedio': 'Medicine',
+    '¿Qué tomaste?': 'What did you take?',
+    'Otro': 'Other',
+    'Si es otro, su nombre': 'If other, its name',
+    'Cuántos mg (mira la caja)': 'How many mg (check the box)',
+    'Paracetamol solo si tu médico te lo dijo. Muchos remedios para la gripe ya traen paracetamol: no los juntes sin preguntar.': 'Paracetamol only if your doctor told you. Many cold and flu medicines already contain paracetamol: do not combine them without asking.',
+    'Anotaste mal del hígado. Pregunta a tu médico antes de tomar paracetamol.': 'You logged liver disease. Ask your doctor before taking paracetamol.',
+    'Si tienes mal del hígado, pregunta antes a tu médico.': 'If you have liver disease, ask your doctor first.',
+    'No dejes los remedios que aclaran la sangre ni los que tomas siempre sin preguntar a tu médico.': 'Do not stop blood thinners or your usual medicines without asking your doctor.',
+    'Puede que estés tomando paracetamol dos veces. Pregunta a tu médico o en la farmacia antes de tomar más.': 'You may be taking paracetamol twice. Ask your doctor or a pharmacist before taking more.',
+    'Anotados': 'Logged',
+    'Prepara el suero como dice el envase y tómalo en poquitos y seguido.': 'Prepare the rehydration salts as the packet says and take small sips often.',
+    'No puedo tomar o lo vomito': 'I cannot drink or I vomit it',
+    'No pude tomar o lo vomité': 'Could not drink or vomited it',
+    'Sigue subiendo entre un análisis y otro. Ve al hospital ahora.': 'It keeps rising between tests. Go to hospital now.',
+    'No puedes tomar líquidos o los vomitas': 'You cannot drink or you vomit fluids',
+    'Si marcas que te atendieron, se quita el recordatorio de lo grave anotado antes. No avisa a nadie. Si tienes una señal de alarma, ve al hospital, aunque ya te hayan atendido.': 'If you mark that you were seen, the reminder of serious things logged earlier is removed. Nobody is notified. If you have a warning sign, go to hospital even if you have already been seen.',
+    'Marca qué tomaste. Si es otro, escribe su nombre.': 'Mark what you took. If other, write its name.',
     'Por un dato que anotaste. No esperes tu cita.': 'Because of something you logged. Do not wait for your appointment.',
     'Con menos de 90 de presión máxima, ve al hospital ahora.': 'With a top pressure under 90, go to hospital now.',
     'Las dos cifras están muy juntas (20 o menos de diferencia). Ve al hospital ahora.': 'The two numbers are very close (20 or less apart). Go to hospital now.',
@@ -346,7 +380,7 @@
     'El archivo es demasiado grande para ser una copia.': 'The file is too large to be a backup.', 'El archivo no es una copia de Vigía Dengue.': 'This file is not a Vigía Dengue backup.', 'La copia es de otra versión de la app.': 'The backup is from another app version.', 'La copia no tiene pacientes.': 'The backup has no patients.'
   };
 
-  const CAMPOS = { 'la temperatura': 'the temperature', 'el pulso': 'the pulse', 'el llenado capilar': 'capillary refill', 'la presión máxima': 'the top pressure', 'la presión mínima': 'the bottom pressure', 'el volumen': 'the volume', 'las horas': 'the hours', 'la cantidad': 'the amount', 'el hematocrito': 'hematocrit', 'los leucocitos': 'white cells', 'las plaquetas': 'platelets', 'la TGO': 'AST', 'la TGP': 'ALT', 'la edad': 'age', 'el peso': 'weight', 'la meta de líquidos': 'the fluid goal', 'los días': 'the days' };
+  const CAMPOS = { 'los mg': 'the mg', 'la temperatura': 'the temperature', 'el pulso': 'the pulse', 'el llenado capilar': 'capillary refill', 'la presión máxima': 'the top pressure', 'la presión mínima': 'the bottom pressure', 'el volumen': 'the volume', 'las horas': 'the hours', 'la cantidad': 'the amount', 'el hematocrito': 'hematocrit', 'los leucocitos': 'white cells', 'las plaquetas': 'platelets', 'la TGO': 'AST', 'la TGP': 'ALT', 'la edad': 'age', 'el peso': 'weight', 'la meta de líquidos': 'the fluid goal', 'los días': 'the days' };
   const LEPTO = { 'contacto con agua estancada o barro': 'contact with standing water or mud', 'roedores cerca': 'rodents nearby', 'dolor en piernas o espalda baja': 'leg or lower back pain', 'ojos rojos': 'red eyes', 'piel u ojos amarillos': 'yellow skin or eyes' };
   const RIESGO = { 'diabetes': 'diabetes', 'hipertensión': 'high blood pressure', 'embarazo': 'pregnancy', 'gestante': 'pregnancy', 'obesidad': 'obesity', 'vive solo, lejos o sin transporte': 'living alone, far away or without transport', 'menos de 1 año': 'under 1 year old', '65 años o más': '65 or older', 'otro antecedente': 'another condition',
     'mal de los riñones': 'kidney disease', 'mal del corazón': 'heart disease', 'mal del hígado': 'liver disease', 'problemas de coagulación': 'clotting problems', 'defensas bajas': 'weak immune system', 'toma remedios que aclaran la sangre': 'taking blood thinners' };
@@ -407,11 +441,14 @@
     [/^(.+)\. Cualquier sangre: en las encías o la nariz, en el vómito, moretones, sangre por la vagina o regla muy fuerte\.$/, (m, s) => `${frase(s)}. Any kind: gums, nose, in vomit, bruises on the skin, vaginal bleeding or a very heavy period.`],
     [/^(.+)\. Cualquier sangre: en las encías o la nariz, en el vómito, moretones, sangre por la vagina o regla muy fuerte\. También sangre en la orina o heces negras\.$/, (m, s) => `${frase(s)}. Any kind: gums, nose, in vomit, bruises on the skin, vaginal bleeding, a very heavy period, blood in the urine or black stools.`],
     /* Reglas en prueba */
+    [/^Llevas (\d+) h sin fiebre ni remedios anotados\. Las primeras 24 a 48 horas son las de más peligro\.$/, (m, h) => `${h} h with no fever or medicine logged. The first 24 to 48 hours are the most dangerous.`],
+    [/^Paracetamol en las últimas 24 horas: (?:([\d.,\s]+) mg en )?(\d+) tomas?(?: \((\d+) sin cantidad\))?\.$/, (m, mg, n, sin) => `Paracetamol in the last 24 hours: ${mg ? `${mg} mg in ` : ''}${n} ${n === '1' ? 'dose' : 'doses'}${sin ? ` (${sin} with no amount)` : ''}.`],
+    [/^(Presión baja: .+|Presión con las cifras muy juntas: .+|Llenado capilar lento: .+|Orina rojiza|6 horas o más sin orinar|No podías tomar líquidos o los vomitabas|Hematocrito que subía: .+) · (.+)$/, (m, a, c) => `${anterior(a)} · ${frase(c)}`],
     [/^Presión baja: (.+)$/, (m, v) => `Low blood pressure: ${v}`],
     [/^Presión: (\d+\/\d+)$/, (m, v) => `Blood pressure: ${v}`],
     [/^Llenado capilar lento: ([\d.,]+) s$/, (m, v) => `Slow capillary refill: ${v} s`],
     [/^Tu hematocrito subió: de ([\d.]+)% a ([\d.]+)%$/, (m, a, b) => `Your haematocrit went up: from ${a}% to ${b}%`],
-    [/^Regla en prueba, por validar por un médico\. Fuente: (.+)\.$/, (m, f) => `Test rule, to be checked by a doctor. Source: ${f}.`],
+    [/^Regla en prueba, por validar por un médico\. Fuente: (.+)\.$/, (m, f) => `Test rule, to be checked by a doctor. Source: ${f === 'respuesta del epidemiólogo que revisó la app' ? 'answer from the epidemiologist who reviewed the app' : f}.`],
     [/^Por validar por un médico\. Fuente: (.+)\.$/, (m, f) => `To be checked by a doctor. Source: ${f}.`],
     [/^A las (\d\d:\d\d) respondiste No a las 8 señales de alarma de la cartilla\.$/, (m, h) => `At ${h} you answered No to the card's 8 warning signs.`],
     [/^A las (\d\d:\d\d) respondiste No a las 8 señales de alarma\.$/, (m, h) => `At ${h} you answered No to all 8 warning signs.`],
@@ -488,6 +525,10 @@
     [/^D(\d+), (.+?): (.+)$/, (m, d, c, v) => `D${d}, ${frase(c)}: ${v}`]
   ];
 
+  /* Lo grave anotado antes, en la lista de la portada. */
+  const anterior = t => t.replace('Presión baja:', 'Low blood pressure:').replace('Presión con las cifras muy juntas:', 'Blood pressure numbers very close:')
+    .replace('Llenado capilar lento:', 'Slow capillary refill:').replace('Orina rojiza', 'Reddish urine').replace('6 horas o más sin orinar', '6 hours or more without urinating')
+    .replace('No podías tomar líquidos o los vomitabas', 'You could not drink or were vomiting fluids').replace('Hematocrito que subía:', 'Haematocrit was rising:');
   function frase(k) {
     if (Object.prototype.hasOwnProperty.call(EXACTO, k)) return EXACTO[k];
     if (k.endsWith('.') && Object.prototype.hasOwnProperty.call(EXACTO, k.slice(0, -1))) return EXACTO[k.slice(0, -1)] + '.';
