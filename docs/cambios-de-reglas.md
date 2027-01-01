@@ -1,0 +1,14 @@
+# Registro de cambios de las reglas
+
+Aquí se anota cada cambio en las reglas de la app: avisos, cifras y textos que mandan al hospital. **Ninguna regla está validada todavía por un médico.**
+
+Al cambiar una regla se agrega una fila con la fecha, qué cambió, dónde quedó publicado y quién la validó. El detalle de las reglas está en `reglas-revision-medica.md`.
+
+| Fecha | Cambio | Dónde | Validada |
+| --- | --- | --- | --- |
+| 29/12/2026 | Primeras reglas, a partir de la cartilla de seguimiento en papel y de la NTS 211 del Minsa. | Prueba y producción | No |
+| 30/12/2026 | La temperatura sin respuesta de fiebre se pregunta. Se quitan el contador de 48 horas sin fiebre y las fases por día de la curva. Preguntas de alarma más completas, con aviso de sus límites. Se suman obesidad y riesgo social, más antiinflamatorios y corticoides, y el aviso de orina aunque no haya ninguna anotada. | Prueba y producción | No |
+| 30/12/2026 | El dictado avisa también con moretones, regla abundante, decaído e inquieto. | Prueba y producción | No |
+| 31/12/2026 | Temperatura y fiebre que se contradicen piden revisar. «La fiebre bajó» sale solo el día del cambio. Un «Sí» sin su señal sigue contando como alarma. Una copia antigua no devuelve lo borrado. | Prueba y producción | No |
+| 31/12/2026 | Avisos por presión, llenado capilar, orina rojiza, hematocrito y alta. | Solo prueba | No |
+| 31/12/2026 | Se puede anotar si hubo atención, las indicaciones y el próximo control. No cambia ni quita ningún aviso. | Prueba y producción | No aplica |

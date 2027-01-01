@@ -15,9 +15,10 @@ test('no lista el establecimiento que el registro marca de baja', () => {
 });
 test('cada fila está completa y los teléfonos se pueden marcar', () => {
   for (const x of H.lista) {
-    assert.strictEqual(x.length, 15);
+    assert.strictEqual(x.length, 16);
     assert.ok(Number.isInteger(x[14]) && x[14] > 0, x[3]);
     for (const c of [x[12], x[13]]) if (c) assert.ok(c[1] > 0 && c[0] >= 0 && c[0] <= c[1], x[3]);
+    assert.match(x[15], /^(I-[1-4]|II-[12E]|III-[12E])$/, x[3]);
     assert.ok(x[0] && x[2] && x[3], x.join('|'));
     assert.match(x[7], /^(\d{9})?$/, x[3]);
     if (x[8]) assert.ok(x[8] < 0.5 && x[8] > -19 && x[9] < -68 && x[9] > -82, x[3]);

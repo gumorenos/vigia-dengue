@@ -205,11 +205,12 @@
       }
     }
 
-    if (m.fuera.length) {
+    for (const [titulo, filas] of [[m.atencionTitulo, m.atenciones || []], [m.fueraTitulo, m.fuera]]) {
+      if (!filas.length) continue;
       asegurar(40);
-      y += 8 + parrafo(t(m.fueraTitulo, true), MARGEN, y + 8, UTIL, 9);
-      for (const f of m.fuera) {
-        asegurar(12);
+      y += 8 + parrafo(t(titulo, true), MARGEN, y + 8, UTIL, 9);
+      for (const f of filas) {
+        asegurar(lineas(t(f), 8.5, UTIL).length * RENGLON);
         y += parrafo(t(f), MARGEN, y, UTIL, 8.5);
       }
     }

@@ -72,6 +72,13 @@ svg.icono { width: 22px; height: 22px; flex: none; fill: none; stroke: currentCo
 .marca > span { white-space: nowrap; }
 .quien .nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .atras { align-self: flex-start; background: none; color: inherit; padding: 0 12px 0 0; min-height: 44px; gap: 2px; justify-content: flex-start; font-weight: 600; font-size: 1rem; }
+.barra-alta { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.derecha { display: inline-flex; align-items: center; gap: 10px; }
+.samu { position: relative; flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 0 11px; border: 2px solid currentColor; border-radius: 999px; font-size: 0.8125rem; font-weight: 800; white-space: nowrap; text-decoration: none; color: inherit; }
+/* El área que se toca es más alta que la píldora. */
+.samu::after { content: ""; position: absolute; inset: -8px -4px; }
+.escuchar { align-self: flex-start; min-height: 44px; padding: 0 16px; gap: 8px; background: transparent; color: inherit; border: 2px solid currentColor; border-radius: 999px; font-size: 1rem; font-weight: 700; }
+.escuchar[hidden] { display: none; }
 .portada { align-items: center; text-align: center; padding-top: calc(28px + env(safe-area-inset-top)); padding-bottom: 22px; gap: 10px; }
 .portada .pictograma { width: 104px; height: 104px; color: #fff; }
 
@@ -255,7 +262,9 @@ nav a:focus-visible { outline: 3px solid var(--amarillo); outline-offset: -6px; 
 .columna > * { min-height: 62px; font-size: 1.125rem; font-weight: 800; }
 .columna > p { min-height: 0; padding: 8px 20px; font-size: 1rem; font-weight: 600; }
 .preguntas .titular { flex: 1 0 auto; gap: 10px; padding-bottom: 14px; }
-.barra-preg { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 1rem; font-weight: 600; }
+.barra-preg { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; font-size: 1rem; font-weight: 600; }
+.barra-preg p { white-space: nowrap; }
+@media (max-width: 359px) { .barra-preg { column-gap: 8px; } .barra-preg .atras { padding-right: 0; } .barra-preg .samu span { display: none; } }
 .preguntas .titular .pictograma { align-self: center; flex: none; width: clamp(84px, 19vh, 150px); height: clamp(84px, 19vh, 150px); color: #fff; }
 /* El dibujo y la pregunta van juntos en el centro de la franja, y crecen con la pantalla. */
 .preguntas .titular .pictograma { margin-top: auto; }
