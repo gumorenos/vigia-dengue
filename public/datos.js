@@ -34,6 +34,7 @@
       return Object.keys(r).length ? r : null;
     },
     liquidos: x => num(x.ml) ? { ml: x.ml, ...(x.sro === true ? { sro: true } : {}) } : null,
+    atenciones: x => uno(x.atendido, ['si', 'no']) ? sinVacios({ atendido: x.atendido, donde: texto(x.donde, 120), indicaciones: texto(x.indicaciones, 500), proximo: L.fechaReal(x.proximo) ? x.proximo : '' }) : null,
     controles: x => {
       const r = {};
       for (const s of L.SIGNOS) if (x.respuestas && RESPUESTAS.includes(x.respuestas[s.id])) r[s.id] = x.respuestas[s.id];
@@ -166,6 +167,10 @@
       agregar(l, 'Hematocrito', l.hto, '%'); agregar(l, 'Leucocitos', l.leu, '/mm3'); agregar(l, 'Plaquetas', l.plt, '/mm3');
       agregar(l, 'TGO', l.tgo, 'U/L'); agregar(l, 'TGP', l.tgp, 'U/L'); agregar(l, 'NS1', l.ns1); agregar(l, 'IgM', l.igm); agregar(l, 'PCR', l.pcr); agregar(l, 'Leptospirosis', l.lepto);
     }
+    for (const a of p.atenciones || []) {
+      agregar(a, 'Atención en un servicio de salud', a.atendido === 'si' ? 'Sí' : 'No');
+      agregar(a, 'Lugar de atención', a.donde); agregar(a, 'Indicaciones', a.indicaciones); agregar(a, 'Próximo control', L.fechaDMA(a.proximo));
+    }
     for (const a of L.senales(p)) agregar(a, 'Signo de alarma', L.textoSenal(a));
     for (const x of L.porFecha(datos)) filas.push([L.fechaDMA(L.fechaLocal(x.ts)), L.horaLocal(x.ts), L.diaEnfermedad(p.ficha.inicio, x.ts) ?? '', x.dato, x.valor, x.unidad]);
     const celda = v => {
@@ -228,7 +233,7 @@
     const completo = L.resumenTexto(estado, ahora, opciones);
     if (url(completo).length <= 6000) return { url: url(completo), recortado: false };
     const unidades = [];
-    for (const k of ['registros', 'orina', 'lab']) for (const x of estado[k]) unidades.push({ k, ts: x.ts, filas: [x] });
+    for (const k of ['registros', 'orina', 'lab', 'atenciones']) for (const x of estado[k] || []) unidades.push({ k, ts: x.ts, filas: [x] });
     /* Los líquidos se resumen por día: el día entra entero o no entra. */
     const dias = new Map();
     for (const x of L.porFecha(estado.liquidos)) {
@@ -239,10 +244,10 @@
     }
     unidades.push(...dias.values());
     unidades.sort((a, b) => b.ts - a.ts);
-    const primeras = ['registros', 'orina', 'liquidos', 'lab'].map(k => unidades.find(u => u.k === k)).filter(Boolean);
+    const primeras = ['atenciones', 'registros', 'orina', 'liquidos', 'lab'].map(k => unidades.find(u => u.k === k)).filter(Boolean);
     const orden = [...primeras, ...unidades.filter(u => !primeras.includes(u))];
     const armar = n => {
-      const parte = { ...estado, registros: [], orina: [], lab: [], liquidos: [] };
+      const parte = { ...estado, registros: [], orina: [], lab: [], liquidos: [], atenciones: [] };
       for (const u of orden.slice(0, n)) parte[u.k].push(...u.filas);
       const lineas = L.resumenTexto(parte, ahora, opciones).split('\n');
       lineas.splice(1, 0, '(Resumen recortado: faltan las anotaciones más antiguas.)');

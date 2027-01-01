@@ -149,7 +149,7 @@ function armar(registro, uviclin, lugares, camas = []) {
     /* Departamento y provincia se escriben como en la lista de distritos, para
        que la búsqueda por lugar coincida. */
     return [donde ? donde[1] : nombrePropio(f.DEPARTAMENTO), donde ? donde[2] : nombrePropio(f.PROVINCIA), donde ? donde[3] : nombrePropio(f.DISTRITO), nombre(f, hosp), hosp, PUBLICOS[f.INSTITUCION] || '', dir,
-      telefono(f.TELEFONO, f.DEPARTAMENTO), p ? Number(p[0].toFixed(5)) : 0, p ? Number(p[1].toFixed(5)) : 0, con.has(f.COD_IPRESS) ? 1 : 0, codigo, ...camasDe(porCama.get(f.COD_IPRESS)), Number(f.COD_IPRESS)];
+      telefono(f.TELEFONO, f.DEPARTAMENTO), p ? Number(p[0].toFixed(5)) : 0, p ? Number(p[1].toFixed(5)) : 0, con.has(f.COD_IPRESS) ? 1 : 0, codigo, ...camasDe(porCama.get(f.COD_IPRESS)), Number(f.COD_IPRESS), f.CATEGORIA || ''];
   });
   const orden = (a, b) => a.localeCompare(b, 'es');
   lista.sort((a, b) => orden(a[0], b[0]) || orden(a[1], b[1]) || b[10] - a[10] || b[4] - a[4] || orden(a[3], b[3]));
@@ -164,7 +164,8 @@ function archivo(lista, fechaRegistro, fechaTablero) {
    (M Minsa, R Gobierno Regional, E EsSalud), dirección, teléfono, latitud,
    longitud, con UVICLIN, código del distrito, camas de hospitalización
    [libres, total] y camas de la unidad de dengue [libres, total]; 0 si el
-   tablero no las trae; y el código del establecimiento. */
+   tablero no las trae; el código del establecimiento; y su categoría según el
+   registro (I-1 a III-E). */
 (function (raiz) {
   const datos = { registro: '${fechaRegistro}', tablero: '${fechaTablero}', lista: [
 ${lista.map(x => JSON.stringify(x)).join(',\n')}

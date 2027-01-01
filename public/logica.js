@@ -310,6 +310,21 @@
 
   const textoOrina = o => o.ml == null ? 'orinó, sin medir' : `${o.ml} mL${o.horas != null ? ` en ${o.horas} h` : ''}`;
 
+  /* Lo que se anota al volver de un control. Es solo un registro: no cambia ni
+     quita ningún aviso, y no dice que alguien esté vigilando. */
+  const textoAtencion = a => [
+    a.atendido === 'si' ? 'Sí hubo atención' : 'No hubo atención',
+    a.donde && `Lugar: ${a.donde}`,
+    a.indicaciones && `Indicaciones: ${a.indicaciones.replace(/\s+/g, ' ')}`,
+    a.proximo && `Próximo control: ${fechaDMA(a.proximo)}`
+  ].filter(Boolean).join(' · ');
+
+  /* La fecha del próximo control según la última atención anotada, si no pasó. */
+  function proximoControl(estado, ahora) {
+    const ultima = porFecha(estado.atenciones || []).pop();
+    return ultima && ultima.proximo && ultima.proximo >= fechaLocal(ahora) ? ultima.proximo : '';
+  }
+
   /* Texto plano para enviar o leer al médico. */
   /* Con `sinNombre` no salen el nombre ni el teléfono: es lo que se envía por
      mensaje, salvo que la persona marque que los quiere incluir. */
@@ -341,6 +356,7 @@
       L.push('', titulo);
       porFecha(lista).forEach(x => L.push(`- ${cuando(x.ts)}: ${fila(x)}`));
     };
+    bloque('Atención en un servicio de salud', estado.atenciones || [], textoAtencion);
     bloque('Controles', estado.registros, r => [
       textoFiebre(r, estado.registros),
       r.temp != null && `${r.temp} °C`, r.pulso != null && `pulso ${r.pulso}`,
@@ -397,12 +413,13 @@
         { id: id(), ts: hoyA(120), hto: 44, leu: 3100, plt: 110000 }
       ],
       liquidos: [{ id: id(), ts: hoyA(240), ml: 200 }, { id: id(), ts: hoyA(150), ml: 200 }, { id: id(), ts: hoyA(45), ml: 250 }],
+      atenciones: [{ id: id(), ts: en(1, 12), atendido: 'si', donde: 'Centro de salud (ejemplo)', indicaciones: 'Tomar líquidos y volver a control.', proximo: fechaLocal(ahora) }],
       controles: [], alarmas: []
     };
   }
 
   function vacio() {
-    return { ejemplo: false, ficha: { nombre: '', edad: null, telefono: '', peso: null, talla: null, dm: false, hta: false, gestante: false, obesidad: false, riesgoSocial: false, otro: '', medicamentos: '', inicio: '', metaLiquidos: null }, registros: [], orina: [], lab: [], liquidos: [], controles: [], alarmas: [], borrados: [] };
+    return { ejemplo: false, ficha: { nombre: '', edad: null, telefono: '', peso: null, talla: null, dm: false, hta: false, gestante: false, obesidad: false, riesgoSocial: false, otro: '', medicamentos: '', inicio: '', metaLiquidos: null }, registros: [], orina: [], lab: [], liquidos: [], atenciones: [], controles: [], alarmas: [], borrados: [] };
   }
 
   /* ---------- Para el panel del médico ----------
@@ -432,7 +449,7 @@
     if (riesgo.length) sumar(1, 'Riesgo: ' + riesgo.join(', '));
     if (fiebre === 'con_fiebre') sumar(1, 'Con fiebre hoy');
     if (exposicionLepto(f.exposicion)) sumar(1, 'Posible exposición a leptospirosis');
-    const tiempos = ['registros', 'orina', 'lab', 'liquidos', 'controles', 'alarmas'].flatMap(k => (estado[k] || []).map(x => x.ts));
+    const tiempos = ['registros', 'orina', 'lab', 'liquidos', 'atenciones', 'controles', 'alarmas'].flatMap(k => (estado[k] || []).map(x => x.ts));
     const ultimo = tiempos.length ? Math.max(...tiempos) : null;
     if (ultimo === null) sumar(1, 'Todavía no anota nada');
     else if (ahora - ultimo > 24 * HORA) sumar(1, 'Sin anotaciones hace más de un día');
@@ -642,7 +659,7 @@
     return { pas: a, pad: b, presion: Math.round((a + b) / 2), petequias: n, positiva: n >= TORNIQUETE.positivaDesde };
   }
 
-  const api = { SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, prioridad, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
+  const api = { textoAtencion, proximoControl, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, prioridad, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -8,6 +8,7 @@ Pantalla «Centros de atención y unidades de dengue» (Ayuda e información). L
 
 - **Qué incluye:** 278 establecimientos: hospitales generales del Minsa, de gobiernos regionales y de EsSalud, y los que el tablero de camas de dengue del Minsa muestra con UVICLIN (89). No incluye clínicas privadas ni hospitales de una sola especialidad.
 - **Camas libres:** se leen solas del tablero del Minsa dos veces al día (ver abajo), cada cifra con su fecha. La app lleva además una copia del 29/12/2026 para cuando no hay internet: 182 establecimientos (141 con camas de hospital, de cualquier enfermedad, y 89 con camas de la unidad de dengue).
+- **Categoría:** cada establecimiento muestra la que le da el registro RENIPRESS (de I-3 a III-E). No dice qué puede atender hoy.
 - **Qué no promete:** no dice que haya emergencia, atención ni camas libres en ese momento.
 - **Camas que no están:** el 29/12 el tablero traía 156 establecimientos con camas de hospital. 15 son institutos u hospitales de una sola especialidad, que la lista no incluye.
 - **Código antiguo:** el tablero todavía usa el código dado de baja del Hospital Regional de Ayacucho; la herramienta lo pasa al código vigente.

@@ -136,7 +136,8 @@
       ...p.registros.map(r => ({ ...r, l: 'registros', t: [L.textoFiebre(r, p.registros), r.temp != null && `${r.temp} °C`, r.pulso != null && `pulso ${r.pulso}`, r.llenado != null && `llenado ${r.llenado} s`, r.pas != null && `PA ${r.pas}/${r.pad}`].filter(Boolean).join(', ') })),
       ...p.orina.map(o => ({ ...o, l: 'orina', t: `Orina: ${L.textoOrina(o)}` })),
       ...p.liquidos.map(x => ({ ...x, l: 'liquidos', t: `Líquido: ${x.ml} mL${x.sro ? ' · suero oral' : ''}` })),
-      ...p.lab.map(l => ({ ...l, l: 'lab', t: 'Análisis: ' + textoLab(l) }))
+      ...p.lab.map(l => ({ ...l, l: 'lab', t: 'Análisis: ' + textoLab(l) })),
+      ...(p.atenciones || []).map(a => ({ ...a, l: 'atenciones', t: L.textoAtencion(a) }))
     ].sort((a, b) => b.ts - a.ts);
   }
 
@@ -152,10 +153,13 @@
        1 a 10) va en una lista aparte, para que no se pierda. */
     const fuera = renglones(p).filter(x => {
       const d = L.diaEnfermedad(f.inicio, x.ts);
-      return x.l !== 'controles' && !(d >= 1 && d <= 10);
+      return x.l !== 'controles' && x.l !== 'atenciones' && !(d >= 1 && d <= 10);
     }).reverse();
     const resto = fuera.length ? `<div class="fuera"><p class="nota"><b>${inicio ? 'Anotaciones fuera de los días 1 a 10' : 'Sin fecha de inicio de síntomas: estas anotaciones no tienen día'}</b></p>
       <ul>${fuera.map(x => `<li><span>${fechaCorta(x.ts)} ${L.horaLocal(x.ts)}</span> <span>${esc(x.t)}</span></li>`).join('')}</ul></div>` : '';
+    const atenciones = L.porFecha(p.atenciones || []);
+    const atencion = atenciones.length ? `<div class="fuera"><p class="nota"><b>Atención en un servicio de salud</b></p>
+      <ul>${atenciones.map(x => `<li><span>${fechaCorta(x.ts)} ${L.horaLocal(x.ts)}</span> <span>${esc(L.textoAtencion(x))}</span></li>`).join('')}</ul></div>` : '';
     return `<div${paraImprimir ? '' : ' class="desliza" tabindex="0" aria-label="Cartilla por días"'}><table><tr><th>Día</th>${R.map((_, i) => `<th class="${clase(i + 1)}">D${i + 1}<br>${L.faseCartilla(i + 1) || '&nbsp;'}</th>`).join('')}</tr>
       <tr><td>Fecha</td>${R.map((_, i) => `<td>${inicio ? fechaCorta(inicio.getTime() + i * 86400000) : ''}</td>`).join('')}</tr>
       ${fila('Fiebre', R, x => x.fiebre ? `${x.fiebre === 'si' ? 'Sí' : 'No'}${L.fiebreDudosa(x, p.registros) ? ' (revisar)' : ''} ${L.horaLocal(x.ts)}` : '')}
@@ -171,7 +175,7 @@
       ${fila('Hematocrito (%)', Lb, val('hto'))}${fila('Leucocitos', Lb, val('leu'))}${fila('Plaquetas', Lb, val('plt'))}
       ${fila('TGO / TGP', Lb, x => x.tgo != null || x.tgp != null ? `${x.tgo ?? '?'} / ${x.tgp ?? '?'}` : '')}
       ${fila('NS1', Lb, val('ns1'))}${fila('IgM', Lb, val('igm'))}${fila('PCR', Lb, val('pcr'))}${fila('Leptospirosis', Lb, val('lepto'))}
-      </table></div>${resto}<p class="nota nota-fases">El peligro suele llegar cuando se va la fiebre. No siempre es el mismo día.</p>`;
+      </table></div>${atencion}${resto}<p class="nota nota-fases">El peligro suele llegar cuando se va la fiebre. No siempre es el mismo día.</p>`;
   }
 
   /* Lo que sale en el PDF: datos arriba, un resumen de lo último y la tabla con
@@ -259,7 +263,7 @@
     ];
     const fuera = renglones(p).filter(x => {
       const d = L.diaEnfermedad(f.inicio, x.ts);
-      return x.l !== 'controles' && !(d >= 1 && d <= 10);
+      return x.l !== 'controles' && x.l !== 'atenciones' && !(d >= 1 && d <= 10);
     }).reverse();
 
     return {
@@ -277,6 +281,8 @@
       /* Los colores de cada día son los de la cartilla en papel. */
       fases: dias.map(d => L.faseCartilla(d) || ''),
       grupos: dias.length ? grupos : [],
+      atencionTitulo: 'Atención en un servicio de salud',
+      atenciones: L.porFecha(p.atenciones || []).map(a => `${cuandoPdf(a.ts)}  ${L.textoAtencion(a)}`),
       fueraTitulo: inicio ? 'Anotaciones fuera de los días 1 a 10' : 'Sin fecha de inicio de síntomas: estas anotaciones no tienen día',
       fuera: fuera.map(x => `${cuandoPdf(x.ts)}  ${x.t}`),
       signos: L.SIGNOS.map(s => s.nombre.toLowerCase()).join(', ') + '.',
@@ -331,7 +337,7 @@
   function lugar(x, datos, distancia, numero) {
     const lejos = distancia == null ? '' : distancia < 1 ? ' · a menos de 1 km' : ` · a ${Math.round(distancia)} km`;
     return `<article class="lugar"><h3>${numero ? `<span class="numero">${numero}</span> ` : ''}${esc(x[3])}</h3>
-      <p class="nota">${[INSTITUCIONES[x[5]], esc(x[2])].filter(Boolean).join(' · ')}${lejos}</p>
+      <p class="nota">${[INSTITUCIONES[x[5]], x[15] && `categoría ${esc(x[15])}`, esc(x[2])].filter(Boolean).join(' · ')}${lejos}</p>
       ${x[6] ? `<p class="nota">${esc(x[6])}</p>` : ''}
       ${x[10] ? `<p class="uviclin">Unidad de dengue (UVICLIN), según el Minsa</p>` : ''}
       ${camas(x, datos)}
