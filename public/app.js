@@ -572,6 +572,24 @@
       || (P.ACTIVO && (P.avisos(p, ahora).some(x => x.nivel === 'rojo') || P.anteriores(p, ahora).length > 0));
   }
 
+  /* Guía del día, en prueba: dice qué se anotó hoy y qué falta. No pone frecuencias. */
+  function loDeHoy(control, liquidos, proximo, ahora) {
+    const hoy = L.fechaLocal(ahora);
+    const temps = (estado.registros || []).filter(x => L.fechaLocal(x.ts) === hoy && (x.temp != null || x.fiebre)).length;
+    const veces = n => n ? `Anotado ${n} ${n === 1 ? 'vez' : 'veces'}` : 'Falta anotar';
+    const filas = [
+      [control === 'todo_no', 'Señales de alarma', control === 'todo_no' ? 'Revisadas hoy' : control === 'dudas' ? 'Revisadas con dudas' : 'Falta revisar', 'empezar-control'],
+      [temps > 0, 'Temperatura', veces(temps), '#anotar-temp'],
+      [orinasDeHoy() > 0, 'Orina', veces(orinasDeHoy()), '#anotar-orina'],
+      [liquidos > 0, 'Líquidos', liquidos ? `${miles(liquidos)} mL` : 'Falta anotar', '#anotar-liquido']
+    ];
+    if (proximo === hoy) filas.push([false, 'Control médico', 'Toca hoy', '#resumen']);
+    const dentro = ([ok, titulo, detalle]) => `<span><strong>${ok ? '✓ ' : ''}${titulo}</strong><small>${detalle}</small></span>${icono('seguir')}`;
+    return `<h2>Lo de hoy</h2><div class="lista">${filas.map(x => x[3][0] === '#'
+      ? `<a class="renglon" href="${x[3]}">${dentro(x)}</a>`
+      : `<button type="button" class="renglon" data-accion="${x[3]}">${dentro(x)}</button>`).join('')}</div>`;
+  }
+
   function vistaHoy() {
     const ahora = Date.now();
     const f = estado.ficha;
@@ -661,6 +679,7 @@
 
     const proximo = L.proximoControl(estado, ahora);
     if (proximo && !alarma && !urgente) h += `<p class="control">${proximo === L.fechaLocal(ahora) ? 'Hoy te toca volver a control.' : `Próximo control: ${L.fechaDMA(proximo)}.`}</p>`;
+    if (P.ACTIVO && !alarma && !urgente) h += loDeHoy(s.control.tipo, liq.total, proximo, ahora);
     const vencida = L.citaVencida(estado, ahora);
     if (vencida && !alarma && !urgente) h += `<p class="control">Tu control era el ${L.fechaDMA(vencida)}. Si no fuiste, ve. <a href="#anotar-atencion">Anotar qué pasó</a></p>`;
 
