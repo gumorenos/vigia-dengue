@@ -1229,6 +1229,12 @@
 
   const verHospitales = () => boton('ver-hospitales', 'Ver hospitales y unidades de dengue');
 
+  /* Avisar a la familia (en prueba): sale desde el propio celular, que deja
+     elegir a quién. La app no guarda ningún número ni envía nada sola. */
+  const textoFamilia = () => I ? I.traducir(L.AVISO_FAMILIA) : L.AVISO_FAMILIA;
+  const avisarFamilia = () => !P.ACTIVO ? '' : `${navigator.share ? boton('avisar-familia', 'Avisar a mi familia')
+    : `<a class="boton" href="https://wa.me/?text=${encodeURIComponent(textoFamilia())}" target="_blank" rel="noopener">Avisar a mi familia</a>`}<p class="nota">Tú eliges a quién y lo envías. No lleva nombre ni ubicación.</p>`;
+
   function pantallaAlarma() {
     const a = L.senales(estado);
     if (!a.length) return cerrar();
@@ -1238,7 +1244,7 @@
       ${a.some(x => x.signo === 'sangrado') ? '<p><strong data-leer>Si sangra mucho o no para, o hay mareo, desmayo, mucha debilidad o palidez, es una emergencia: llama al 106.</strong></p><p>Al llegar, di dónde sangra, cuánto y si sigue.</p>' : ''}
       ${a.some(x => x.porRevisar) ? '<p><strong>Revisa: respondiste Sí a una señal que no quedó en la lista.</strong></p>' : ''}
       ${porConfirmar === 'error-alarma' ? '<p><strong>Bórrala solo si no tienes esa señal. Si dudas, ve al hospital.</strong></p>' : ''}
-      <div class="columna">${llamar}${verHospitales()}${hospitalesCerca()}${boton('ver-resumen', 'Mostrar resumen al médico')}${boton('error-alarma', 'La marqué por error')}${boton('salir', 'Cerrar', 'enlace')}</div>
+      <div class="columna">${llamar}${avisarFamilia()}${verHospitales()}${hospitalesCerca()}${boton('ver-resumen', 'Mostrar resumen al médico')}${boton('error-alarma', 'La marqué por error')}${boton('salir', 'Cerrar', 'enlace')}</div>
       ${camasMinsa()}
       ${avisoMedico()}${estado.vinculo ? '<p class="nota">Compartir no avisa a nadie al instante.</p>' : ''}`);
   }
@@ -1792,6 +1798,10 @@
       if (!confirmar('error-alarma', pantallaAlarma)) return;
       L.quitarSenal(estado, L.senales(estado).pop());
       guardar(); pantallaAlarma();
+    },
+    async 'avisar-familia'() {
+      try { await navigator.share({ text: textoFamilia() }); }
+      catch (e) { if (e.name !== 'AbortError') brindis('No se pudo abrir. Llama a tu familia.'); }
     },
     'ver-resumen'() { cerrar(); ir('resumen'); },
     'ver-hospitales'() { cerrar(); ir('hospitales'); },

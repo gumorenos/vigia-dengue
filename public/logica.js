@@ -178,6 +178,8 @@
 
   /* Lo pidió el médico que revisó la app: nada recetado se suspende sin consultar. */
   const NO_DEJAR_REMEDIO = 'No dejes un remedio recetado sin preguntar a tu médico.';
+  /* Mensaje para la familia: sin nombre, enfermedad ni ubicación. */
+  const AVISO_FAMILIA = 'Hay una señal de alarma y hay que ir al hospital ahora. ¿Puedes ayudar?';
 
   /* Metamizol (dipirona): la NTS 211 lo contraindica inyectable y en pastillas
      solo con evaluación médica. Falta que un médico apruebe esto. */
@@ -872,7 +874,7 @@
       .map(id => ({ id, nivel: 'rojo', titulo: porId.get(id).titulo, texto: TEXTOS_GRAVES[id][0], fuente: TEXTOS_GRAVES[id][1] }));
   }
 
-  const api = { aclaraLaSangre, NO_DEJAR_REMEDIO, remedioTemp, mesesCumplidos, conEdad, destacados, EXTRA_DESTACADOS, LUGARES_TEMP, lugarTemp, textoEdad, CIFRAS, datosGraves, avisosGraves, textoAtencion, proximoControl, citaVencida, textoCitaVencida, yaPaso, hayFuturas, AVISO_FUTURAS, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
+  const api = { aclaraLaSangre, NO_DEJAR_REMEDIO, AVISO_FAMILIA, remedioTemp, mesesCumplidos, conEdad, destacados, EXTRA_DESTACADOS, LUGARES_TEMP, lugarTemp, textoEdad, CIFRAS, datosGraves, avisosGraves, textoAtencion, proximoControl, citaVencida, textoCitaVencida, yaPaso, hayFuturas, AVISO_FUTURAS, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

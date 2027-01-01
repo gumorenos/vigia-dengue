@@ -56,3 +56,11 @@ test('en prueba: una toma con remedio para la fiebre reinicia las horas, y el re
   assert.match(lineas, /3 h desde la última fiebre o remedio/);
   assert.match(lineas, /Paracetamol 500 mg/);
 });
+
+test('el mensaje para la familia no dice la enfermedad y tiene traducción', () => {
+  const L = require('../public/logica.js');
+  const I = require('../public/idioma.js');
+  assert.ok(L.AVISO_FAMILIA.includes('hospital'));
+  assert.ok(!/dengue/i.test(L.AVISO_FAMILIA));
+  assert.notEqual(I.traducir(L.AVISO_FAMILIA), L.AVISO_FAMILIA);
+});

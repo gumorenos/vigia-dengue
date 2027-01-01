@@ -462,7 +462,11 @@
     '¿Te duele mucho la barriga, o el dolor no se quita?': 'Do you have belly pain that is strong or does not go away?', '¿Vomitas una y otra vez?': 'Are you vomiting again and again?', '¿Has tenido algún sangrado?': 'Have you had any bleeding?', '¿Tienes mucho sueño o estás muy decaído, inquieto o de mal genio?': 'Are you very sleepy, very weak, restless or irritable?', '¿Te has mareado o desmayado?': 'Have you felt dizzy or fainted?', '¿Te cuesta respirar?': 'Is it hard to breathe?', '¿Estás orinando muy poco?': 'Are you urinating very little?', '¿Tienes las manos o los pies fríos?': 'Are your hands or feet cold?',
     'No estoy seguro': 'Not sure', 'Volver a la pregunta anterior': 'Previous question', 'Salir sin guardar': 'Exit without saving', 'Con un solo Sí, la app te manda al hospital sin terminar las preguntas.': "With just one Yes, the app sends you to hospital without finishing the questions.",
     'Si el botón no llama, marca 106 en tu teléfono. Es gratis.': 'If the button does not call, dial 106 on your phone. It is free.',
-    'Ve ahora al hospital': 'Go to hospital now', 'Mostrar resumen al médico': 'Show summary to the doctor', 'La marqué por error': 'I marked it by mistake',
+    'Ve ahora al hospital': 'Go to hospital now', 'Avisar a mi familia': 'Tell my family',
+    'Tú eliges a quién y lo envías. No lleva nombre ni ubicación': 'You choose who gets it and send it. It has no name or location',
+    'Hay una señal de alarma y hay que ir al hospital ahora. ¿Puedes ayudar?': 'There is a warning sign and we need to go to hospital now. Can you help?',
+    'No se pudo abrir. Llama a tu familia': 'It could not open. Call your family',
+    'Mostrar resumen al médico': 'Show summary to the doctor', 'La marqué por error': 'I marked it by mistake',
     'Si tienes dudas, no esperes': 'If in doubt, do not wait', 'Llama a tu médico ahora o ve al hospital.': 'Call your doctor now or go to hospital.',
     'Si aparece alguno, anótalo aquí y acude al hospital.': 'If any appears, log it here and go to hospital.', '¿Qué señal tienes?': 'Which sign do you have?', '¿Es otra cosa y te preocupa? Habla con tu médico o ve al hospital.': 'Something else worrying you? Contact your doctor or go to hospital.',
     // Mensajes
