@@ -2,6 +2,8 @@
 
 Estado al 31/12/2026.
 
+Lo que pidió el médico revisor, punto por punto, con lo hecho y lo que falta: [comentarios del médico revisor](comentarios-medico-revisor.md).
+
 ## Hecho
 
 - Fases 0 a 3 de la app: registro diario, signos de alarma, gráficos, varios pacientes, recordatorios, copias, funciona sin internet, inglés (traducción sin revisar).
