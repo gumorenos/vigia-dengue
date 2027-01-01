@@ -7,6 +7,7 @@
    VIGIA_CLAVE_MEDICO en Cloudflare. El de la web pública, además, no abre si la
    app no dice quién responde por los datos (public/reporte.js). */
 import { leer } from './leer.mjs';
+import { conexion } from './conexion.mjs';
 import N from './nucleo.js';
 import R from '../public/reporte.js';
 
@@ -96,7 +97,7 @@ export async function atender(request, env, ahora = Date.now) {
   try {
     const pedido = {
       metodo: request.method, ruta: url.pathname, cuerpo: await leerCuerpo(request),
-      auth: request.headers.get('Authorization') || '', quien: request.headers.get('CF-Connecting-IP') || ''
+      auth: request.headers.get('Authorization') || '', quien: conexion(request.headers.get('CF-Connecting-IP'))
     };
     for (const sql of TABLAS) await env.DB.prepare(sql).run();
     for (let intento = 1; ; intento++) {

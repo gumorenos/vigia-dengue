@@ -1,6 +1,7 @@
 /* Recepción y resumen de los reportes anónimos (Cloudflare Pages Functions + D1).
    Apagado mientras no existan REPORTES_ANONIMOS=on y la base DB: responde 404. */
 import { leer } from './leer.mjs';
+import { conexion } from './conexion.mjs';
 import R from '../public/reporte.js';
 import DISTRITOS from '../public/distritos.js';
 
@@ -45,7 +46,7 @@ async function demasiados(request, env, ahora) {
   await db.prepare('DELETE FROM azar WHERE dia < ?').bind(dia).run();
   await db.prepare('INSERT OR IGNORE INTO azar (dia, valor) VALUES (?, ?)').bind(dia, hex(crypto.getRandomValues(new Uint8Array(16)))).run();
   const { results: [azar] } = await db.prepare('SELECT valor FROM azar WHERE dia = ?').bind(dia).all();
-  const texto = [azar.valor, env.REPORTES_CLAVE || '', request.headers.get('CF-Connecting-IP') || ''].join('|');
+  const texto = [azar.valor, env.REPORTES_CLAVE || '', conexion(request.headers.get('CF-Connecting-IP'))].join('|');
   const marca = hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto)));
   const { results: [fila] } = await db.prepare('INSERT INTO frenos (marca, dia, veces) VALUES (?, ?, 1) ON CONFLICT(marca) DO UPDATE SET veces = veces + 1 RETURNING veces').bind(marca, dia).all();
   return fila.veces > MAXIMO_DIA;

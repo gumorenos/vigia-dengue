@@ -127,7 +127,7 @@ export async function leer(pedido, tope) {
 
 export async function atender(pedido, env, ahora = Date.now(), pedir = fetch) {
   const origen = pedido.headers.get('Origin');
-  const cabeceras = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', Vary: 'Origin' };
+  const cabeceras = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Origin' };
   if (!ORIGENES.includes(origen)) return new Response('{"error":"origen"}', { status: 403, headers: cabeceras });
   Object.assign(cabeceras, { 'Access-Control-Allow-Origin': origen, 'Access-Control-Allow-Methods': 'GET, POST, DELETE', 'Access-Control-Allow-Headers': 'Content-Type' });
   const responder = (estado, cuerpo) => new Response(JSON.stringify(cuerpo), { status: estado, headers: cabeceras });
