@@ -56,6 +56,7 @@
     'Una sola medida no basta. Vuelve a medir más tarde y revisa las señales de alarma.': 'One reading is not enough. Measure again later and check the warning signs.',
     'La fiebre bajó: momento de más cuidado': 'The fever went down: time for most care',
     'Tomaste un remedio después de la fiebre: puede haber bajado por el remedio.': 'You took a medicine after the fever: the medicine may be why it went down.',
+    'Sigue vigilando.': 'Keep watching.', 'Vuelve a medir más tarde.': 'Measure again later.',
     'Sigue vigilando. Que no haya fiebre no quiere decir que ya estás sano.': 'Keep watching. No fever does not mean you are well yet.',
     '¿Tomaste un remedio?': 'Did you take a medicine?',
     'Anota cuál, cuánto y la hora': 'Log which one, how much and when',
@@ -78,6 +79,8 @@
     'Si marcas que te atendieron, se quita el recordatorio de lo grave anotado antes. No avisa a nadie. Si tienes una señal de alarma, ve al hospital, aunque ya te hayan atendido.': 'If you mark that you were seen, the reminder of serious things logged earlier is removed. Nobody is notified. If you have a warning sign, go to hospital even if you have already been seen.',
     'Marca qué tomaste. Si es otro, escribe su nombre.': 'Mark what you took. If other, write its name.',
     'Por un dato que anotaste. No esperes tu cita.': 'Because of something you logged. Do not wait for your appointment.',
+    'Con 1000 o más, ve al hospital ahora.': 'At 1000 or more, go to hospital now.', 'Anotar qué pasó': 'Log what happened',
+    'Como referencia, un adulto necesita cerca de 2 litros de líquidos al día. Si tu médico te dijo otra cantidad, sigue la suya.': 'As a reference, an adult needs about 2 litres of fluids a day. If your doctor gave you a different amount, follow theirs.',
     'Con menos de 90 de presión máxima, ve al hospital ahora.': 'With a top pressure under 90, go to hospital now.',
     'Las dos cifras están muy juntas (20 o menos de diferencia). Ve al hospital ahora.': 'The two numbers are very close (20 or less apart). Go to hospital now.',
     'Si el color tarda más de 2 segundos en volver, ve al hospital ahora.': 'If the colour takes more than 2 seconds to return, go to hospital now.',
@@ -394,7 +397,8 @@
   const MEDICINAS = { 'aspirina': 'aspirin', 'ibuprofeno': 'ibuprofen', 'naproxeno': 'naproxen', 'diclofenaco': 'diclofenac', 'ketorolaco': 'ketorolac', 'ketoprofeno': 'ketoprofen',
     'meloxicam': 'meloxicam', 'piroxicam': 'piroxicam', 'indometacina': 'indomethacin', 'ácido mefenámico': 'mefenamic acid', 'nimesulida': 'nimesulide', 'aceclofenaco': 'aceclofenac',
     'celecoxib': 'celecoxib', 'etoricoxib': 'etoricoxib', 'prednisona': 'prednisone', 'prednisolona': 'prednisolone', 'dexametasona': 'dexamethasone', 'betametasona': 'betamethasone',
-    'hidrocortisona': 'hydrocortisone', 'deflazacort': 'deflazacort' };
+    'hidrocortisona': 'hydrocortisone', 'deflazacort': 'deflazacort',
+    'flurbiprofeno': 'flurbiprofen', 'sulindaco': 'sulindac', 'diflunisal': 'diflunisal', 'tolmetina': 'tolmetin', 'nabumetona': 'nabumetone', 'subsalicilato de bismuto': 'bismuth subsalicylate' };
   const mayus = t => t.charAt(0).toUpperCase() + t.slice(1);
   const LAB = [[/plaquetas/g, 'platelets'], [/leucocitos/g, 'white cells'], [/Hto /g, 'Hct '], [/TGO /g, 'AST '], [/TGP /g, 'ALT '], [/PCR /g, 'PCR '], [/leptospirosis: Sí/g, 'leptospirosis: yes'],
     [/Positivo/g, 'positive'], [/Negativo/g, 'negative'], [/No hecho/g, 'not done'], [/Por evaluar/g, 'to be evaluated'], [/Descartada/g, 'ruled out'], [/Sin evaluar/g, 'not evaluated']];
@@ -445,6 +449,9 @@
     [/^Paracetamol en las últimas 24 horas: (?:([\d.,\s]+) mg en )?(\d+) tomas?(?: \((\d+) sin cantidad\))?\.$/, (m, mg, n, sin) => `Paracetamol in the last 24 hours: ${mg ? `${mg} mg in ` : ''}${n} ${n === '1' ? 'dose' : 'doses'}${sin ? ` (${sin} with no amount)` : ''}.`],
     [/^(Presión baja: .+|Presión con las cifras muy juntas: .+|Llenado capilar lento: .+|Orina rojiza|6 horas o más sin orinar|No podías tomar líquidos o los vomitabas|Hematocrito que subía: .+) · (.+)$/, (m, a, c) => `${anterior(a)} · ${frase(c)}`],
     [/^Presión baja: (.+)$/, (m, v) => `Low blood pressure: ${v}`],
+    [/^TGO o TGP muy alta: ([\d.]+)$/, (m, v) => `Very high AST or ALT: ${v}`],
+    [/^Falta que un médico apruebe esto\. Fuente: (.+)\.$/, (m, f) => `Pending medical validation. Source: ${f === 'guía de bolsillo del CDC' ? 'CDC pocket guide' : f}.`],
+    [/^Tu control era el (\d\d\/\d\d\/\d{4})\. Si no fuiste, ve\.$/, (m, f) => `Your check-up was on ${f}. If you did not go, go.`],
     [/^Presión: (\d+\/\d+)$/, (m, v) => `Blood pressure: ${v}`],
     [/^Llenado capilar lento: ([\d.,]+) s$/, (m, v) => `Slow capillary refill: ${v} s`],
     [/^Tu hematocrito subió: de ([\d.]+)% a ([\d.]+)%$/, (m, a, b) => `Your haematocrit went up: from ${a}% to ${b}%`],

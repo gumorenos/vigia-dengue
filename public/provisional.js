@@ -30,35 +30,12 @@
     return { hto, antes, progresivo };
   }
 
-  /* Avisos según la última medida de cada cosa, si es de las últimas 24 horas. */
+  /* Avisos de las últimas 24 horas que siguen en prueba. Los de presión, llenado,
+     orina rojiza y transaminasas ya están en la app publicada (logica.js). */
   function avisos(estado, ahora) {
     const salida = [];
     const reciente = x => x && ahora - x.ts < VENTANA;
-    const ultimo = (lista, hay) => L.porFecha(lista || []).filter(x => hay(x) && x.ts <= ahora + 60000).pop();
-    const edad = (estado.ficha || {}).edad;
 
-    const pa = ultimo(estado.registros, r => r.pas != null && r.pad != null);
-    if (reciente(pa)) {
-      /* La cifra mínima de la norma es para adultos. Sin edad anotada, se avisa
-         igual. Para niños no hay cifra: queda por preguntar. */
-      if (pa.pas < CIFRAS.pasMinima && (edad == null || edad >= CIFRAS.adulto)) {
-        salida.push({ id: 'presion_baja', nivel: 'rojo', titulo: `Presión baja: ${pa.pas}/${pa.pad}`,
-          texto: 'Con menos de 90 de presión máxima, ve al hospital ahora.', fuente: NTS });
-      } else if (pa.pas - pa.pad <= CIFRAS.presionJunta) {
-        salida.push({ id: 'presion_junta', nivel: 'rojo', titulo: `Presión: ${pa.pas}/${pa.pad}`,
-          texto: 'Las dos cifras están muy juntas (20 o menos de diferencia). Ve al hospital ahora.', fuente: NTS });
-      }
-    }
-    const llenado = ultimo(estado.registros, r => r.llenado != null);
-    if (reciente(llenado) && llenado.llenado > CIFRAS.llenadoMaximo) {
-      salida.push({ id: 'llenado', nivel: 'rojo', titulo: `Llenado capilar lento: ${llenado.llenado} s`,
-        texto: 'Si el color tarda más de 2 segundos en volver, ve al hospital ahora.', fuente: NTS });
-    }
-    /* Una orina rojiza de las últimas 24 horas sigue contando aunque después salga clara. */
-    if ((estado.orina || []).some(o => o.color === 'Rojizo' && reciente(o) && o.ts <= ahora + 60000)) {
-      salida.push({ id: 'orina_rojiza', nivel: 'rojo', titulo: 'Anotaste orina rojiza',
-        texto: 'Puede ser sangre. Ve al hospital ahora.', fuente: CDC });
-    }
     const h = hematocrito(estado, ahora);
     if (h && reciente(h.hto)) {
       salida.push({ id: 'hematocrito', nivel: h.progresivo ? 'rojo' : 'ambar', titulo: `Tu hematocrito subió: de ${h.antes.hto}% a ${h.hto.hto}%`,
@@ -77,7 +54,7 @@
     const hasta = x => x.ts <= ahora + 60000;
     const visto = Math.max(0, ...(estado.atenciones || []).filter(a => a.atendido === 'si' && hasta(a)).map(a => a.ts));
     const edad = (estado.ficha || {}).edad;
-    const actuales = new Set(avisos(estado, ahora).filter(a => a.nivel === 'rojo').map(a => a.id));
+    const actuales = new Set([...L.avisosGraves(estado, ahora), ...avisos(estado, ahora)].filter(a => a.nivel === 'rojo').map(a => a.id));
     const ultimos = {};
     const sumar = (id, x, texto) => {
       if (x.ts > visto && hasta(x) && !actuales.has(id) && !(ultimos[id] && ultimos[id].ts >= x.ts)) ultimos[id] = { id, ts: x.ts, texto };
@@ -88,6 +65,10 @@
         else if (r.pas - r.pad <= CIFRAS.presionJunta) sumar('presion_junta', r, `Presión con las cifras muy juntas: ${r.pas}/${r.pad}`);
       }
       if (r.llenado != null && r.llenado > CIFRAS.llenadoMaximo) sumar('llenado', r, `Llenado capilar lento: ${r.llenado} s`);
+    }
+    for (const l of estado.lab || []) {
+      const alta = Math.max(l.tgo || 0, l.tgp || 0);
+      if (alta >= CIFRAS.transaminasas) sumar('transaminasas', l, `TGO o TGP muy alta: ${alta}`);
     }
     for (const o of estado.orina || []) {
       if (o.color === 'Rojizo') sumar('orina_rojiza', o, 'Orina rojiza');
@@ -102,6 +83,10 @@
     return Object.values(ultimos).sort((a, b) => b.ts - a.ts);
   }
 
+  /* Ante la duda cuenta: solo se descartan vitaminas, suero y sales. */
+  const puedeBajarFiebre = n => !/^\s*(?:vitamina|suero|sales\b|sro\b|[aá]cido f[oó]lico|hierro\b|zinc\b)/i.test(n)
+    || /paracetamol|acetaminofen|antigripal/i.test(n) || L.medicamentosAEvitar(n).length > 0 || L.mencionaMetamizol(n);
+
   /* Fases según la fiebre, no según el día. Los días 3 al 7 quedan como guía.
      La app no declara la recuperación: eso lo decide el médico. */
   function fase(estado, ahora) {
@@ -115,7 +100,7 @@
     const despues = medidas.filter(r => r.ts > ultimaFiebre.ts);
     if (!despues.length) return { tipo: 'febril' };
     if (despues.length < 2) return { tipo: 'una_lectura' };
-    const remedio = L.porFecha(estado.remedios || []).filter(hasta).pop();
+    const remedio = L.porFecha(estado.remedios || []).filter(x => hasta(x) && puedeBajarFiebre(x.nombre)).pop();
     const conRemedio = !!remedio && remedio.ts > ultimaFiebre.ts;
     return { tipo: 'critica', conRemedio, horas: Math.max(0, Math.floor((ahora - (conRemedio ? remedio.ts : ultimaFiebre.ts)) / HORA)) };
   }

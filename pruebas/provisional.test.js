@@ -7,7 +7,8 @@ const P = require('../public/provisional.js');
 const ahora = new Date(2026, 11, 30, 12, 0).getTime();
 const h = n => ahora - n * 3600000;
 const con = (cambios, edad = 30) => ({ ...L.vacio(), ...cambios, ficha: { ...L.vacio().ficha, edad } });
-const ids = (e) => P.avisos(e, ahora).map(a => a.id);
+/* Los de presión, llenado y orina rojiza ya están en la app publicada. */
+const ids = (e) => [...L.avisosGraves(e, ahora), ...P.avisos(e, ahora)].map(a => a.id);
 const pa = (pas, pad, hace = 1) => ({ id: 'p' + hace, ts: h(hace), pas, pad });
 
 test('en Node no hay dirección: las reglas en prueba quedan apagadas', () => {
@@ -96,4 +97,25 @@ test('los remedios y el «no pude tomar» se guardan y se borran bien', () => {
 test('cada aviso dice de qué fuente sale', () => {
   const e = con({ registros: [{ ...pa(85, 70), llenado: 4 }] });
   for (const a of P.avisos(e, ahora)) assert.ok(a.fuente && a.titulo && a.texto);
+});
+
+test('una vitamina o el suero no cuentan como remedio que baja la fiebre', () => {
+  const m = (hace, fiebre, temp) => ({ id: 'm' + hace, ts: h(hace), fiebre, temp });
+  const registros = [m(40, 'si', 39), m(20, 'no', 37), m(2, 'no', 36.8)];
+  const ver = nombre => P.fase(con({ registros, remedios: [{ id: 'r', ts: h(22), nombre }] }), ahora).conRemedio;
+  assert.deepStrictEqual(['Vitamina C', 'Suero oral'].map(ver), [false, false]);
+  assert.deepStrictEqual(['Paracetamol', 'Kitadol', 'Vitamina C con paracetamol'].map(ver), [true, true, true]);
+});
+
+test('la hoja y el texto para el médico llevan remedios y «no tolera»', () => {
+  globalThis.window = { Logica: L };
+  require('../public/vistas.js');
+  const p = { ...con({ remedios: [{ id: 'r', ts: h(2), nombre: 'Paracetamol', mg: 500 }], liquidos: [{ id: 'q', ts: h(1), ml: 0, noTolera: true }] }), id: 'p1' };
+  p.ficha.inicio = '2026-12-28';
+  const hoja = JSON.stringify(globalThis.window.Vistas.modeloHoja(p, ahora));
+  assert.match(hoja, /Remedios tomados/);
+  assert.match(hoja, /Paracetamol 500 mg/);
+  assert.match(hoja, /No toleró/);
+  assert.match(L.resumenTexto(p, ahora), /Remedios tomados[\s\S]*Paracetamol · 500 mg/);
+  assert.match(L.resumenTexto(p, ahora), /No pudo tomar líquidos o los vomitó/);
 });

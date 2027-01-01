@@ -135,7 +135,8 @@
       }),
       ...p.registros.map(r => ({ ...r, l: 'registros', t: [L.textoFiebre(r, p.registros), r.temp != null && `${r.temp} °C`, r.pulso != null && `pulso ${r.pulso}`, r.llenado != null && `llenado ${r.llenado} s`, r.pas != null && `PA ${r.pas}/${r.pad}`].filter(Boolean).join(', ') })),
       ...p.orina.map(o => ({ ...o, l: 'orina', t: `Orina: ${L.textoOrina(o)}` })),
-      ...p.liquidos.map(x => ({ ...x, l: 'liquidos', t: `Líquido: ${x.ml} mL${x.sro ? ' · suero oral' : ''}` })),
+      ...p.liquidos.map(x => ({ ...x, l: 'liquidos', t: x.noTolera ? 'No pudo tomar líquidos o los vomitó' : `Líquido: ${x.ml} mL${x.sro ? ' · suero oral' : ''}` })),
+      ...(p.remedios || []).map(x => ({ ...x, l: 'remedios', t: `Remedio: ${x.nombre}${x.mg ? ` · ${x.mg} mg` : ''}` })),
       ...p.lab.map(l => ({ ...l, l: 'lab', t: 'Análisis: ' + textoLab(l) })),
       ...(p.atenciones || []).map(a => ({ ...a, l: 'atenciones', t: L.textoAtencion(a) }))
     ].sort((a, b) => b.ts - a.ts);
@@ -208,8 +209,13 @@
     const viejo = todoNo && L.estadoControl(p, ahora).tipo !== 'todo_no';
     const porRevisar = todoNo && (L.estadoFiebre(p, ahora).tipo === 'revisar' || !!(temp && L.fiebreDudosa(temp, p.registros)));
     const respondioNo = todoNo ? `Respondió No a las ${L.SIGNOS.length} preguntas el ${cuandoPdf(control.ts)}` : '';
+    /* Lo grave anotado después de ese control manda sobre el «Ninguno». */
+    const enPrueba = raiz.Provisional && raiz.Provisional.ACTIVO ? raiz.Provisional.graves(p, ahora).map(g => ({ ts: g.ts, titulo: g.texto })) : [];
+    const despues = todoNo ? [...new Set([...L.datosGraves(p, ahora), ...enPrueba].filter(g => g.ts > control.ts).sort((a, b) => b.ts - a.ts)
+      .map(g => g.titulo.replace(/^Anotaste /, '')))] : [];
     const cajaAlarma = alarmas.length
       ? { titulo: 'Signos de alarma', valor: `Sí, ${alarmas.length}`, detalle: 'Ver la lista de abajo', alerta: true }
+      : despues.length ? { titulo: 'Signos de alarma', valor: 'Por revisar', detalle: `${respondioNo}. Después anotó: ${despues.slice(0, 2).join('; ')}${despues.length > 2 ? ' y más' : ''}.`, alerta: true }
       : viejo || porRevisar ? { titulo: 'Signos de alarma', valor: 'Por revisar', detalle: `${respondioNo}. ${viejo ? 'Falta revisarlas hoy.' : 'Revisa la temperatura y la fiebre.'}`, alerta: true }
       : todoNo ? { titulo: 'Signos de alarma', valor: 'Ninguno', detalle: respondioNo }
       : dudas.length ? { titulo: 'Signos de alarma', valor: 'Con dudas', detalle: `${cuandoPdf(control.ts)}: ${dudas.join(', ').toLowerCase()}`, alerta: true }
@@ -228,7 +234,7 @@
     /* Solo las columnas de los días con algo anotado; si son pocos, se completa
        hasta 5 para que la tabla no quede estirada. */
     const conDatos = new Set();
-    for (const lista of [p.registros, p.orina, p.liquidos, p.lab, alarmas]) for (const x of lista) {
+    for (const lista of [p.registros, p.orina, p.liquidos, p.lab, alarmas, p.remedios || []]) for (const x of lista) {
       const d = L.diaEnfermedad(f.inicio, x.ts);
       if (d >= 1 && d <= 10) conDatos.add(d);
     }
@@ -239,7 +245,7 @@
       dias.sort((a, b) => a - b);
     }
     const porDia = l => dias.map(d => L.porFecha(l).filter(x => L.diaEnfermedad(f.inicio, x.ts) === d));
-    const R = porDia(p.registros), O = porDia(p.orina), Q = porDia(p.liquidos), Lb = porDia(p.lab), A = porDia(alarmas);
+    const R = porDia(p.registros), O = porDia(p.orina), Q = porDia(p.liquidos), Lb = porDia(p.lab), A = porDia(alarmas), Rm = porDia(p.remedios || []);
     const fila = (nombre, datos, fn) => [nombre, datos.map(x => x.map(fn).filter(hay).map(String))];
     const val = (k, sufijo) => x => hay(x[k]) ? `${x[k]}${sufijo || ''}` : '';
     const grupos = [
@@ -254,7 +260,8 @@
         fila('Orina (mL / horas)', O, x => x.nose ? 'no sabe' : x.ml == null ? 'sin medir' : hay(x.horas) ? `${x.ml} / ${x.horas}` : `${x.ml}`),
         fila('Flujo (mL/kg/h)', O, x => L.flujoUrinario(x.ml, f.peso, x.horas)),
         fila('Color de la orina', O, val('color')),
-        ['Líquidos (mL)', Q.map(x => x.length ? [String(x.reduce((s, y) => s + y.ml, 0))] : [])],
+        ['Líquidos (mL)', Q.map(x => x.length ? [String(x.reduce((s, y) => s + y.ml, 0)), ...x.filter(y => y.noTolera).map(y => `No toleró ${L.horaLocal(y.ts)}`)] : [])],
+        ...(p.remedios && p.remedios.length ? [fila('Remedios tomados', Rm, x => `${x.nombre}${x.mg ? ` ${x.mg} mg` : ''} ${L.horaLocal(x.ts)}`)] : []),
         fila('Signo de alarma', A, L.textoSenal)
       ]],
       ['Laboratorio', [

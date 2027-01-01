@@ -94,7 +94,8 @@ Lo que repite del primer comentario se remite a la sección 1.
 
 - **Pide:** que un aviso grave siga hasta que se anote la atención, aunque luego salga una cifra normal o se cierre la pantalla.
 - **Ya está:** en las dos, la señal de alarma anotada mantiene la pantalla roja hasta que la persona la borre como error. En el panel del médico los avisos siguen hasta darlos por resueltos (en producción el panel está cerrado; en prueba hay una muestra).
-- **Solo prueba:** presión baja o con cifras juntas, llenado lento, orina rojiza, 6 horas sin orinar, no poder tomar líquidos y hematocrito que sigue subiendo se quedan en Hoy hasta que se anote una atención.
+- **Desde el 01/01/2027, en las dos:** presión baja o con cifras juntas, llenado lento, orina rojiza y TGO o TGP de 1000 o más se avisan en Hoy durante 24 horas.
+- **Solo prueba:** esos avisos, 6 horas sin orinar, no poder tomar líquidos y el hematocrito que sigue subiendo se quedan en Hoy hasta que se anote una atención.
 - **Falta:** confirmar cuáles son graves y quién puede dar por resuelto un aviso; después, pasarlo a producción.
 - **Por qué:** confirmación.
 
@@ -222,16 +223,16 @@ Lo que repite del primer comentario se remite a la sección 1.
 
 | Lo que pide | Estado |
 | --- | --- |
-| Presión máxima menor de 90, cifras juntas (20 o menos) o llenado capilar de más de 2 s: ir ya | Solo prueba; el panel también lo usa |
+| Presión máxima menor de 90, cifras juntas (20 o menos) o llenado capilar de más de 2 s: ir ya | En las dos, con la nota de que falta que un médico lo apruebe |
 | En niños, usar cifras por edad | Falta (confirmación) |
 | Sin edad anotada, preguntarla sin demorar el aviso | Parcial: avisa igual, no la pregunta (sin programar) |
 | Orina bajo 0,5 mL/kg/h sostenida: ir ya | Falta (confirmación) |
-| Orina rojiza: ir ya | Solo prueba; se queda en Hoy hasta anotar la atención; el panel la marca |
+| Orina rojiza: ir ya | En las dos (24 horas); en prueba se queda hasta anotar la atención; el panel la marca |
 | Orina marrón que sigue: valorar el mismo día | Solo en el panel |
 | Hematocrito que sube: ver hoy; si sigue subiendo, ir ya | Solo prueba: «muestra hoy», o «ve ya» si sigue subiendo |
 | Subida seguida medida con 6 h de diferencia | Solo prueba: «ve ya» si sube entre dos análisis separados 6 h o más, o dos veces seguidas (confirmar si se entendió bien) |
 | Plaquetas y leucocitos como tendencia, sin clasificar por una cifra | En las dos: gráfico de plaquetas y lista de leucocitos |
-| TGO o TGP de 1000 o más: ir ya | Solo en el panel |
+| TGO o TGP de 1000 o más: ir ya | En las dos y en el panel, con la nota de que falta que un médico lo apruebe |
 | Pulso según la edad | La app no avisa por pulso |
 
 ### 3.11 Horas sin fiebre
@@ -257,15 +258,15 @@ Lo que repite del primer comentario se remite a la sección 1.
 ### 3.14 Remedios peligrosos que faltan
 
 - **Pide:** sumar otros antiinflamatorios y salicilatos, reconocer combinaciones por principio activo, avisar paracetamol repetido y registrar anticoagulantes como remedios a revisar, sin mandar a suspenderlos.
-- **Ya está:** en las dos, reconoce los antiinflamatorios y corticoides más usados y algunas marcas, y se puede marcar que se toman anticoagulantes. Solo prueba: aviso de paracetamol posiblemente repetido.
-- **Falta:** sumar remedios a la lista y reconocer combinaciones por principio activo.
+- **Ya está:** en las dos, reconoce los antiinflamatorios y corticoides más usados y algunas marcas (desde el 01/01/2027 también flurbiprofeno, sulindaco, diflunisal, tolmetina, nabumetona y subsalicilato de bismuto), y se puede marcar que se toman anticoagulantes. Solo prueba: aviso de paracetamol posiblemente repetido.
+- **Falta:** reconocer combinaciones por principio activo y validar la lista.
 - **Por qué:** confirmación, y validar la lista con farmacología.
 
 ### 3.15 Reglas y avisos que faltan
 
 | Lo que pide | Estado |
 | --- | --- |
-| Aviso inmediato al anotar una cifra o hallazgo grave | En las dos para las señales de alarma, las 6 horas sin orinar y la piel amarilla; para las demás cifras, solo prueba |
+| Aviso inmediato al anotar una cifra o hallazgo grave | En las dos para las señales de alarma, las 6 horas sin orinar, la piel amarilla, la presión, el llenado, la orina rojiza y la TGO o TGP; el hematocrito y la tolerancia de líquidos, solo prueba |
 | Revisión diaria de señales | Parcial: el botón existe, no hay tarea diaria (sin programar) |
 | Contador de horas sin fiebre | Solo prueba |
 | Recordatorio de controles | En las dos |
