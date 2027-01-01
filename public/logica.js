@@ -118,7 +118,7 @@
   function medicamentosAEvitar(texto) {
     const t = sinTildes(texto);
     const lista = [
-      ['aspirina', /aspirin|acetilsalicil|ecotrin/], ['ibuprofeno', /ibuprofen|\badvil|\bmotrin/], ['naproxeno', /naproxen|apronax|\baleve/],
+      ['aspirina', /aspirin|acetilsalicil|ecotrin|\baas\b/], ['ibuprofeno', /ibuprofen|\badvil|\bmotrin/], ['naproxeno', /naproxen|apronax|\baleve/],
       ['diclofenaco', /diclofenac|voltaren|cataflam/], ['ketorolaco', /ketorolac|toradol/], ['ketoprofeno', /ketoprofen/],
       ['meloxicam', /meloxicam|\bmobic/], ['piroxicam', /piroxicam|feldene/], ['indometacina', /indometacin/],
       ['ácido mefenámico', /mefenamic|ponstan/], ['nimesulida', /nimesulid/], ['aceclofenaco', /aceclofenac/],
@@ -452,8 +452,20 @@
     ['respirar', /(dificultad|cuesta|trabajo)[^.,;]{0,12}respirar|falta (de )?aire|falta el aire|no (puedo|puede) respirar|(me|se) ahoga|me ahogo|ahogando/],
     /* En primera persona y como lo cuenta quien cuida ("no orina desde ayer"). */
     ['orina', /(orin\w*|hac\w* (pis|pichi)) (muy |bien )?poc|poc[oa] (orina|pis|pichi)|no (se )?(me |le )?((he|ha|han|pude|pudo|puedo|puede|quiere) )?(ido a )?(orinado|orinar|orina|orinan|orine|orino)\b|no ((he|ha|han|quiere|puede) )?(ido a )?(hecho|hacer|hace|hago|hice|hizo) (el |la )?(pis|pichi)\b|(sin|dejo de) (orinar|hacer (pis|pichi))|no ((ha|han) )?(moja|mojado|mojo) (el |los |su |un )?panal|panal(es)? secos?/],
-    ['frio', /(manos|pies|piernas|brazos) (estan? |se sienten? )?(muy )?(frias|frios|heladas|helados)|(frias|frios|heladas|helados) (las |los |sus |mis )?(manos|pies|piernas|brazos)|extremidades frias/]
+    ['frio', /(manos|pies|piernas|brazos) (estan? |se sienten? )?(muy )?(frias|frios|heladas|helados)|(frias|frios|heladas|helados) (las |los |sus |mis )?(manos|pies|piernas|brazos)|extremidades frias|piel (muy )?(fria|helada)/]
   ];
+  /* «Niega sangrado» o «sin vómitos» no es decir que lo tiene. Solo se descarta
+     si la negación va pegada al signo: ante la duda se pregunta («no para de
+     vomitar», «no puede comer sin vomitar»). */
+  const NIEGA = /\b(?:niega|niego|sin|ni|nada de|ningun[ao]?|(?:no|tampoco|nunca)(?: (?:me|le|se))?(?: (?:ha tenido|he tenido|tiene|tengo|tienen|hay|presenta|esta|estan|ha|he|han))?)(?: ningun[ao]?| signos? de)?(?: (?:el|la|los|las|un|una))?\s+$/;
+  function mencionado(t, re) {
+    for (const m of t.matchAll(new RegExp(re.source, 'g'))) {
+      const antes = t.slice(0, m.index).split(/[.,;!?\n]|\b(?:pero|aunque|sino)\b/).pop();
+      const dobleNegacion = /\bsin\s+$/.test(antes) && /\bno\b/.test(antes);
+      if (!/\bno (?:me |le )?duele\b/.test(m[0]) && (!NIEGA.test(antes) || dobleNegacion)) return true;
+    }
+    return false;
+  }
   function normalizar(texto) {
     let t = String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     t = t.replace(/\btreinta y (uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve)\b/g, (m, n) => 30 + NUMEROS[n])
@@ -464,6 +476,7 @@
       .replace(/(\d)[ .,](\d{3})(?!\d)/g, '$1$2')
       .replace(/(\d),(\d)/g, '$1.$2')
       .replace(/(\d+) y medio\b/g, '$1.5')
+      .replace(/(\d{2}) grados y medio\b/g, '$1.5 grados')
       .replace(/((?:temperatura|fiebre)(?: de| en| es)? \d{2}) (?:y|con) (\d)\b/g, '$1.$2');
     return t;
   }
@@ -608,7 +621,7 @@
     if (!orinas.length && sinMedir) orinas.push(orina(null));
     items.push(...orinas.filter((o, i) => orinas.findIndex(x => x.etiqueta === o.etiqueta) === i), ...liquidos);
 
-    const alarmas = MENCIONES.filter(([id, re]) => re.test(t) || (id === 'orina' && ceroOrina)).map(([id]) => id);
+    const alarmas = [...new Set(MENCIONES.filter(([id, re]) => mencionado(t, re) || (id === 'orina' && ceroOrina)).map(([id]) => id))];
     return { items, alarmas, omitido };
   }
 
@@ -627,7 +640,7 @@
   /* Cifras de la NTS 211 que usan el orden del panel y las reglas en prueba. */
   const CIFRAS = { pasMinima: 90, adulto: 18, presionJunta: 20, llenadoMaximo: 2 };
 
-  const api = { CIFRAS, textoAtencion, proximoControl, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, TORNIQUETE, torniquete };
+  const api = { CIFRAS, textoAtencion, proximoControl, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -196,7 +196,7 @@
     'Revisa la fecha. Se escribe día/mes/año, por ejemplo 05/01/2027.': 'Check the date. It is written day/month/year, for example 05/01/2027.',
     // Hospitales
     'Centros de atención y unidades de dengue': 'Health facilities and dengue units', 'Ver hospitales y unidades de dengue': 'See hospitals and dengue units',
-    'El más cercano a ti': 'The one nearest to you', 'Unidades de dengue más cercanas': 'Nearest dengue units', 'Otros cercanos': 'Others nearby', 'Cómo llegar': 'Directions', 'Sin teléfono registrado.': 'No phone number on record.',
+    'El más cercano a ti': 'The one nearest to you', 'Unidades de dengue más cercanas': 'Nearest dengue units', 'Unidades de dengue lejos de ti': 'Dengue units far from you', 'Otros cercanos': 'Others nearby', 'Cómo llegar': 'Directions', 'Sin teléfono registrado.': 'No phone number on record.',
     'El centro de salud Castilla (Piura) no está: el registro de Susalud lo da de baja.': 'The Castilla health centre (Piura) is not listed: the Susalud registry shows it as closed.',
     'Paracetamol solo si tu médico te lo dijo. Con dengue no tomes ibuprofeno, aspirina ni otros antiinflamatorios.': 'Paracetamol only if your doctor told you to. With dengue, do not take ibuprofen, aspirin or other anti-inflammatories.',
     'Si crees que es dengue, cuida tu casa hoy': 'If you think it is dengue, protect your home today', 'Mosquitero, de día y de noche.': 'A mosquito net, day and night.', 'Repelente para el enfermo y su familia.': 'Repellent for the patient and the family.', 'Tapa o vacía los baldes y tanques con agua.': 'Cover or empty buckets and water tanks.',

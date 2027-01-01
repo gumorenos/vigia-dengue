@@ -59,11 +59,13 @@ function ultimos(filas) {
   const out = {};
   for (const [quien, dia, total, ocupadas] of filas) {
     const numero = parseInt(quien, 10);
-    if (!numero || !(total > 0)) continue;
+    /* Sin fecha o sin las camas ocupadas no se sabe cuántas hay libres: ese
+       registro no cuenta (antes salían todas libres). */
+    if (!numero || !(total > 0) || dia == null || ocupadas == null) continue;
     const codigo = MISMO[numero] || numero;
     const fecha = new Date(dia).toISOString().slice(0, 10);
     if (out[codigo] && out[codigo][2] >= fecha) continue;
-    out[codigo] = [Math.min(total, Math.max(0, total - (ocupadas || 0))), total, fecha];
+    out[codigo] = [Math.min(total, Math.max(0, total - ocupadas)), total, fecha];
   }
   return out;
 }

@@ -66,3 +66,28 @@ test('un «no» de la frase anterior no borra la temperatura que sigue', () => {
   assert.deepStrictEqual(items('no tengo temperatura 39'), []);
   assert.deepStrictEqual(items('no he orinado, 300 mililitros'), []);
 });
+
+test('un signo negado no se pregunta', () => {
+  const alarmas = t => L.interpretarDictado(t).alarmas;
+  for (const t of ['niega sangrado', 'no tiene vómitos ni sangrado', 'sin mareos', 'no le duele la barriga',
+    'la barriga no le duele', 'sin signos de sangrado', 'no tiene dificultad para respirar', 'no tiene las manos frías', 'no ha vomitado']) {
+    assert.deepStrictEqual(alarmas(t), [], t);
+  }
+});
+
+test('un «no» que no niega el signo deja la pregunta', () => {
+  const alarmas = t => L.interpretarDictado(t).alarmas;
+  assert.deepStrictEqual(alarmas('no para de vomitar'), ['vomitos']);
+  assert.deepStrictEqual(alarmas('no puede comer sin vomitar'), ['vomitos']);
+  assert.deepStrictEqual(alarmas('no vomita pero sangra de la nariz'), ['sangrado']);
+  assert.deepStrictEqual(alarmas('no deja de sangrar'), ['sangrado']);
+  assert.deepStrictEqual(alarmas('no, vomita mucho'), ['vomitos']);
+  assert.deepStrictEqual(alarmas('no puede respirar'), ['respirar']);
+  assert.deepStrictEqual(alarmas('tiene la piel fría'), ['frio']);
+});
+
+test('grados y medio, y AAS como aspirina', () => {
+  assert.deepStrictEqual(items('temperatura 38 grados y medio'), ['Temperatura 38.5 °C']);
+  assert.deepStrictEqual(items('38 grados y medio'), ['Temperatura 38.5 °C']);
+  assert.deepStrictEqual(L.medicamentosAEvitar('tomé un AAS'), ['aspirina']);
+});
