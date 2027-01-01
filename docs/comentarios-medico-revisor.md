@@ -203,7 +203,7 @@ Lo que repite del primer comentario se remite a la sección 1.
 
 - **Pide:** anotar paracetamol (presentación, dosis, hora y total en 24 horas), avisar si se repite en antigripales o hay mal del hígado; tratar el metamizol según la norma sin igualarlo a los antiinflamatorios; no mandar a suspender tratamientos propios.
 - **Ya está:** en las dos, las advertencias, el metamizol y los cuidados en casa. Solo prueba: registro de cada remedio con hora y mg, total de paracetamol en 24 horas, aviso si puede estar repetido en un antigripal o hay mal del hígado y «si ya tomas un remedio recetado, pregunta antes de dejarlo».
-- **Falta:** la presentación del paracetamol, una dosis máxima (no se puso ninguna) y pasar esto a producción.
+- **Falta:** la presentación del paracetamol, una dosis máxima (desde el 01/01/2027 hay en prueba un aviso, ver 4.6) y pasar esto a producción.
 - **Por qué:** confirmación.
 
 ### 3.8 Leptospirosis
@@ -281,7 +281,7 @@ Lo que repite del primer comentario se remite a la sección 1.
 
 ## 4. Respuesta a las dudas (01/01)
 
-Respondió por fases: reglas, datos e instituciones. Es la opinión de un médico, no una validación formal. **La app no se cambió por esta respuesta.**
+Respondió por fases: reglas, datos e instituciones. Es la opinión de un médico, no una validación formal. El 01/01/2027 se publicó lo que confirma o da con claridad (ver 4.6); sigue marcado como sin validar.
 
 Su recomendación final: lanzar primero una versión beta en la que los datos solo se queden en el celular, garantizar esa privacidad a cada usuario y, en paralelo, conversar con una autoridad que ayude a implementarla en una institución. El aviso de validación pendiente se mantiene.
 
@@ -347,7 +347,7 @@ Su recomendación final: lanzar primero una versión beta en la que los datos so
 - Orina rojiza: antes pidió ir al hospital y ahora dice que el color solo orienta.
 - La lámina y el permiso por escrito para nombrarlo en los créditos.
 
-### 4.5 Qué sale hoy del celular
+### 4.5 Qué salía del celular al recibir la respuesta
 
 **Producción**
 
@@ -362,6 +362,31 @@ Su recomendación final: lanzar primero una versión beta en la que los datos so
 
 - Reporte anónimo: distrito, semana, rango de edad, día de enfermedad y si hubo alarma.
 - Panel de prueba: la ficha y las anotaciones completas.
+
+### 4.6 Qué se hizo con esta respuesta (01/01)
+
+**En la prueba y en la app publicada**
+
+- La notificación y el calendario ya no dicen «Dengue», y la pantalla de privacidad lista qué sale del celular y cómo dejar de compartir o borrar.
+- Remedios que aclaran la sangre: «Que te vea un médico hoy».
+- Menores de tres meses con 38 °C o más: al hospital ahora.
+- Convulsiones, confusión intensa y barriga hinchada de golpe: en la ayuda de dos preguntas de alarma, sin cambiar el número de preguntas.
+- Sangrado que no para o con mareo, desmayo, debilidad o palidez: emergencia, llamar al 106.
+- Leptospirosis: último mes, inundación y orina de animales; ir al hospital también si cuesta respirar u orina menos.
+- Floreros y bebederos cada tres días; agua en tierra seca; lejía nunca mezclada.
+- Plan diario de cuidado, suero de sobre sin añadidos y desechar a las 24 horas, referencia de 2 a 3 litros en adultos y de orina en niños.
+
+**Solo en la prueba**
+
+- Aviso de paracetamol a 3 g en adultos de más de 50 kg y a 60 mg/kg en niños. No se calcula en adultos de 50 kg o menos, porque no dio cifra para ellos.
+- Receta de suero casero, por el riesgo de medir mal.
+- El hematocrito por tendencia y los avisos graves que no se van solos, porque dependen de dos preguntas sin respuesta (4.4).
+
+**Sin hacer**
+
+- Separar emergencias de signos de alarma en dos pantallas: es un cambio de diseño por decidir.
+- Fecha de nacimiento en lactantes: la app ya pide los meses.
+- Lo de 4.4 y lo que necesita servidor, institución o abogado.
 
 ## Lo demás que espera una respuesta médica
 

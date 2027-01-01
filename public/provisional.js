@@ -115,6 +115,21 @@
     return { lista, tomas: solos.length, mg: solos.reduce((s, x) => s + (x.mg || 0), 0), sinCantidad: solos.filter(x => !x.mg).length, doble: antigripales && solos.length > 0 };
   }
 
+  /* Aviso de tope de paracetamol: 3 g en 24 horas en adultos de más de 50 kg y
+     60 mg por kilo en niños de 3 meses a más. Lo dio un médico que revisó la app.
+     Sin peso, con menos de 3 meses o en adultos de 50 kg o menos no se calcula;
+     en niños con mal del hígado tampoco. No es permiso para llegar a la cifra. */
+  const TOPE = { adultoMg: 3000, pesoAdulto: 50, ninoMgKg: 60, minMeses: 3, adulto: 18 };
+  function topeParacetamol(estado, ahora) {
+    const f = estado.ficha || {};
+    const { mg } = remediosDelDia(estado, ahora);
+    if (!mg || f.edad == null || !f.peso) return null;
+    if (f.edad >= TOPE.adulto) return f.peso > TOPE.pesoAdulto && mg >= TOPE.adultoMg ? { mg, tope: TOPE.adultoMg, porKilo: false } : null;
+    if (f.higado || (f.edadMeses != null && f.edadMeses < TOPE.minMeses)) return null;
+    const tope = Math.round(TOPE.ninoMgKg * f.peso);
+    return mg >= tope ? { mg, tope, porKilo: true } : null;
+  }
+
   /* Lo que el panel del médico suma en la versión de prueba. */
   function graves(estado, ahora) {
     const salida = [];
@@ -138,7 +153,7 @@
     L.MENCIONES.push(['sangrado', /heces (muy )?negras|(popo|caca|deposicion(es)?) (muy )?negr[ao]s?/]);
   }
 
-  const api = { ACTIVO, CIFRAS, avisos, anteriores, fase, remediosDelDia, graves, NOTA_ALTA, NOTA_REMEDIO, SANGRADO_EXTRA, FUENTES: { NTS, OPS, CDC, EPI } };
+  const api = { ACTIVO, CIFRAS, avisos, anteriores, fase, remediosDelDia, topeParacetamol, TOPE, graves, NOTA_ALTA, NOTA_REMEDIO, SANGRADO_EXTRA, FUENTES: { NTS, OPS, CDC, EPI } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Provisional = api;
 })(typeof window !== 'undefined' ? window : globalThis);

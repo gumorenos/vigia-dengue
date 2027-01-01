@@ -726,6 +726,7 @@
   function vistaAnotarRemedio() {
     if (!P.ACTIVO) return vistaHoy();
     const r = P.remediosDelDia(estado, Date.now());
+    const tope = P.topeParacetamol(estado, Date.now());
     const todos = L.porFecha(estado.remedios).reverse();
     return `${entrada('Remedio', 'f-remedio',
       `<fieldset><legend>¿Qué tomaste?</legend>${fichas('r-cual', [['Paracetamol', 'Paracetamol'], ['otro', 'Otro']])}</fieldset>
@@ -737,6 +738,7 @@
        <p class="nota">No dejes los remedios que aclaran la sangre ni los que tomas siempre sin preguntar a tu médico.</p>
        <p class="nota">Regla en prueba, por validar por un médico.</p>`)}
       ${r.tomas ? `<p class="donde">Paracetamol en las últimas 24 horas: ${r.mg ? `${miles(r.mg)} mg en ` : ''}${r.tomas} ${r.tomas === 1 ? 'toma' : 'tomas'}${r.sinCantidad ? ` (${r.sinCantidad} sin cantidad)` : ''}.</p>` : ''}
+      ${tope ? `<div class="bloque rojo"><p><strong>${tope.porKilo ? `Ya van ${miles(tope.mg)} mg de paracetamol en 24 horas: es el tope para su peso.` : `Ya van ${miles(tope.mg)} mg de paracetamol en 24 horas: llegaste al tope de 3 g.`}</strong> No des ni tomes más sin preguntar a un médico.</p></div>` : ''}
       ${r.doble ? '<div class="bloque rojo"><p>Puede que estés tomando paracetamol dos veces. Pregunta a tu médico o en la farmacia antes de tomar más.</p></div>' : ''}
       <h2>Anotados</h2>
       <div class="lista">${todos.length ? todos.map(x => `<div class="renglon"><span><strong>${esc(x.nombre)}${x.mg ? ` · ${miles(x.mg)} mg` : ''}</strong><small>${cuando(x.ts)}</small></span>${boton('borrar', 'Borrar', 'enlace', 'remedios:' + x.id)}</div>`).join('') : '<p class="nota vacio">Nada todavía.</p>'}</div>`;
@@ -856,7 +858,7 @@
       <p class="nota">Con un toque queda anotado. Mejor suero oral. Si tienes azúcar alta (diabetes), presión alta, mal del corazón o de los riñones, o estás embarazada, pregunta antes a tu médico.</p>
       ${referenciaLiquidos(estado.ficha)}
       <p class="nota">Falta que un médico apruebe esto.</p>
-      ${P.ACTIVO ? `<p class="nota">Prepara el suero como dice el envase y tómalo en poquitos y seguido. <em>Regla en prueba.</em></p>${boton('no-tolera', 'No puedo tomar o lo vomito', 'peligro')}` : ''}
+      ${P.ACTIVO ? `<p class="nota">Prepara el suero como dice el envase y tómalo en poquitos y seguido. <em>Regla en prueba.</em></p><details class="aviso-datos"><summary>Si no hay sobre: suero casero</summary><p>1 litro de agua limpia, 6 cucharaditas rasas de azúcar y media cucharadita de sal. Bota lo que sobre a las 24 horas.</p><p>Para un bebé, pregunta antes a un médico. <em>Regla en prueba.</em></p></details>${boton('no-tolera', 'No puedo tomar o lo vomito', 'peligro')}` : ''}
       <form id="f-liq" data-paciente="${estado.id}" class="entrada" novalidate>
         ${grande('q-ml', 'Otra cantidad', 'mL', 'inputmode="numeric"')}${cuandoCampo('q')}
         <p class="error" role="alert"></p><button>Guardar</button></form>

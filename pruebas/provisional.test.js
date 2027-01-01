@@ -119,3 +119,16 @@ test('la hoja y el texto para el médico llevan remedios y «no tolera»', () =>
   assert.match(L.resumenTexto(p, ahora), /Remedios tomados[\s\S]*Paracetamol · 500 mg/);
   assert.match(L.resumenTexto(p, ahora), /No pudo tomar líquidos o los vomitó/);
 });
+
+test('tope de paracetamol: adultos de más de 50 kg a 3 g y niños a 60 mg por kilo', () => {
+  const toma = mg => [{ id: 'a', ts: h(2), nombre: 'Paracetamol', mg }];
+  const t = (mg, ficha) => P.topeParacetamol({ ...L.vacio(), remedios: toma(mg), ficha: { ...L.vacio().ficha, ...ficha } }, ahora);
+  assert.strictEqual(t(2999, { edad: 40, peso: 70 }), null);
+  assert.strictEqual(t(3000, { edad: 40, peso: 70 }).porKilo, false);
+  assert.strictEqual(t(3000, { edad: 40, peso: 50 }), null);
+  assert.strictEqual(t(3000, { edad: 40 }), null);
+  assert.strictEqual(t(1200, { edad: 6, peso: 20 }).tope, 1200);
+  assert.strictEqual(t(1199, { edad: 6, peso: 20 }), null);
+  assert.strictEqual(t(600, { edad: 0, edadMeses: 2, peso: 5 }), null);
+  assert.strictEqual(t(1200, { edad: 6, peso: 20, higado: true }), null);
+});
