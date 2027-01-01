@@ -108,6 +108,9 @@
     if (f.obesidad) m.push('obesidad');
     if (f.riesgoSocial) m.push('vive solo, lejos o sin transporte');
     m.push(...otrosRiesgos(f));
+    /* Si escribió el nombre del remedio y no marcó la casilla, cuenta igual. */
+    const aclara = OTROS_RIESGOS.find(x => x[0] === 'anticoagulante');
+    if (!f.anticoagulante && dicho(sinTildes(f.medicamentos), ACLARAN_LA_SANGRE)) m.push(aclara[2]);
     if (typeof f.edad === 'number' && f.edad >= 65) m.push('65 años o más');
     if (typeof f.edad === 'number' && f.edad < 1) m.push('menos de 1 año');
     if (hayOtro(f.otro)) m.push('otro antecedente');
@@ -136,8 +139,8 @@
      lista de nombres y marcas no es completa. «Mejoral Antigripal» es paracetamol
      y no entra. */
   const A_EVITAR = [
-      ['aspirina', /aspirin|acetilsalicil|ecotrin|\baas\b|\bmejoral\b(?!\s*(?:antigripal|gripe))/], ['ibuprofeno', /ibuprofen|\badvil|\bmotrin|\bdoloral\b|doloflam/], ['naproxeno', /naproxen|apronax|\baleve/],
-      ['diclofenaco', /diclofenac|voltaren|cataflam|dolo[ -]?cordralan|dolo[ -]?neurobion/], ['ketorolaco', /ketorolac|toradol/], ['ketoprofeno', /ketoprofen/],
+      ['aspirina', /aspirin|acetilsalicil|ecotrin|\baas\b|\bmejoral\b(?!\s*(?:antigripal|gripe))/], ['ibuprofeno', /ibuprofen|\badvil|\bmotrin|\bdoloral\b|doloflam|nurofen/], ['naproxeno', /naproxen|apronax|\baleve|naprosyn|flanax/],
+      ['diclofenaco', /diclofenac|voltaren|cataflam|dolo[ -]?cordralan|dolo[ -]?neurobion/], ['ketorolaco', /ketorolac|toradol/], ['ketoprofeno', /ketoprofen|profenid/],
       ['meloxicam', /meloxicam|\bmobic/], ['piroxicam', /piroxicam|feldene/], ['indometacina', /indometacin/],
       ['ácido mefenámico', /mefenamic|ponstan/], ['nimesulida', /nimesulid/], ['aceclofenaco', /aceclofenac/],
       ['celecoxib', /celecoxib|celebrex/], ['etoricoxib', /etoricoxib|arcoxia/],
@@ -147,6 +150,9 @@
       ['prednisona', /prednison/], ['prednisolona', /prednisolon/], ['dexametasona', /dexametason/],
       ['betametasona', /betametason/], ['hidrocortisona', /hidrocortison/], ['deflazacort', /deflazacort/]
   ];
+  /* Anticoagulantes y antiagregantes. Solo suman el factor de riesgo que ya
+     existe: la app no dice que se dejen. */
+  const ACLARAN_LA_SANGRE = /warfarin|acenocumarol|sintrom|clopidogrel|prasugrel|ticagrelor|rivaroxaban|xarelto|apixaban|eliquis|dabigatran|pradaxa|enoxaparin|clexane|\bheparina/;
   /* «No tomo ibuprofeno» o «soy alérgico a la aspirina» no es haberlo tomado.
      Ante la duda se avisa: «ya no tomo», «no tomo … desde ayer» o «no puedo
      dormir sin tomar…» pueden ser de alguien que sí lo tomó. */
@@ -389,6 +395,11 @@
   /* Texto plano para enviar o leer al médico. */
   /* Con `sinNombre` no salen el nombre ni el teléfono: es lo que se envía por
      mensaje, salvo que la persona marque que los quiere incluir. */
+  /* Dónde se midió la temperatura: opcional, no cambia ningún aviso. */
+  const LUGARES_TEMP = [['axila', 'Axila'], ['boca', 'Boca'], ['oido', 'Oído'], ['frente', 'Frente']];
+  const lugarTemp = r => { const l = LUGARES_TEMP.find(x => x[0] === r.donde); return l ? ` (${l[1].toLowerCase()})` : ''; };
+  const textoEdad = f => f.edadMeses != null ? (f.edadMeses === 1 ? '1 mes' : `${f.edadMeses} meses`) : f.edad != null ? `${f.edad} años` : '';
+
   function resumenTexto(estado, ahora, opciones) {
     const sinNombre = !!(opciones && opciones.sinNombre);
     const f = estado.ficha || {};
@@ -399,7 +410,7 @@
       return `${d >= 1 ? 'D' + d + ' ' : ''}${fecha} ${horaLocal(ts)}`;
     };
     L.push('Vigía Dengue: resumen para el médico' + (estado.ejemplo ? ' (DATOS DE EJEMPLO)' : ''));
-    const quien = [!sinNombre && (f.nombre || 'sin nombre'), f.edad != null && f.edad + ' años', f.peso && f.peso + ' kg', f.talla && f.talla + ' m'].filter(Boolean).join(', ');
+    const quien = [!sinNombre && (f.nombre || 'sin nombre'), textoEdad(f), f.peso && f.peso + ' kg', f.talla && f.talla + ' m'].filter(Boolean).join(', ');
     L.push('Paciente: ' + (quien || 'nombre no incluido'));
     if (f.telefono && !sinNombre) L.push('Teléfono: ' + f.telefono);
     const ant = antecedentes(f);
@@ -423,7 +434,7 @@
     bloque('Atención en un servicio de salud', estado.atenciones || [], textoAtencion);
     bloque('Controles', estado.registros, r => [
       textoFiebre(r, estado.registros),
-      r.temp != null && `${r.temp} °C`, r.pulso != null && `pulso ${r.pulso}`,
+      r.temp != null && `${r.temp} °C${lugarTemp(r)}`, r.pulso != null && `pulso ${r.pulso}`,
       r.llenado != null && `llenado capilar ${r.llenado} s`,
       (r.pas != null && r.pad != null) && `PA ${r.pas}/${r.pad}`
     ].filter(Boolean).join(', '));
@@ -793,7 +804,7 @@
       .map(id => ({ id, nivel: 'rojo', titulo: porId.get(id).titulo, texto: TEXTOS_GRAVES[id][0], fuente: TEXTOS_GRAVES[id][1] }));
   }
 
-  const api = { CIFRAS, datosGraves, avisosGraves, textoAtencion, proximoControl, citaVencida, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
+  const api = { LUGARES_TEMP, lugarTemp, textoEdad, CIFRAS, datosGraves, avisosGraves, textoAtencion, proximoControl, citaVencida, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

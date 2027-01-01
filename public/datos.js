@@ -21,7 +21,7 @@
      tiene la forma esperada se descarta. */
   const LIMPIAR = {
     registros: x => {
-      const r = sinVacios({ fiebre: uno(x.fiebre, ['si', 'no']), temp: num(x.temp), pulso: num(x.pulso), llenado: num(x.llenado), pas: num(x.pas), pad: num(x.pad) });
+      const r = sinVacios({ fiebre: uno(x.fiebre, ['si', 'no']), temp: num(x.temp), donde: uno(x.donde, L.LUGARES_TEMP.map(l => l[0])), pulso: num(x.pulso), llenado: num(x.llenado), pas: num(x.pas), pad: num(x.pad) });
       if (r.pas == null || r.pad == null) { delete r.pas; delete r.pad; }
       return Object.keys(r).length ? r : null;
     },
@@ -54,7 +54,7 @@
       ejemplo: p.ejemplo === true,
       tocado: p.tocado === true,
       ficha: {
-        nombre: texto(f.nombre, 80), edad: num(f.edad), telefono: texto(f.telefono, 30), peso: num(f.peso), talla: num(f.talla),
+        nombre: texto(f.nombre, 80), edad: num(f.edad), ...(num(f.edadMeses) != null ? { edadMeses: num(f.edadMeses) } : {}), telefono: texto(f.telefono, 30), peso: num(f.peso), talla: num(f.talla),
         dm: f.dm === true, hta: f.hta === true, gestante: f.gestante === true, obesidad: f.obesidad === true, riesgoSocial: f.riesgoSocial === true,
         ...Object.fromEntries(L.OTROS_RIESGOS.map(([clave]) => [clave, f[clave] === true])),
         otro: texto(f.otro), medicamentos: texto(f.medicamentos, 500),
@@ -161,7 +161,7 @@
     const agregar = (x, dato, valor, unidad) => { if (valor != null && valor !== '') datos.push({ ts: x.ts, dato, valor, unidad: unidad || '' }); };
     for (const r of p.registros) {
       agregar(r, 'Fiebre', r.fiebre ? (r.fiebre === 'si' ? 'Sí' : 'No') + (L.fiebreDudosa(r, p.registros) ? ' (revisar)' : '') : null);
-      agregar(r, 'Temperatura', r.temp, '°C'); agregar(r, 'Pulso', r.pulso, 'por minuto'); agregar(r, 'Llenado capilar', r.llenado, 's');
+      agregar(r, 'Temperatura', r.temp, '°C'); agregar(r, 'Temperatura medida en', r.donde, ''); agregar(r, 'Pulso', r.pulso, 'por minuto'); agregar(r, 'Llenado capilar', r.llenado, 's');
       agregar(r, 'Presión máxima', r.pas, 'mmHg'); agregar(r, 'Presión mínima', r.pad, 'mmHg');
     }
     for (const o of p.orina) {

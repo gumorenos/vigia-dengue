@@ -480,9 +480,9 @@
         ${L.PREGUNTAS_LEPTO.map(q => `<fieldset><legend>${q.pregunta}</legend>${fichas('e-' + q.id, [['si', 'Sí'], ['no', 'No']], e[q.id])}</fieldset>`).join('')}
         <p class="error" role="alert"></p><button class="principal">Guardar respuestas</button></form>
       ${estado.ficha.exposicion ? `<div class="bloque${L.ictericia(e) ? ' rojo' : L.PREGUNTAS_LEPTO.some(q => e[q.id] === 'si') ? ' ambar' : ''}"><p>${esc(L.lineaLepto(e))}</p>
-        <p>${L.ictericia(e) ? '<strong>Piel u ojos amarillos: ve al hospital ahora.</strong>' : L.exposicionLepto(e) ? 'Cuéntale a tu médico para que revise si también es leptospirosis. Solo se sabe con análisis.'
+        <p>${L.ictericia(e) ? '<strong>Piel u ojos amarillos: ve al hospital ahora.</strong>' : L.exposicionLepto(e) ? 'Si tienes fiebre, ve hoy mismo a un centro de salud para que revisen si es leptospirosis u otra cosa, como malaria. Solo se sabe con análisis.'
           : L.PREGUNTAS_LEPTO.some(q => e[q.id] === 'si') ? 'Cuéntale pronto a tu médico o ve a un centro de salud.'
-          : 'Si pasa algo de esto, responde otra vez y cuéntale a tu médico.'}</p>${L.ictericia(e) ? verHospitales() : ''}</div>` : ''}
+          : 'Si pasa algo de esto, responde otra vez y cuéntale a tu médico.'}</p>${L.ictericia(e) ? '' : '<p><strong>Ve al hospital ya</strong> <span>si hay falta de aire, sangrado, confusión, poca orina o piel amarilla.</span></p>'}${L.ictericia(e) ? verHospitales() : ''}</div>` : ''}
       <p class="nota">Falta que un médico apruebe esto.</p>`;
   }
 
@@ -754,6 +754,7 @@
        <div class="regla-caja" aria-hidden="true"><div class="regla">${marcas()}</div></div>
        <div class="pistas"><span aria-hidden="true">Desliza para ajustar</span>${boton('escribir', 'Escribir el número')}</div>
        <fieldset><legend>¿Tienes fiebre?</legend>${fichas('v-fiebre', [['si', 'Sí'], ['no', 'No']])}</fieldset>
+       <fieldset><legend>¿Dónde la mediste? (si quieres)</legend>${fichas('v-donde', L.LUGARES_TEMP)}</fieldset>
        ${cuandoCampo('v')}
        <p class="nota">Paracetamol solo si tu médico te lo dijo. Con dengue no tomes ibuprofeno, aspirina ni otros antiinflamatorios.${P.ACTIVO ? ' ' + P.NOTA_REMEDIO : ''}</p>
        <p class="nota">Falta que un médico apruebe esto.</p>`);
@@ -761,7 +762,7 @@
 
   function vistaAnotarPulso() {
     return entrada('Pulso y presión', 'f-pulso',
-      `${grande('v-pulso', 'Pulso', 'por minuto', 'inputmode="numeric"')}
+      `${estado.ficha.edad == null ? '<p class="nota">Falta la edad. El aviso de presión baja es para adultos. <a href="#ficha">Anotar la edad</a></p>' : ''}${grande('v-pulso', 'Pulso', 'por minuto', 'inputmode="numeric"')}
        <div class="dos">${campo('v-pas', 'Presión máxima', 'inputmode="numeric" autocomplete="off" placeholder="120"')}${campo('v-pad', 'Presión mínima', 'inputmode="numeric" autocomplete="off" placeholder="80"')}</div>
        ${campo('v-llenado', 'Llenado capilar (segundos)')}
        <p class="nota">Anota solo lo que tengas.</p>${cuandoCampo('v')}`);
@@ -923,6 +924,7 @@
         ${largo('p-nombre', 'Nombre', f.nombre)}
         ${inicioChips(f.inicio)}
         <div class="dos">${texto('p-peso', 'Peso (kg)', f.peso, 'inputmode="decimal" autocomplete="off"')}${texto('p-edad', 'Edad (años)', f.edad, 'inputmode="numeric" autocomplete="off"')}</div>
+        ${texto('p-meses', 'Si tiene menos de 2 años: cuántos meses', f.edadMeses, 'inputmode="numeric" autocomplete="off"')}
         ${antecedentesCampos(f)}
         <p class="error" role="alert"></p><button class="principal fijo">Listo</button></form>`;
   }
@@ -934,6 +936,7 @@
         ${largo('p-nombre', 'Nombre', f.nombre)}
         ${inicioChips(f.inicio)}
         <div class="dos">${texto('p-peso', 'Peso (kg)', f.peso, 'inputmode="decimal" autocomplete="off"')}${texto('p-edad', 'Edad (años)', f.edad, 'inputmode="numeric" autocomplete="off"')}</div>
+        ${texto('p-meses', 'Si tiene menos de 2 años: cuántos meses', f.edadMeses, 'inputmode="numeric" autocomplete="off"')}
         ${antecedentesCampos(f)}
         ${texto('p-meta', 'Líquido al día en mL, solo si tu médico te dijo cuánto', f.metaLiquidos, 'inputmode="numeric" autocomplete="off"')}
         <div class="dos">${texto('p-talla', 'Talla (m)', f.talla, 'inputmode="decimal" autocomplete="off"')}${texto('p-telefono', 'Teléfono', f.telefono, 'type="tel" maxlength="20" autocomplete="off"')}</div>
@@ -1081,7 +1084,7 @@
     const dato = (t, v) => `<span><b>${t}:</b> ${v != null && v !== '' ? esc(v) : '__________'}</span>`;
     hoja.innerHTML = `<h1>Cartilla de seguimiento de dengue</h1>
       ${estado.ejemplo ? '<p><b>DATOS DE EJEMPLO</b></p>' : ''}
-      <p class="datos">${dato('Paciente', f.nombre)}${dato('Edad', f.edad)}${dato('Peso (kg)', f.peso)}${dato('Talla (m)', f.talla)}${dato('Teléfono', f.telefono)}</p>
+      <p class="datos">${dato('Paciente', f.nombre)}${dato('Edad', f.edadMeses != null ? L.textoEdad(f) : f.edad)}${dato('Peso (kg)', f.peso)}${dato('Talla (m)', f.talla)}${dato('Teléfono', f.telefono)}</p>
       <p class="datos">${dato('Inicio de síntomas', L.fechaDMA(f.inicio))}${dato('Antecedentes', ant.join(', '))}${dato('Medicamentos', f.medicamentos)}</p>
       ${f.metaLiquidos || f.exposicion ? `<p class="datos">${f.metaLiquidos ? dato('Meta de líquidos indicada (mL al día)', f.metaLiquidos) : ''}${f.exposicion ? dato('Leptospirosis', L.lineaLepto(f.exposicion)) : ''}</p>` : ''}
       ${tablaCartilla(true)}
@@ -1341,7 +1344,8 @@
       const r = soloConDatos({ fiebre: f.elements['v-fiebre'].value, temp: leerNumero(f, 'v-temp', 'la temperatura', 30, 45) });
       if (!Object.keys(r).length) throw new Error('Escribe la temperatura o marca si hay fiebre.');
       if (r.temp != null && !r.fiebre) throw new Error('Marca si tienes fiebre: Sí o No.');
-      const registro = { id: nuevoId(), ts: momento(f, 'v'), ...r };
+      const donde = f.elements['v-donde'] ? f.elements['v-donde'].value : '';
+      const registro = { id: nuevoId(), ts: momento(f, 'v'), ...r, ...(donde && r.temp != null ? { donde } : {}) };
       const duda = L.fiebreDudosa(registro, estado.registros);
       anotar('registros', registro, duda ? 'Anotado. Revisa la temperatura y la fiebre' : 'Temperatura anotada');
     },
@@ -1422,9 +1426,16 @@
         if (inicio === null) throw new Error(REVISA_FECHA);
       }
       if (inicio && inicio > L.fechaLocal(Date.now())) throw new Error('Ese día todavía no llega. Elige otro.');
+      let edad = num('p-edad', a.edad, 'la edad', 0, 120, true);
+      let edadMeses = num('p-meses', a.edadMeses, 'los meses', 0, 23, true);
+      if (edadMeses != null) {
+        if (edad != null && edad >= 2) edadMeses = null;
+        else edad = Math.floor(edadMeses / 12);
+      }
       estado.ficha = {
+        ...(edadMeses != null ? { edadMeses } : {}),
         nombre: v('p-nombre', a.nombre).replace(/\s+/g, ' '), telefono: v('p-telefono', a.telefono), inicio, talla,
-        edad: num('p-edad', a.edad, 'la edad', 0, 120, true),
+        edad,
         peso: num('p-peso', a.peso, 'el peso', 1, 300),
         metaLiquidos: num('p-meta', a.metaLiquidos, 'la meta de líquidos', 200, 8000, true),
         dm: marcado('p-dm', a.dm), hta: marcado('p-hta', a.hta), gestante: marcado('p-gestante', a.gestante),
