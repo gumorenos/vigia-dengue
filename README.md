@@ -84,7 +84,7 @@ Abre <http://127.0.0.1:8787> (paciente) y <http://127.0.0.1:8787/medico> (médic
 
 **No usarlo con datos reales:** no trae HTTPS y hay una sola clave para todo el consultorio. Compartir no avisa al médico al instante.
 
-En la web pública el mismo panel corre en Cloudflare y queda cerrado hasta poner la clave `VIGIA_CLAVE_MEDICO`. Tiene una sola clave y no registra quién entra.
+En la web pública el mismo panel corre en Cloudflare y queda cerrado mientras la app no publique quién responde por los datos (`RESPONSABLE` y `CORREO` en `public/reporte.js`) y mientras no se ponga la clave `VIGIA_CLAVE_MEDICO`. Tiene una sola clave y no registra quién entra.
 
 ## Publicarlo para probar (Cloudflare Pages)
 

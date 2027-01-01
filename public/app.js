@@ -121,8 +121,10 @@
   /* En la copia de prueba no debe entrar ningún dato de una persona real. */
   const avisoPrueba = () => R.PRUEBA || C.deprueba() ? '<p class="nota prueba">Versión de prueba: usa solo datos inventados.</p>' : '';
   /* Lo que la Ley 29733 pide decir antes de que un dato salga del celular. */
-  const derechos = () => `<p><strong>Responsable de los datos:</strong> ${esc(R.RESPONSABLE)}, correo ${esc(R.CORREO)}.</p>
-    <p><strong>Tus derechos:</strong> puedes pedir ver, corregir, borrar o llevarte tus datos, u oponerte a que se usen, escribiendo a ese correo. Si no te responden, puedes reclamar ante la Autoridad Nacional de Protección de Datos Personales.</p>`;
+  const derechos = () => R.RESPONSABLE ? `<p><strong>Responsable de los datos:</strong> ${esc(R.RESPONSABLE)}, correo ${esc(R.CORREO)}.</p>
+    <p><strong>Tus derechos:</strong> puedes pedir ver, corregir, borrar o llevarte tus datos, u oponerte a que se usen, escribiendo a ese correo. Si no te responden, puedes reclamar ante la Autoridad Nacional de Protección de Datos Personales.</p>`
+    : `<p><strong>Borrar tus datos:</strong> apaga las notificaciones o deja de compartir, con internet, y se borran del servidor.</p>
+    <p><strong>Tus derechos:</strong> la ley te deja pedir ver, corregir o borrar tus datos. La app todavía no publica a quién escribir. Puedes reclamar ante la Autoridad Nacional de Protección de Datos Personales.</p>`;
   const avisoDatos = cuerpo => `<details class="aviso-datos"><summary>Leer el aviso de datos</summary>${cuerpo}${derechos()}
     <p><strong>Es tu decisión:</strong> si no aceptas, la app funciona igual.</p></details>`;
   const casilla = (id, texto, marcada) => `<label class="casilla" for="${id}"><input type="checkbox" id="${id}" name="${id}"${marcada ? ' checked' : ''}>${texto}</label>`;
@@ -226,7 +228,7 @@
 
   let hayServidor = null;
   const revisarServidor = () => C.hayServidor().then(r => {
-    hayServidor = r && !C.faltaClave();
+    hayServidor = r && !C.cerrado();
     if (capa.hidden && ['compartir', 'mas'].includes(vistaActual())) pintarEnSitio();
   });
 
@@ -430,7 +432,7 @@
         <p class="error" role="alert">${esc(avisoReporte)}</p><button class="principal">Enviar reporte anónimo</button></form>`;
   }
 
-  const quienRecibe = () => `Los datos los recibe ${R.RESPONSABLE}, correo ${R.CORREO}.`;
+  const quienRecibe = () => R.RESPONSABLE ? `Los datos los recibe ${R.RESPONSABLE}, correo ${R.CORREO}.` : 'Es una prueba: todavía no está definido quién recibe los datos.';
 
   /* El lugar se elige de la lista oficial: no hay texto libre. */
   function campoLugar() {

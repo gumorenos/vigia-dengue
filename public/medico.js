@@ -101,8 +101,9 @@
   function vistaEntrar() {
     if (servidor === false) return `<header class="titular"><h1>Panel del médico</h1><p>${version()}</p></header>
       <div class="bloque"><p>Aquí el panel no está disponible.</p><p><a href="./">Ir a la app del paciente</a></p></div>${entradaMuestra()}`;
-    if (C.faltaClave()) return `<header class="titular"><h1>Panel del médico</h1><p>${version()}</p></header>
-      <div class="bloque"><p>Todavía no se puede entrar: falta poner la clave del panel en Cloudflare.</p><p>La pone el dueño de la app, una sola vez.</p></div>${entradaMuestra()}`;
+    if (C.cerrado()) return `<header class="titular"><h1>Panel del médico</h1><p>${version()}</p></header>
+      <div class="bloque">${C.cerrado() === 'responsable' ? '<p>El panel está cerrado: la app todavía no publica quién responde por los datos de los pacientes.</p>'
+        : '<p>Todavía no se puede entrar: falta poner la clave del panel en Cloudflare.</p><p>La pone el dueño de la app, una sola vez.</p>'}</div>${entradaMuestra()}`;
     return `<header class="titular"><h1>Panel del médico</h1><p>${version()}</p></header>
       ${entradaMuestra()}
       <form id="f-entrar" class="entrada" novalidate>
@@ -394,6 +395,6 @@
     if (!hay) { salir(); return pintar(); }
     /* Sin repintar lo que ya se esté escribiendo. */
     const campoClave = document.getElementById('clave');
-    if (C.faltaClave()) { salir(); pintar(); } else if (clave ? pacientes : campoClave && !campoClave.value) pintar();
+    if (C.cerrado()) { salir(); pintar(); } else if (clave ? pacientes : campoClave && !campoClave.value) pintar();
   });
 })();

@@ -33,7 +33,8 @@
 
   /* Un consultorio de prueba: solo datos inventados. */
   const deprueba = () => !!(estado && estado.prueba);
-  const faltaClave = () => !!(estado && estado.falta === 'clave');
+  /* Por qué no abre el consultorio: 'clave', 'responsable' o '' si abre. */
+  const cerrado = () => (estado && estado.falta) || '';
 
-  raiz.Compartir = { pedir, hayServidor, datosDe, deprueba, faltaClave };
+  raiz.Compartir = { pedir, hayServidor, datosDe, deprueba, cerrado };
 })(window);
