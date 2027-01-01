@@ -8,6 +8,15 @@
   try { if (localStorage.getItem(CLAVE) === 'en') actual = 'en'; } catch (e) { /* sin almacenamiento */ }
 
   const EXACTO = {
+    'Camas: sin dato del Minsa.': 'Beds: no data from the health ministry.',
+    'El tablero no dice la hora.': 'The dashboard does not give the time.',
+    'Apagando…': 'Turning off…',
+    'Este celular ya no las pide. El servidor no respondió: borra las horas más tarde.': 'This phone no longer asks for them. The server did not answer: it deletes the times later.',
+    'Era suero oral': 'It was oral rehydration',
+    'Anotado como suero oral': 'Saved as oral rehydration',
+    'Mira en tus descargas que el archivo esté ahí.': 'Check your downloads for the file.',
+    'Ya la guardé': 'I saved it',
+    'De eso, suero oral (mL)': 'Of that, oral rehydration (mL)',
     'Responsable de los datos:': 'Data controller:',
     ', correo': ', email',
     'Tus derechos:': 'Your rights:',

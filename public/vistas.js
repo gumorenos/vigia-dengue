@@ -171,6 +171,7 @@
       ${fila('Flujo (mL/kg/h)', O, x => L.flujoUrinario(x.ml, f.peso, x.horas))}
       ${fila('Color', O, val('color'))}
       ${fila('Líquidos (mL)', Q.map(dia => dia.length ? [{ ml: dia.reduce((s, x) => s + x.ml, 0) }] : []), x => x.ml)}
+      ${p.liquidos.some(x => x.sro) ? fila('De eso, suero oral (mL)', Q.map(dia => dia.some(x => x.sro) ? [{ ml: dia.reduce((s, x) => s + (x.sro ? x.ml : 0), 0) }] : []), x => x.ml) : ''}
       ${fila('Signo de alarma', A, L.textoSenal)}
       ${fila('Hematocrito (%)', Lb, val('hto'))}${fila('Leucocitos', Lb, val('leu'))}${fila('Plaquetas', Lb, val('plt'))}
       ${fila('TGO / TGP', Lb, x => x.tgo != null || x.tgp != null ? `${x.tgo ?? '?'} / ${x.tgp ?? '?'}` : '')}
@@ -259,6 +260,7 @@
         fila('Flujo (mL/kg/h)', O, x => L.flujoUrinario(x.ml, f.peso, x.horas)),
         fila('Color de la orina', O, val('color')),
         ['Líquidos (mL)', Q.map(x => x.length ? [String(x.reduce((s, y) => s + y.ml, 0))] : [])],
+        ...(p.liquidos.some(x => x.sro) ? [['De eso, suero oral (mL)', Q.map(x => x.some(y => y.sro) ? [String(x.reduce((s, y) => s + (y.sro ? y.ml : 0), 0))] : [])]] : []),
         fila('Signo de alarma', A, L.textoSenal)
       ]],
       ['Laboratorio', [
@@ -282,7 +284,9 @@
         `Edad: ${raya(f.edad, ' años')} · Peso: ${raya(f.peso, ' kg')} · Talla: ${raya(f.talla, ' m')} · Teléfono: ${raya(f.telefono)}`,
         `Inicio de síntomas: ${inicio ? L.fechaDMA(f.inicio) : '______'}`,
         `Antecedentes: ${L.antecedentes(f).join(', ') || '______'}`,
-        `Medicamentos: ${raya(f.medicamentos)}`
+        `Medicamentos: ${raya(f.medicamentos)}`,
+        ...(f.metaLiquidos ? [`Meta de líquidos indicada: ${miles(f.metaLiquidos)} mL al día`] : []),
+        ...(f.exposicion ? [`Leptospirosis: ${L.lineaLepto(f.exposicion)}`] : [])
       ],
       resumen,
       alarmas: alarmas.map(a => `${L.textoSenal(a)} (${cuandoPdf(a.ts)})`),
@@ -334,14 +338,15 @@
      la copia que va en la app y la fecha de hoy. */
   function camas(x, datos) {
     const { dengue, hosp } = raiz.Camas.de(x, datos.lectura, datos.base);
-    if (!dengue && !hosp) return '';
+    /* Si el tablero no informa un hospital o una unidad de dengue, se dice. */
+    if (!dengue && !hosp) return datos.lectura && (x[10] || /^II/.test(x[15] || '')) ? '<p class="nota">Camas: sin dato del Minsa.</p>' : '';
     const renglon = (texto, c) => c ? `<p class="camas">${texto}: ${c[0]} de ${c[1]}</p>` : '';
     const dia = c => L.fechaDMA(c[2]);
     const fechas = dengue && hosp && dengue[2] !== hosp[2]
       ? `Dato del Minsa: dengue del ${dia(dengue)}, hospital del ${dia(hosp)}. Hoy puede ser distinto.`
       : `Dato del Minsa del ${dia(dengue || hosp)}. Hoy puede ser distinto.`;
     const vieja = [dengue, hosp].some(c => c && raiz.Camas.vieja(c[2], datos.hoy));
-    return `${renglon('Camas libres para dengue', dengue)}${renglon('Camas libres de hospital, para cualquier enfermedad', hosp)}<p class="nota">${fechas}</p>${vieja ? '<p class="nota">Este dato ya tiene varios días.</p>' : ''}`;
+    return `${renglon('Camas libres para dengue', dengue)}${renglon('Camas libres de hospital, para cualquier enfermedad', hosp)}<p class="nota">${fechas} <span>El tablero no dice la hora.</span></p>${vieja ? '<p class="nota">Este dato ya tiene varios días.</p>' : ''}`;
   }
   function lugar(x, datos, distancia, numero) {
     const lejos = distancia == null ? '' : distancia < 1 ? ' · a menos de 1 km' : ` · a ${Math.round(distancia)} km`;

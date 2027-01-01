@@ -146,6 +146,9 @@
       }
       mio.borrados = mio.borrados.slice(-500);
     }
+    /* Las horas de aviso de la copia vuelven si aquí siguen las de fábrica. */
+    const fabrica = limpiarRecordatorios().horas.join();
+    if (otro.recordatorios && res.recordatorios.horas.join() === fabrica) res.recordatorios = limpiarRecordatorios(otro.recordatorios);
     if (!res.activo && res.pacientes[0]) res.activo = res.pacientes[0].id;
     return { libro: res, pacientes, anotaciones, omitidas, porEnviar };
   }
@@ -260,7 +263,16 @@
       const medio = Math.ceil((desde + hasta) / 2);
       if (armar(medio).length <= 6000) desde = medio; else hasta = medio - 1;
     }
-    return { url: armar(desde), recortado: true };
+    let corto = armar(desde);
+    if (corto.length > 6000) {
+      /* Ni sin anotaciones entra: se cortan líneas desde abajo y se dice. */
+      const lineas = L.resumenTexto({ ...estado, registros: [], orina: [], lab: [], liquidos: [], atenciones: [] }, ahora, opciones).split('\n');
+      const nota = '(Resumen recortado: no entra todo. Pide la hoja en PDF.)';
+      lineas.splice(1, 0, nota);
+      while (lineas.length > 3 && url(lineas.join('\n')).length > 6000) lineas.pop();
+      corto = url(lineas.join('\n'));
+    }
+    return { url: corto, recortado: true };
   }
 
   const api = { nuevoId, paciente, limpiarPaciente, limpiarLibro, limpiarRecordatorios, horaValida, copia, leerCopia, unir, csv, ics, enlaceGoogle, enlaceWhatsApp, proxima };

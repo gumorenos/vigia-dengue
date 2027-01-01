@@ -10,7 +10,7 @@
   --amarillo: #ffd23f; --amarillo-suave: #fff0b8; --rojo: #c8201c;
   /* Lo que cambia de día a noche, además de los de arriba. */
   --borde: #10262b; --fuerte: #10262b; --fuerte-texto: #fff; --acento: #0d5c63; --sobre-acento: #fff; --rojo-texto: #c8201c;
-  --verde-suave: #d7ecd6; --franja: #fff0b8; --nav-fondo: #10262b; --nav-activo: #fff; --tenue: #6d8185;
+  --verde-suave: #d7ecd6; --franja: #fff0b8; --nav-fondo: #10262b; --nav-activo: #fff; --tenue: #52676b;
   --sobre-amarillo: #10262b;
   --letra: 'Archivo', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -180,7 +180,7 @@ input::placeholder, textarea::placeholder { color: var(--tenue); font-weight: 40
 .grande em { font-style: normal; font-size: 1.125rem; font-weight: 600; color: var(--suave); white-space: nowrap; }
 .lectura-temp { display: flex; justify-content: center; align-items: flex-start; gap: 2px; margin-top: 2px; }
 .lectura-temp input { padding: 0; width: 3.4ch; font-size: 104px; line-height: 1; min-height: 116px; font-weight: 800; letter-spacing: -0.04em; text-align: center; background: none; }
-.lectura-temp input::placeholder { color: var(--linea); font-weight: 400; font-size: 64px; letter-spacing: .04em; }
+.lectura-temp input::placeholder { color: var(--tenue); font-weight: 400; font-size: 64px; letter-spacing: .04em; }
 .lectura-temp em { font-style: normal; font-size: 2rem; font-weight: 800; margin-top: 14px; }
 .regla { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; height: 82px; margin: -6px -20px 0; position: relative; cursor: grab; }
 .regla::-webkit-scrollbar { display: none; }
@@ -362,6 +362,8 @@ label.boton:focus-within { outline: 3px solid var(--acento); outline-offset: 2px
   .panel .boton, .panel button, .panel .fila, .panel form, .panel textarea { display: none !important; }
   .panel .desliza { overflow: visible; }
   .panel .lista strong { font-size: 13px; }
+  /* Sin esto los bloques de color salen en blanco sobre blanco. */
+  .panel, .hoja-reportes { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .panel table { width: 100%; font-size: 9px; }
   .panel th, .panel td { min-width: 0; white-space: normal; padding: 3px; }
   #impresion { display: block; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -435,3 +437,15 @@ html.letra-grande .preguntas .titular h1 { font-size: 1.625rem; }
 .leaflet-marker-icon.pin { background: #10262b; }
 .leaflet-marker-icon.pin-yo { background: #1757c2; font-size: .85rem; }
 .lugar .numero { display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--fuerte); color: var(--fuerte-texto); font-size: .85em; vertical-align: 2px; }
+
+/* Contraste y solapes. */
+.bloque.rojo .columna > .peligro.lleno { background: #fff; color: #c8201c; box-shadow: none; }
+.bloque > .boton:not(.enlace):not(:last-child), .bloque > button:not(.enlace):not(:last-child) { margin-bottom: 0; }
+.bloque.rojo :focus-visible { outline-color: #fff; }
+.aviso-medico :focus-visible, .uno :focus-visible { outline-color: var(--sobre-amarillo); }
+.muestra { border: 1.5px solid currentColor; }
+.curva text.cuidado { fill: #ffe27a; }
+html.noche svg .guia { stroke: var(--linea); stroke-opacity: 0.55; }
+html.noche .barra > * { background: var(--acento); }
+/* Con el teclado abierto queda poco alto: el botón de guardar no tapa el formulario. */
+@media (max-height: 480px) { .fijo { position: static; } }

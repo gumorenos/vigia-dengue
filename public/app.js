@@ -981,6 +981,7 @@
     return `<header class="titular">${atras()}<h1>Copia de tus datos</h1><p>Si cambias de celular o borras el navegador, se pierde todo.</p></header>
       ${avisoMas ? `<div class="bloque" role="status"><p>${esc(avisoMas)}</p></div>` : ''}
       ${boton('guardar-copia', 'Guardar una copia', 'principal')}
+      ${copiaPorConfirmar ? `<div class="bloque" role="status"><p>Mira en tus descargas que el archivo esté ahí.</p>${boton('copia-lista', 'Ya la guardé')}</div>` : ''}
       <p class="nota">${copiaAnterior ? `Última copia: ${fechaCorta(copiaAnterior)} a las ${L.horaLocal(copiaAnterior)}.` : 'Todavía no guardaste ninguna copia.'} Tiene datos de salud: guárdala en un lugar seguro.</p>
       <label for="c-archivo" class="boton">Traer datos de una copia<input type="file" id="c-archivo" accept=".json,application/json" class="oculto"></label>
       <p class="nota">Se suman los datos de la copia. No se borra nada de este celular.</p>
@@ -1030,6 +1031,7 @@
       ${estado.ejemplo ? '<p><b>DATOS DE EJEMPLO</b></p>' : ''}
       <p class="datos">${dato('Paciente', f.nombre)}${dato('Edad', f.edad)}${dato('Peso (kg)', f.peso)}${dato('Talla (m)', f.talla)}${dato('Teléfono', f.telefono)}</p>
       <p class="datos">${dato('Inicio de síntomas', L.fechaDMA(f.inicio))}${dato('Antecedentes', ant.join(', '))}${dato('Medicamentos', f.medicamentos)}</p>
+      ${f.metaLiquidos || f.exposicion ? `<p class="datos">${f.metaLiquidos ? dato('Meta de líquidos indicada (mL al día)', f.metaLiquidos) : ''}${f.exposicion ? dato('Leptospirosis', L.lineaLepto(f.exposicion)) : ''}</p>` : ''}
       ${tablaCartilla(true)}
       <p><b>Señales de alarma, acudir de inmediato al hospital:</b> ${L.SIGNOS.map(s => s.nombre.toLowerCase()).join(', ')}.</p>
       <p class="pie">Anotado por el paciente o quien lo cuida con Vigía Dengue. Versión en pruebas, pendiente de revisión médica. Impreso el ${fechaCorta(Date.now())} a las ${L.horaLocal(Date.now())}.</p>`;
@@ -1249,6 +1251,7 @@
   const avisoGuardado = mensaje => guarda ? mensaje : NO_GUARDADO;
   function cerrarBrindis() { clearTimeout(reloj); avisoBajo.innerHTML = ''; ultimoAnotado = null; }
   let ultimoAnotado = null;
+  let copiaPorConfirmar = 0;
   function anotar(listaNombre, dato, mensaje) {
     estado[listaNombre].push(dato);
     guardar();
@@ -1553,8 +1556,10 @@
     async 'apagar-avisos'() {
       const a = leer(CLAVE_AVISOS);
       escribir(CLAVE_AVISOS, null);
-      decirAviso('Notificaciones apagadas.');
-      if (a) await window.Avisos.apagar(a.destino);
+      if (!a) return decirAviso('Notificaciones apagadas.');
+      decirAviso('Apagando…');
+      const enServidor = await window.Avisos.apagar(a.destino);
+      decirAviso(enServidor ? 'Notificaciones apagadas.' : 'Este celular ya no las pide. El servidor no respondió: borra las horas más tarde.');
     },
     async 'probar-aviso'() {
       const a = avisosActivos();
@@ -1674,14 +1679,26 @@
       if (!confirmar('borrar-todo', pintarEnSitio)) return;
       const avisos = leer(CLAVE_AVISOS);
       if (avisos && window.Avisos) window.Avisos.apagar(avisos.destino);
-      libro = D.limpiarLibro(null); borrador = {}; avisoMas = ''; danado = false;
+      libro = D.limpiarLibro(null); borrador = {}; avisoMas = ''; danado = false; copiaPorConfirmar = 0;
       try { Object.keys(localStorage).filter(k => k.startsWith('vigia-dengue:') && !PREFERENCIAS.includes(k)).forEach(k => localStorage.removeItem(k)); } catch (e) { guarda = false; }
+      /* Lo temporal de esta visita (la invitación del médico) también se va. */
+      try { Object.keys(sessionStorage).filter(k => k.startsWith('vigia-dengue:')).forEach(k => sessionStorage.removeItem(k)); } catch (e) { /* sin almacenamiento */ }
       elegirActivo(); ir('hoy');
     },
     vaso(v) {
       const d = { id: nuevoId(), ts: Date.now(), ml: Number(v) };
       /* La casilla solo vale en la pantalla de líquidos, donde se ve. */
-      anotar('liquidos', vistaActual() === 'anotar-liquido' ? conSuero(d) : d, `${v} mL anotados`); pintarEnSitio();
+      const enPantalla = vistaActual() === 'anotar-liquido';
+      anotar('liquidos', enPantalla ? conSuero(d) : d, `${v} mL anotados`); pintarEnSitio();
+      /* Desde Hoy no hay casilla de suero: se puede marcar en el aviso. */
+      if (!enPantalla && guarda) avisoBajo.firstElementChild.insertAdjacentHTML('beforeend', '<button type="button" data-accion="fue-suero">Era suero oral</button>');
+    },
+    'fue-suero'() {
+      const u = ultimoAnotado;
+      const x = u && estado.id === u.paciente && estado.liquidos.find(l => l.id === u.id);
+      if (!x) return;
+      x.sro = true;
+      guardar(); brindis('Anotado como suero oral'); pintarEnSitio();
     },
     async pdf() {
       const aviso = document.getElementById('copiado');
@@ -1708,8 +1725,10 @@
       if (!libro.pacientes.some(p => !p.ejemplo)) { avisoMas = 'Solo hay datos de ejemplo: no hay nada que copiar.'; pintar(); window.scrollTo(0, 0); return; }
       const ahora = Date.now();
       descargar(`vigia-dengue-copia-${fechaArchivo()}.json`, 'application/json', D.copia(libro, ahora));
-      escribir(CLAVE_COPIA, ahora); pintarEnSitio();
+      /* El navegador no dice si el archivo llegó a guardarse: lo confirma la persona. */
+      copiaPorConfirmar = ahora; pintarEnSitio();
     },
+    'copia-lista'() { if (copiaPorConfirmar) escribir(CLAVE_COPIA, copiaPorConfirmar); copiaPorConfirmar = 0; pintarEnSitio(); },
     csv() { descargar(`vigia-dengue-${fechaArchivo()}.csv`, 'text/csv', D.csv(estado)); },
     async instalar() {
       const p = pedidoInstalar;

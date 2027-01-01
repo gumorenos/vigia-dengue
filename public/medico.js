@@ -255,19 +255,24 @@
   const lineasTorniquete = p => (p.torniquetes || []).map(t =>
     `Prueba del torniquete (${L.fechaDMA(L.fechaLocal(t.ts))} ${L.horaLocal(t.ts)}): ${t.positiva ? 'positiva' : 'negativa'}, ${t.petequias} petequias, PA ${t.pas}/${t.pad}`);
 
-  /* La misma hoja que la app del paciente, con el torniquete del consultorio. */
+  /* Lo que el consultorio anotó al dar avisos por resueltos. */
+  const lineasResueltos = p => (p.resoluciones || []).map(x =>
+    `Avisos evaluados en el consultorio (${L.fechaDMA(L.fechaLocal(x.ts))} ${L.horaLocal(x.ts)}): ${x.nota}`);
+
+  /* La misma hoja que la app del paciente, con lo que anotó el consultorio. */
   function descargarPdf(p) {
     const datos = { ...p.datos, ficha: { ...p.datos.ficha, nombre: p.datos.ficha.nombre || p.nombre } };
     const hoja = V.modeloHoja(datos, Date.now());
     if (C.deprueba() || muestra) hoja.ejemplo = true;
     hoja.datos.push(...lineasTorniquete(p));
+    hoja.atenciones.push(...lineasResueltos(p));
     descargar(nombreArchivo(p, 'pdf'), 'application/pdf', window.Pdf.hoja(hoja));
   }
 
   /* El nombre del archivo y el formato son provisionales: falta conectar con el
      sistema de historias clínicas de cada establecimiento. */
   function descargarHistoria(p) {
-    const datos = { formato: 'vigia-dengue-provisional-1', generado: new Date().toISOString(), consultorio, paciente: p.datos, torniquetes: p.torniquetes || [] };
+    const datos = { formato: 'vigia-dengue-provisional-1', generado: new Date().toISOString(), consultorio, paciente: p.datos, torniquetes: p.torniquetes || [], avisosResueltos: p.resoluciones || [] };
     descargar(nombreArchivo(p, 'json'), 'application/json', JSON.stringify(datos, null, 2));
   }
 
@@ -281,7 +286,7 @@
     reloj() { pararReloj(); finReloj = Date.now() + L.TORNIQUETE.minutos * 60000; reloj = setInterval(tic, 500); tic(); },
     async copiar(id, el) {
       const p = pacientes.find(x => x.id === id);
-      const texto = [L.resumenTexto(p.datos, Date.now()), ...lineasTorniquete(p)].join('\n');
+      const texto = [L.resumenTexto(p.datos, Date.now()), ...lineasTorniquete(p), ...lineasResueltos(p)].join('\n');
       try { await navigator.clipboard.writeText(texto); el.textContent = 'Copiado'; }
       catch (e) {
         const caja = document.createElement('textarea');
