@@ -12,3 +12,4 @@ Al cambiar una regla se agrega una fila con la fecha, qué cambió, dónde qued�
 | 31/12/2026 | Temperatura y fiebre que se contradicen piden revisar. «La fiebre bajó» sale solo el día del cambio. Un «Sí» sin su señal sigue contando como alarma. Una copia antigua no devuelve lo borrado. | Prueba y producción | No |
 | 31/12/2026 | Avisos por presión, llenado capilar, orina rojiza, hematocrito y alta. | Solo prueba | No |
 | 31/12/2026 | Se puede anotar si hubo atención, las indicaciones y el próximo control. No cambia ni quita ningún aviso. | Prueba y producción | No aplica |
+| 31/12/2026 | Consejos contra el mosquito (con botar el agua del lavado en la tierra, no en el desagüe) y una lámina para imprimir (`laminas.html`). | Prueba y producción | No |

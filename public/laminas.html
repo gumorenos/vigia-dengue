@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Vigía Dengue · Lámina contra el mosquito</title>
+<meta name="theme-color" content="#0d5c63">
+<link rel="icon" href="iconos/icono-192.png">
+<link rel="stylesheet" href="estilos.css">
+<style>
+  .hojas { max-width: 640px; margin: 0 auto; padding: 16px; }
+  .hojas figure { margin: 16px 0 28px; }
+  .hojas img { display: block; width: 100%; height: auto; border: 1px solid var(--borde); }
+  @page { size: A4 portrait; margin: 0; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .hojas { max-width: none; padding: 0; }
+    .hojas > :not(figure), .hojas figcaption { display: none; }
+    .hojas figure { margin: 0; }
+    .hojas img { border: 0; max-height: 100vh; width: auto; max-width: 100%; margin: 0 auto; }
+  }
+</style>
+</head>
+<body>
+<main class="hojas">
+  <p><a href="./">Volver a la app</a></p>
+  <h1>Lámina contra el mosquito</h1>
+  <p class="nota">Falta que un médico apruebe esta lámina.</p>
+  <button type="button" class="boton" id="imprimir">Imprimir la lámina</button>
+  <figure><img src="laminas/a-una-hoja.png" width="1240" height="1754" alt="Cada semana: vacía y refriega baldes, bota esa agua en la tierra y no en el desagüe, tapa tanques, bota lo que junta agua y limpia. Si alguien tiene dengue, que no lo piquen."><figcaption><a href="laminas/a-una-hoja.png" download>Descargar la lámina</a></figcaption></figure>
+</main>
+<script src="laminas-pagina.js"></script>
+</body>
+</html>
