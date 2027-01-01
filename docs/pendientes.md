@@ -2,6 +2,8 @@
 
 Estado al 31/12/2026.
 
+Lo que pidió el médico revisor, punto por punto, con lo hecho y lo que falta: [comentarios del médico revisor](comentarios-medico-revisor.md).
+
 ## Hecho
 
 - Fases 0 a 3 de la app: registro diario, signos de alarma, gráficos, varios pacientes, recordatorios, copias, funciona sin internet, inglés (traducción sin revisar).
@@ -15,7 +17,7 @@ Estado al 31/12/2026.
 - Hospitales con UVICLIN primero y cómo llegar, líquidos, prevención, PDF sin nombre ni teléfono salvo que se marque la casilla, contraste, impresión y carga con mala señal.
 - Dictado: entiende frases de cuidadores; un «no» de la frase anterior no borra la temperatura que sigue.
 - Frenos básicos del reporte anónimo y borrador de consentimiento (en `staging`).
-- Reglas en prueba, por validar (presión, llenado capilar, orina rojiza, hematocrito, 48 horas sin fiebre, aviso del remedio para la temperatura): solo en `staging` ([sección N](reglas-revision-medica.md)).
+- Reglas publicadas que falta que un médico apruebe (presión, llenado capilar, orina rojiza, paracetamol, suero casero, horas sin fiebre, aviso del remedio para la temperatura): en las dos versiones ([sección N](reglas-revision-medica.md)).
 - Panel del médico y «Compartir con mi médico» en Cloudflare, con datos inventados (en `staging`). PDF para la historia clínica desde el panel.
 - Aviso en el panel cuando alguien pasa a signo de alarma: número en la pestaña y aviso del navegador mientras la página siga abierta (en `staging`).
 - Al dejar de compartir se borra del consultorio lo que envió el paciente; quedan su nombre, el alta y las pruebas del torniquete (en `staging`).

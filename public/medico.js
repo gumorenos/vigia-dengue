@@ -38,7 +38,7 @@
 
   /* Muestra sin clave, solo en la versión de prueba: pacientes inventados que viven
      en esta pestaña. No pide ni envía nada al servidor. */
-  const hayMuestra = () => !!(window.Inventados && window.Provisional && window.Provisional.ACTIVO);
+  const hayMuestra = () => !!(window.Inventados && window.Provisional && window.Provisional.PRUEBA);
   let muestra = null;
   function pedirMuestra(metodo, ruta, cuerpo) {
     if (metodo === 'GET') return { consultorio: 'Muestra con pacientes inventados', pacientes: muestra };

@@ -133,9 +133,10 @@
         const falta = L.senales(p).some(a => a.porRevisar && a.id === c.id);
         return { ...c, l: 'controles', t: `Preguntas de alarma: ${t}${falta ? ' (revisar: falta la señal en lo anotado)' : ''}` };
       }),
-      ...p.registros.map(r => ({ ...r, l: 'registros', t: [L.textoFiebre(r, p.registros), r.temp != null && `${r.temp} °C${L.lugarTemp(r)}`, r.pulso != null && `pulso ${r.pulso}`, r.llenado != null && `llenado ${r.llenado} s`, r.pas != null && `PA ${r.pas}/${r.pad}`].filter(Boolean).join(', ') })),
+      ...p.registros.map(r => ({ ...r, l: 'registros', t: [L.textoFiebre(r, p.registros), r.temp != null && `${r.temp} °C${L.lugarTemp(r)}${L.remedioTemp(r)}`, r.pulso != null && `pulso ${r.pulso}`, r.llenado != null && `llenado ${r.llenado} s`, r.pas != null && `PA ${r.pas}/${r.pad}`].filter(Boolean).join(', ') })),
       ...p.orina.map(o => ({ ...o, l: 'orina', t: `Orina: ${L.textoOrina(o)}` })),
-      ...p.liquidos.map(x => ({ ...x, l: 'liquidos', t: `Líquido: ${x.ml} mL${x.sro ? ' · suero oral' : ''}` })),
+      ...p.liquidos.map(x => ({ ...x, l: 'liquidos', t: x.noTolera ? 'No pudo tomar líquidos o los vomitó' : `Líquido: ${x.ml} mL${x.sro ? ' · suero oral' : ''}` })),
+      ...(p.remedios || []).map(x => ({ ...x, l: 'remedios', t: `Remedio: ${x.nombre}${x.mg ? ` · ${x.mg} mg` : ''}` })),
       ...p.lab.map(l => ({ ...l, l: 'lab', t: 'Análisis: ' + textoLab(l) })),
       ...(p.atenciones || []).map(a => ({ ...a, l: 'atenciones', t: L.textoAtencion(a) }))
     ].sort((a, b) => b.ts - a.ts);
@@ -170,8 +171,12 @@
       ${fila('Orina', O, L.textoOrina)}
       ${fila('Flujo (mL/kg/h)', O, x => L.flujoUrinario(x.ml, f.peso, x.horas))}
       ${fila('Color', O, val('color'))}
-      ${fila('Líquidos (mL)', Q.map(dia => dia.length ? [{ ml: dia.reduce((s, x) => s + x.ml, 0) }] : []), x => x.ml)}
+      ${fila('Líquidos (mL)', Q.map(dia => [
+        ...(dia.some(x => !x.noTolera) ? [String(dia.reduce((s, x) => s + x.ml, 0))] : []),
+        ...dia.filter(x => x.noTolera).map(x => `No toleró ${L.horaLocal(x.ts)}`)
+      ]), x => x)}
       ${p.liquidos.some(x => x.sro) ? fila('De eso, suero oral (mL)', Q.map(dia => dia.some(x => x.sro) ? [{ ml: dia.reduce((s, x) => s + (x.sro ? x.ml : 0), 0) }] : []), x => x.ml) : ''}
+      ${(p.remedios || []).length ? fila('Remedios tomados', porDia(p.remedios), x => `${x.nombre}${x.mg ? ` ${x.mg} mg` : ''} ${L.horaLocal(x.ts)}`) : ''}
       ${fila('Signo de alarma', A, L.textoSenal)}
       ${fila('Hematocrito (%)', Lb, val('hto'))}${fila('Leucocitos', Lb, val('leu'))}${fila('Plaquetas', Lb, val('plt'))}
       ${fila('TGO / TGP', Lb, x => x.tgo != null || x.tgp != null ? `${x.tgo ?? '?'} / ${x.tgp ?? '?'}` : '')}
@@ -210,7 +215,8 @@
     const porRevisar = todoNo && (L.estadoFiebre(p, ahora).tipo === 'revisar' || !!(temp && L.fiebreDudosa(temp, p.registros)));
     const respondioNo = todoNo ? `Respondió No a las ${L.SIGNOS.length} preguntas el ${cuandoPdf(control.ts)}` : '';
     /* Lo grave anotado después de ese control manda sobre el «Ninguno». */
-    const despues = todoNo ? [...new Set(L.datosGraves(p, ahora).filter(g => g.ts > control.ts).reverse()
+    const sinAprobar = raiz.Provisional ? raiz.Provisional.graves(p, ahora).map(g => ({ ts: g.ts, titulo: g.texto })) : [];
+    const despues = todoNo ? [...new Set([...L.datosGraves(p, ahora), ...sinAprobar].filter(g => g.ts > control.ts).sort((a, b) => b.ts - a.ts)
       .map(g => g.titulo.replace(/^Anotaste /, '')))] : [];
     const cajaAlarma = alarmas.length
       ? { titulo: 'Signos de alarma', valor: `Sí, ${alarmas.length}`, detalle: 'Ver la lista de abajo', alerta: true }
@@ -222,7 +228,7 @@
 
     const resumen = [
       { titulo: 'Día de enfermedad', valor: dia >= 1 ? String(dia) : 'Sin fecha', detalle: fechaCorta(ahora) },
-      temp ? { titulo: 'Última temperatura', valor: `${temp.temp} °C`, detalle: cuandoPdf(temp.ts) + L.lugarTemp(temp) + (L.fiebreDudosa(temp, p.registros) ? ' · revisar fiebre' : ''), alerta: !!L.fiebreDudosa(temp, p.registros) } : { titulo: 'Última temperatura', valor: 'Sin anotar', detalle: '' },
+      temp ? { titulo: 'Última temperatura', valor: `${temp.temp} °C`, detalle: cuandoPdf(temp.ts) + L.lugarTemp(temp) + L.remedioTemp(temp) + (L.fiebreDudosa(temp, p.registros) ? ' · revisar fiebre' : ''), alerta: !!L.fiebreDudosa(temp, p.registros) } : { titulo: 'Última temperatura', valor: 'Sin anotar', detalle: '' },
       orina ? { titulo: 'Último flujo de orina', valor: flujo != null ? String(flujo) : L.textoOrina(orina), detalle: (flujo != null ? 'mL/kg/h · ' : '') + cuandoPdf(orina.ts) }
         : { titulo: 'Último flujo de orina', valor: 'Sin anotar', detalle: '' },
       cajaLab('Plaquetas', 'plt', miles),
@@ -233,7 +239,7 @@
     /* Solo las columnas de los días con algo anotado; si son pocos, se completa
        hasta 5 para que la tabla no quede estirada. */
     const conDatos = new Set();
-    for (const lista of [p.registros, p.orina, p.liquidos, p.lab, alarmas]) for (const x of lista) {
+    for (const lista of [p.registros, p.orina, p.liquidos, p.lab, alarmas, p.remedios || []]) for (const x of lista) {
       const d = L.diaEnfermedad(f.inicio, x.ts);
       if (d >= 1 && d <= 10) conDatos.add(d);
     }
@@ -244,7 +250,7 @@
       dias.sort((a, b) => a - b);
     }
     const porDia = l => dias.map(d => L.porFecha(l).filter(x => L.diaEnfermedad(f.inicio, x.ts) === d));
-    const R = porDia(p.registros), O = porDia(p.orina), Q = porDia(p.liquidos), Lb = porDia(p.lab), A = porDia(alarmas);
+    const R = porDia(p.registros), O = porDia(p.orina), Q = porDia(p.liquidos), Lb = porDia(p.lab), A = porDia(alarmas), Rm = porDia(p.remedios || []);
     const fila = (nombre, datos, fn) => [nombre, datos.map(x => x.map(fn).filter(hay).map(String))];
     const val = (k, sufijo) => x => hay(x[k]) ? `${x[k]}${sufijo || ''}` : '';
     const grupos = [
@@ -259,8 +265,9 @@
         fila('Orina (mL / horas)', O, x => x.nose ? 'no sabe' : x.ml == null ? 'sin medir' : hay(x.horas) ? `${x.ml} / ${x.horas}` : `${x.ml}`),
         fila('Flujo (mL/kg/h)', O, x => L.flujoUrinario(x.ml, f.peso, x.horas)),
         fila('Color de la orina', O, val('color')),
-        ['Líquidos (mL)', Q.map(x => x.length ? [String(x.reduce((s, y) => s + y.ml, 0))] : [])],
+        ['Líquidos (mL)', Q.map(x => [...(x.some(y => !y.noTolera) ? [String(x.reduce((s, y) => s + y.ml, 0))] : []), ...x.filter(y => y.noTolera).map(y => `No toleró ${L.horaLocal(y.ts)}`)])],
         ...(p.liquidos.some(x => x.sro) ? [['De eso, suero oral (mL)', Q.map(x => x.some(y => y.sro) ? [String(x.reduce((s, y) => s + (y.sro ? y.ml : 0), 0))] : [])]] : []),
+        ...(p.remedios && p.remedios.length ? [fila('Remedios tomados', Rm, x => `${x.nombre}${x.mg ? ` ${x.mg} mg` : ''} ${L.horaLocal(x.ts)}`)] : []),
         fila('Signo de alarma', A, L.textoSenal)
       ]],
       ['Laboratorio', [
@@ -291,6 +298,8 @@
         ...(L.hayFuturas(p, ahora) ? ['Ojo: hay anotaciones con una fecha que todavía no llega. Revísalas.'] : [])
       ],
       resumen,
+      /* Las señales de alarma ya van en su propio renglón. */
+      importante: L.destacados(p, ahora).filter(x => x.tipo !== 'alarma').map(x => x.texto),
       alarmas: alarmas.map(a => `${L.textoSenal(a)} (${cuandoPdf(a.ts)})`),
       dias: dias.map(d => `D${d} · ${fechaCorta(inicio.getTime() + (d - 1) * 86400000)}`),
       /* Los colores de cada día son los de la cartilla en papel. */

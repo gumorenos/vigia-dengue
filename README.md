@@ -85,11 +85,11 @@ Abre <http://127.0.0.1:8787> (paciente) y <http://127.0.0.1:8787/medico> (médic
 
 **No usarlo con datos reales:** no trae HTTPS y hay una sola clave para todo el consultorio. Compartir no avisa al médico al instante.
 
-En la web pública el mismo panel corre en Cloudflare y queda cerrado mientras la app no publique quién responde por los datos (`RESPONSABLE` y `CORREO` en `public/reporte.js`) y mientras no se ponga la clave `VIGIA_CLAVE_MEDICO`. Tiene una sola clave y no registra quién entra.
+En Cloudflare el mismo panel corre en `staging`, con datos inventados ([cómo abrirlo](docs/despliegue-staging.md#panel-del-médico-en-staging)), y en la web pública, que queda cerrada mientras la app no publique quién responde por los datos (`RESPONSABLE` y `CORREO` en `public/reporte.js`) y mientras no se ponga la clave `VIGIA_CLAVE_MEDICO`. El panel real tiene una sola clave y no registra quién entra.
 
 ## Publicarlo para probar (Cloudflare Pages)
 
-La rama `staging` está preparada para Cloudflare Pages; los pasos están en [docs/despliegue-staging.md](docs/despliegue-staging.md). Staging publica además la versión de prueba (reglas por validar, reporte anónimo y muestra del panel sin clave). Producción publica la app del paciente y el panel real, con clave.
+La rama `staging` está preparada para Cloudflare Pages; los pasos están en [docs/despliegue-staging.md](docs/despliegue-staging.md). Staging publica además la versión de prueba (panel del médico, torniquete, láminas nuevas, reporte anónimo y muestra del panel sin clave). Producción publica la app del paciente y el panel real, con clave.
 
 Al cambiar archivos de la app, corre `node herramientas/version.js`: actualiza la versión de `public/sw.js` y la fecha que ve la persona. Las pruebas fallan si se olvida.
 
@@ -112,7 +112,9 @@ node --test pruebas/*.test.js
 | `public/medico.html`, `public/medico.js` | Panel del médico |
 | `public/idioma.js` | Traducción al inglés |
 | `public/vendor/qrcode.js` | Generador de códigos QR (`qrcode-generator` 2.0.4, licencia MIT) |
-| `servidor/`, `functions/` | Reglas del consultorio, su versión en Cloudflare y el servidor de pruebas |
+| `servidor/nucleo.js` | Reglas del consultorio, iguales en los dos servidores |
+| `servidor/consultorio.mjs`, `functions/api/[[ruta]].js` | Consultorio en Cloudflare: de prueba en staging, real y con clave en producción |
+| `servidor/servidor.js`, `servidor/almacen.js` | Servidor de pruebas en una computadora y almacén cifrado |
 | `public/sw.js` | Uso sin internet |
 | `pruebas/` | Pruebas de reglas, datos, dictado, servidor e idioma |
 
