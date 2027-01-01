@@ -1,3 +1,9 @@
 node_modules/
 servidor/datos/
 .wrangler/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.pem
+*.key

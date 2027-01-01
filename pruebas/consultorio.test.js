@@ -156,3 +156,12 @@ test('dos envíos a la vez no se pisan', async () => {
   assert.strictEqual(p.torniquetes.length, 1);
   assert.ok(p.datos);
 });
+
+test('dos altas a la vez no pasan del tope de pacientes', async () => {
+  const env = encendido(), pedir = await consultorio(env);
+  const alta = n => pedir('POST', '/api/medico/pacientes', { nombre: 'Persona Inventada ' + n }, CLAVE);
+  for (let i = 0; i < 99; i++) await alta(i);
+  const r = await Promise.all([alta('a'), alta('b'), alta('c')]);
+  assert.strictEqual(env.DB.filas('SELECT COUNT(*) n FROM consultorio_pacientes')[0].n, 100);
+  assert.deepStrictEqual(r.map(x => x.estado).sort(), [200, 409, 409]);
+});

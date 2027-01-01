@@ -20,7 +20,8 @@ export const dePrueba = (request, env) => env.REPORTES_PRUEBA === 'on' && new UR
 
 const responder = (estado, cuerpo) => new Response(JSON.stringify(cuerpo), {
   status: estado,
-  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }
+  headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'", 'Strict-Transport-Security': 'max-age=31536000' }
 });
 export const encendido = env => env.REPORTES_ANONIMOS === 'on' && !!env.DB;
 const apagado = () => responder(404, { error: 'Los reportes están apagados.' });
