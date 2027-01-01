@@ -138,7 +138,44 @@
     };
   }
 
-  const api = { crearDictado, crearLector, elegirVoz, frases };
+  /* Lo mismo que el lector, con audios grabados. Usa un solo elemento de
+     audio: el iPhone deja que suene solo el que ya arrancó con un toque, así
+     que las frases siguientes tienen que salir por ese mismo. */
+  function crearReproductor(audio, { alEstado, alFallo }) {
+    let cola = [], paso = 0, turno = 0, estado = 'quieto';
+    const pasar = e => { if (estado !== e) { estado = e; alEstado(e); } };
+
+    function parar() { turno++; audio.pause(); cola = []; paso = 0; pasar('quieto'); }
+    function fallar() { const desde = paso; parar(); if (alFallo) alFallo(desde); }
+    function sonar() {
+      const mio = turno;
+      pasar('leyendo');
+      const p = audio.play();
+      if (p && p.catch) p.catch(e => {
+        if (mio !== turno || (e && e.name === 'AbortError')) return;
+        if (e && e.name === 'NotAllowedError') pasar('pausa'); // falta un toque: «Seguir»
+        else fallar();
+      });
+    }
+    function decir() {
+      if (paso >= cola.length) return parar();
+      const mio = ++turno;
+      audio.onended = () => { if (mio === turno) { paso++; decir(); } };
+      audio.onerror = () => { if (mio === turno) fallar(); };
+      audio.src = cola[paso];
+      sonar();
+    }
+
+    return {
+      empezar(rutas) { parar(); cola = rutas.slice(); if (cola.length) decir(); },
+      pausar() { if (estado === 'leyendo') { audio.pause(); pasar('pausa'); } },
+      seguir() { if (estado === 'pausa') sonar(); },
+      parar,
+      estado: () => estado
+    };
+  }
+
+  const api = { crearDictado, crearLector, crearReproductor, elegirVoz, frases };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Habla = api;
 })(typeof window !== 'undefined' ? window : globalThis);
