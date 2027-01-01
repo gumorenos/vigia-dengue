@@ -4,23 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Vigía Dengue · Láminas contra el mosquito</title>
+<title>Vigía Dengue · Lámina contra el mosquito</title>
 <meta name="theme-color" content="#0d5c63">
 <link rel="icon" href="iconos/icono-192.png">
 <link rel="stylesheet" href="estilos.css">
 <style>
-  .hojas { max-width: 960px; margin: 0 auto; padding: 16px; }
-  .hojas .fila { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; margin: 12px 0 28px; }
-  .hojas figure { margin: 0; }
+  .hojas { max-width: 640px; margin: 0 auto; padding: 16px; }
+  .hojas figure { margin: 16px 0 28px; }
   .hojas img { display: block; width: 100%; height: auto; border: 1px solid var(--borde); }
   @page { size: A4 portrait; margin: 0; }
   @media print {
     body { background: #fff; padding: 0; }
     .hojas { max-width: none; padding: 0; }
-    .hojas > :not(section), .hojas h2, .hojas button, .hojas figcaption { display: none; }
-    body.solo-a #opcion-b, body.solo-b #opcion-a { display: none; }
-    .hojas .fila { display: block; margin: 0; }
-    .hojas figure { break-after: page; }
+    .hojas > :not(figure), .hojas figcaption { display: none; }
+    .hojas figure { margin: 0; }
     .hojas img { border: 0; max-height: 100vh; width: auto; max-width: 100%; margin: 0 auto; }
   }
 </style>
@@ -28,27 +25,11 @@
 <body>
 <main class="hojas">
   <p><a href="./">Volver a la app</a></p>
-  <h1>Láminas contra el mosquito</h1>
-  <p class="nota">Propuesta de prueba: falta que un médico la apruebe.</p>
-  <section id="opcion-a">
-    <h2>Opción A: todo en una hoja</h2>
-    <button type="button" class="boton" data-imprimir="solo-a">Imprimir la opción A</button>
-    <div class="fila">
-      <figure><img src="laminas/a-una-hoja.png" width="1240" height="1754" alt="Una hoja: cada semana refriega baldes, tapa tanques, bota lo que junta agua y limpia; si alguien tiene dengue, que no lo piquen."><figcaption><a href="laminas/a-una-hoja.png" download>Descargar la hoja</a></figcaption></figure>
-    </div>
-  </section>
-  <section id="opcion-b">
-    <h2>Opción B: una idea por hoja</h2>
-    <button type="button" class="boton" data-imprimir="solo-b">Imprimir la opción B</button>
-    <div class="fila">
-      <figure><img src="laminas/b1-refriega.png" width="1240" height="1754" alt="Refriega cada semana: el mosquito pega sus huevos en las paredes."><figcaption><a href="laminas/b1-refriega.png" download>Descargar la hoja 1</a></figcaption></figure>
-      <figure><img src="laminas/b2-tapa.png" width="1240" height="1754" alt="Tapa, bota y limpia: tanques tapados, nada que junte agua, patio y canaletas limpios."><figcaption><a href="laminas/b2-tapa.png" download>Descargar la hoja 2</a></figcaption></figure>
-      <figure><img src="laminas/b3-piquen.png" width="1240" height="1754" alt="Que no piquen: mosquitero, repelente y ropa que cubra."><figcaption><a href="laminas/b3-piquen.png" download>Descargar la hoja 3</a></figcaption></figure>
-    </div>
-  </section>
+  <h1>Lámina contra el mosquito</h1>
+  <p class="nota">Falta que un médico apruebe esta lámina.</p>
+  <button type="button" class="boton" id="imprimir">Imprimir la lámina</button>
+  <figure><img src="laminas/a-una-hoja.png" width="1240" height="1754" alt="Cada semana: vacía y refriega baldes, bota esa agua en la tierra y no en el desagüe, tapa tanques, bota lo que junta agua y limpia. Si alguien tiene dengue, que no lo piquen."><figcaption><a href="laminas/a-una-hoja.png" download>Descargar la lámina</a></figcaption></figure>
 </main>
-<script src="logica.js"></script>
-<script src="provisional.js"></script>
 <script src="laminas-pagina.js"></script>
 </body>
 </html>

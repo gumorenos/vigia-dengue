@@ -32,6 +32,7 @@ function crear({ claveMedico, consultorio, almacen = abrir(null), ahora = Date.n
     if (nombre.includes('\0')) return responder(res, 400, { error: 'Dirección no válida.' });
     if (nombre === '/') nombre = '/index.html';
     if (nombre === '/medico') nombre = '/medico.html';
+    if (nombre === '/laminas') nombre = '/laminas.html';
     const destino = path.join(PUBLICO, path.normalize(nombre));
     if (!destino.startsWith(PUBLICO + path.sep) || !TIPOS[path.extname(destino)]) return responder(res, 404, { error: 'No existe.' });
     fs.readFile(destino, (error, contenido) => {

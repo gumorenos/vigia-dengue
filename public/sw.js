@@ -3,7 +3,7 @@
    demoró, sus archivos salen de la copia sin volver a esperar. */
 const ESPERA = 2000;
 let lentoHasta = 0;
-const VERSION = 'vigia-dengue-9263781caf';
+const VERSION = 'vigia-dengue-72512b63bc';
 const ARCHIVOS = ['./', 'estilos.css', 'tema.js', 'fuentes/archivo-400.woff2', 'fuentes/archivo-600.woff2', 'fuentes/archivo-800.woff2', 'dibujos.js', 'version.js', 'idioma.js', 'logica.js', 'provisional.js', 'datos.js', 'vistas.js', 'compartir.js', 'reporte.js', 'pdf.js', 'hospitales.js', 'camas.js', 'avisos.js', 'distritos.js', 'ubicacion.js', 'mapa.js', 'app.js', 'manifest.webmanifest',
   'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png', 'iconos/apple-touch-icon.png'];
 
@@ -26,15 +26,18 @@ self.addEventListener('fetch', e => {
     const cache = await caches.open(VERSION);
     /* Una dirección que no existe puede responder con la portada: no vale en el
        lugar de un archivo ni se guarda como si lo fuera. */
-    const sirve = r => r.ok && (e.request.mode === 'navigate' || !/text\/html/.test(r.headers.get('content-type') || ''));
     const navega = e.request.mode === 'navigate';
+    /* El servidor manda /pagina.html a /pagina: ese desvío se deja pasar, no se tapa con la portada. */
+    const sirve = r => r.type === 'opaqueredirect' || (r.ok && (navega || !/text\/html/.test(r.headers.get('content-type') || '')));
     let llego = false;
     const red = fetch(e.request, { cache: 'no-cache' }).then(r => {
       llego = true;
-      if (sirve(r) && !url.search) cache.put(e.request, r.clone());
+      if (r.ok && sirve(r) && !url.search) cache.put(e.request, r.clone());
       return r;
     });
-    const guardado = await cache.match(e.request, { ignoreSearch: true }) || (e.request.mode === 'navigate' ? await cache.match('./') : undefined);
+    const guardado = await cache.match(e.request, { ignoreSearch: true });
+    /* Una página sin copia se espera entera: la portada solo la reemplaza sin internet o si el servidor falla. */
+    if (!guardado && navega) return red.then(async r => sirve(r) ? r : await cache.match('./') || r, async () => await cache.match('./') || Response.error());
     if (!guardado) return red;
     if (!navega && Date.now() < lentoHasta) { e.waitUntil(red.catch(() => {})); return guardado; }
     const espera = new Promise(ok => setTimeout(() => { if (navega && !llego) lentoHasta = Date.now() + 10000; ok(guardado); }, ESPERA));

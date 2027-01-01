@@ -1,8 +1,8 @@
 'use strict';
-/* Dibuja las láminas contra el mosquito (propuesta, solo prueba):
+/* Dibuja la lámina contra el mosquito:
      node herramientas/laminas.js
-   Escribe los SVG en public/laminas/. Para pasarlos a imagen se abren en un
-   navegador y se guardan como PNG del mismo nombre (1240 × 1754, A4).
+   Escribe el SVG en public/laminas/. Para pasarlo a imagen se abre en un
+   navegador y se guarda como PNG del mismo nombre (1240 × 1754, A4).
    El texto sigue lo que escribió el epidemiólogo, en palabras simples.
    Dibujos propios; la escoba, el rociador y el mosquito son de Healthicons (CC0). */
 const fs = require('node:fs');
@@ -54,15 +54,12 @@ const DIBUJOS = {
     `<circle cx="30" cy="86" r="8" fill="${TINTA}"/><path d="M38 98 Q40 82 58 84 L96 88 Q102 90 102 98 Z" fill="${VERDE}"/>` +
     `<circle cx="104" cy="16" r="9" fill="${AMARILLO}" stroke="${TINTA}" stroke-width="3"/>` + trazo('M104 0 v3 M104 29 v3 M88 16 h3 M117 16 h3 M93 5 l2 2 M115 5 l-2 2 M93 27 l2 -2 M115 27 l-2 -2', 'stroke-width="2.5"'),
   repelente: () => `<g transform="translate(0 0) scale(2.5)">${ROCIADOR.map(d => `<path d="${d}" fill="${TINTA}"/>`).join('')}</g>`,
-  /* Polo de manga larga y pantalón largo. */
-  ropa: () => `<path d="M38 8 L50 8 Q60 18 70 8 L82 8 L112 22 L104 62 L92 58 L90 34 L90 62 L30 62 L30 34 L28 58 L16 62 L8 22 Z" fill="${VERDE}" stroke="${TINTA}" stroke-width="5" stroke-linejoin="round"/>` +
-    `<path d="M34 66 H86 L92 116 H68 L60 82 L52 116 H28 Z" fill="${CLARO}" stroke="${TINTA}" stroke-width="5" stroke-linejoin="round"/>`,
   sinMosquito: () => `<circle cx="60" cy="60" r="56" fill="#fff"/><g transform="translate(12 12) scale(2)"><path fill-rule="evenodd" d="${mosquitoD()}" fill="${TINTA}"/></g>` +
     `<circle cx="60" cy="60" r="54" fill="none" stroke="${ROJO}" stroke-width="9"/><path d="M22 22 L98 98" stroke="${ROJO}" stroke-width="9" fill="none"/>`
 };
 const dibujo = (id, x, y, lado) => `<g transform="translate(${x} ${y}) scale(${lado / 120})">${DIBUJOS[id]()}</g>`;
 
-/* ---------- Hojas ---------- */
+/* ---------- Hoja ---------- */
 const ANCHO = 1240, ALTO = 1754;
 const letras = (x, y, lineas, tam, { peso = 600, color = TINTA, alto = 1.22, centro = false } = {}) =>
   lineas.map((l, i) => `<text x="${x}" y="${y + i * tam * alto}" font-size="${tam}" font-weight="${peso}" fill="${color}"${centro ? ' text-anchor="middle"' : ''}>${l}</text>`).join('');
@@ -71,57 +68,32 @@ const franja = (titulos, alto, tam) => `<rect width="${ANCHO}" height="${alto}" 
   dibujo('sinMosquito', ANCHO - 300, (alto - 230) / 2, 230);
 const pie = () => `<rect y="${ALTO - 190}" width="${ANCHO}" height="190" fill="${AMARILLO}"/>` +
   letras(70, ALTO - 120, ['Con señal de alarma, ve al hospital. SAMU 106.'], 44, { peso: 800 }) +
-  letras(70, ALTO - 55, ['Vigía Dengue · Propuesta de prueba: falta que un médico la apruebe.'], 32);
+  letras(70, ALTO - 55, ['Vigía Dengue · Falta que un médico apruebe esta lámina.'], 32);
 const regla = (y, titulo) => letras(70, y, [titulo], 52, { peso: 800, color: VERDE }) + `<rect x="70" y="${y + 20}" width="${ANCHO - 140}" height="7" fill="${VERDE}"/>`;
 
 const fuente = () => [400, 600, 800].map(p => `@font-face{font-family:'Archivo';font-weight:${p};src:url(data:font/woff2;base64,${fs.readFileSync(path.join(RAIZ, 'fuentes', `archivo-${p}.woff2`)).toString('base64')}) format('woff2')}`).join('');
 const hoja = (titulo, cuerpo) => `<svg xmlns="http://www.w3.org/2000/svg" width="${ANCHO}" height="${ALTO}" viewBox="0 0 ${ANCHO} ${ALTO}" font-family="Archivo, Arial, sans-serif" role="img" aria-label="${titulo}"><style>${fuente()}</style><rect width="${ANCHO}" height="${ALTO}" fill="#fff"/>${cuerpo}${pie()}</svg>\n`;
 
-/* A: todo en una hoja, para pegar en la casa. */
+/* Todo en una hoja, para pegar en la casa. */
 function unaHoja() {
-  let s = franja(['Que no críen', 'ni piquen', 'los mosquitos'], 350, 88);
-  s += regla(435, 'Cada semana');
-  const filas = [
-    ['refriega', ['Vacía baldes, floreros y bebederos.', 'Refriega por dentro las paredes', 'y vuelve a llenar.']],
-    ['tapa', ['Tapa bien los tanques con agua.']],
-    ['voltea', ['Bota o voltea lo que no sirve', 'y puede juntar agua.']],
-    ['limpia', ['Limpia el patio y las canaletas.']]
-  ];
-  const fila = ([id, lineas], y) => dibujo(id, 80, y, 150) + letras(280, y + 82 - (lineas.length - 1) * 26, lineas, 44);
-  filas.forEach((f, i) => { s += fila(f, 478 + i * 156); });
-  s += regla(1160, 'Si alguien tiene dengue');
-  s += fila(['mosquitero', ['Que no lo piquen en toda', 'la enfermedad: mosquitero,', 'también si descansa de día.']], 1198);
-  s += fila(['ropa', ['La familia: repelente autorizado', 'como dice el envase, ropa que cubra', 'y mosquitero.']], 1380);
+  let s = franja(['Que no críen', 'ni piquen', 'los mosquitos'], 310, 80);
+  s += regla(385, 'Cada semana');
+  const fila = (id, y, lineas, { alto = 150, fuertes = 0 } = {}) => {
+    const y0 = y + (alto - (lineas.length - 1) * 53.7) / 2 + 15;
+    return dibujo(id, 80, y + (alto - 150) / 2, 150) + letras(280, y0, lineas.slice(0, lineas.length - fuertes), 44) +
+      (fuertes ? letras(280, y0 + (lineas.length - fuertes) * 53.7, lineas.slice(-fuertes), 44, { peso: 800 }) : '');
+  };
+  s += fila('refriega', 420, ['Vacía baldes, floreros y bebederos.', 'Refriega por dentro las paredes.', 'Bota esa agua en la tierra,', 'no en el desagüe.'], { alto: 230, fuertes: 2 });
+  s += fila('tapa', 660, ['Tapa bien los tanques con agua.']);
+  s += fila('voltea', 815, ['Bota o voltea lo que no sirve', 'y puede juntar agua.']);
+  s += fila('limpia', 970, ['Limpia el patio y las canaletas.']);
+  s += regla(1180, 'Si alguien tiene dengue');
+  s += fila('mosquitero', 1215, ['Que no lo piquen en toda', 'la enfermedad: mosquitero,', 'también si descansa de día.'], { alto: 165 });
+  s += fila('repelente', 1385, ['La familia: repelente autorizado', 'como dice el envase, ropa que cubra', 'y mosquitero.'], { alto: 165 });
   return hoja('Que no críen ni piquen los mosquitos', s);
 }
 
-/* B: una idea por hoja, con dibujo grande. */
-function refriegaHoja() {
-  let s = franja(['Refriega', 'cada semana'], 350, 96);
-  s += dibujo('refriega', 270, 390, 700);
-  s += letras(620, 1200, ['El mosquito pega sus huevos', 'en las paredes.'], 68, { peso: 800, centro: true });
-  s += letras(620, 1390, ['Cambiar solo el agua no los quita.', 'Vacía, refriega con escobilla', 'y vuelve a llenar.'], 54, { centro: true });
-  return hoja('Refriega cada semana', s);
-}
-function tapaHoja() {
-  let s = franja(['Tapa, bota', 'y limpia'], 350, 96);
-  [['tapa', ['Tapa bien', 'los tanques', 'con agua.']], ['voltea', ['Bota o voltea', 'lo que no sirve.']], ['limpia', ['Limpia el patio', 'y las canaletas.']]]
-    .forEach(([id, lineas], i) => {
-      const y = 400 + i * 385;
-      s += dibujo(id, 90, y, 340) + letras(500, y + 190 - (lineas.length - 1) * 42, lineas, 68, { peso: 800 });
-    });
-  return hoja('Tapa, bota y limpia', s);
-}
-function piquenHoja() {
-  let s = franja(['Que no', 'piquen'], 350, 96);
-  s += dibujo('mosquitero', 320, 380, 600);
-  s += letras(620, 1065, ['Cuida al enfermo de las picaduras', 'durante toda la enfermedad.'], 52, { peso: 800, centro: true });
-  s += dibujo('repelente', 150, 1190, 230) + dibujo('ropa', 150, 1415, 140);
-  s += letras(450, 1270, ['La familia también:', 'repelente autorizado, como', 'dice el envase, ropa que', 'cubra y mosquitero, incluso', 'al descansar de día.'], 50);
-  return hoja('Que no piquen', s);
-}
-
-const HOJAS = { 'a-una-hoja': unaHoja, 'b1-refriega': refriegaHoja, 'b2-tapa': tapaHoja, 'b3-piquen': piquenHoja };
+const HOJAS = { 'a-una-hoja': unaHoja };
 
 if (require.main === module) {
   const destino = path.join(RAIZ, 'laminas');

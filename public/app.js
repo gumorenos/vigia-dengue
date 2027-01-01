@@ -369,8 +369,8 @@
     { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   }
 
-  /* Propuesta por aprobar, solo en prueba. Sale de lo que escribió el epidemiólogo. */
-  const MOSQUITO_PROPUESTA = '<p><strong>Cada semana</strong></p><ul><li>Vacía baldes, floreros y bebederos, y refriega por dentro las paredes antes de volver a llenarlos.</li><li>El mosquito pega sus huevos en las paredes: cambiar solo el agua no los quita.</li><li>Tapa bien los tanques con agua.</li><li>Bota o voltea lo que no sirve y puede juntar agua.</li><li>Limpia el patio y las canaletas.</li></ul><p><strong>Si alguien tiene dengue</strong></p><ul><li>Que no lo piquen en toda la enfermedad.</li><li>Él y su familia: repelente autorizado como dice el envase, ropa que cubra y mosquitero, también al descansar de día.</li></ul><p class="nota">Propuesta de prueba: falta que un médico la apruebe.</p><a class="boton" href="laminas.html">Ver las láminas</a>';
+  /* Consejos contra el mosquito, con lo que escribió el epidemiólogo en palabras simples. */
+  const MOSQUITO = '<p><strong>Cada semana</strong></p><ul><li>Vacía baldes, floreros y bebederos, y refriega por dentro las paredes antes de volver a llenarlos.</li><li>Bota esa agua en la tierra, no en el desagüe.</li><li>El mosquito pega sus huevos en las paredes: cambiar solo el agua no los quita.</li><li>Tapa bien los tanques con agua.</li><li>Bota o voltea lo que no sirve y puede juntar agua.</li><li>Limpia el patio y las canaletas.</li></ul><p><strong>Si alguien tiene dengue</strong></p><ul><li>Que no lo piquen en toda la enfermedad.</li><li>Él y su familia: repelente autorizado como dice el envase, ropa que cubra y mosquitero, también al descansar de día.</li></ul><a class="boton" href="laminas">Ver la lámina para imprimir</a>';
 
   function vistaInformacion() {
     const tema = (titulo, cuerpo) => `<details class="bloque"><summary>${titulo}</summary>${cuerpo}</details>`;
@@ -388,7 +388,7 @@
       ${tema('Señales de alarma', `<ul>${L.SIGNOS.map(s => `<li>${s.nombre}</li>`).join('')}</ul><p>Con una sola, ve al hospital. No esperes a que confirmen que es dengue.</p>`)}
       ${tema('Líquidos y reposo', '<p>Mejor toma suero oral, la cantidad que te diga tu médico. Si tienes azúcar alta (diabetes), presión alta, mal del corazón o de los riñones, o estás embarazada, pregunta antes qué y cuánto tomar. Descansa y anota cada vez que orines.</p>')}
       ${tema('Remedios que no debes tomar', '<p>No tomes antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) ni corticoides (prednisona, dexametasona). Metamizol solo si un médico te revisa. No tomes remedios por tu cuenta.</p>')}
-      ${tema('Que no piquen los mosquitos', P.ACTIVO ? MOSQUITO_PROPUESTA : '<p>Vacía o tapa los baldes y tanques con agua. Cambia seguido el agua de floreros y animales. El enfermo y su familia deben usar mosquitero y repelente, de día y de noche, desde que crean que es dengue, para no contagiar a otros.</p>')}
+      ${tema('Que no piquen los mosquitos', MOSQUITO)}
       ${tema('Leptospirosis', '<p>Se parece al dengue y se contagia por agua o barro con orina de animales, sobre todo ratas y ratones.</p><a class="boton" href="#lepto">Responder 4 preguntas</a>')}
       <p class="nota">Falta que un médico apruebe esta información.</p>`;
   }
