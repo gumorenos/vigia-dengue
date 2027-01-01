@@ -84,7 +84,7 @@ Abre <http://127.0.0.1:8787> (paciente) y <http://127.0.0.1:8787/medico> (médic
 
 **No usarlo con datos reales:** no trae HTTPS y hay una sola clave para todo el consultorio. Compartir no avisa al médico al instante.
 
-En Cloudflare el mismo panel corre en `staging`, con datos inventados ([cómo abrirlo](docs/despliegue-staging.md#panel-del-médico-en-staging)), y en la web pública, que queda cerrada hasta poner la clave `VIGIA_CLAVE_MEDICO`. El panel real tiene una sola clave y no registra quién entra.
+En Cloudflare el mismo panel corre en `staging`, con datos inventados ([cómo abrirlo](docs/despliegue-staging.md#panel-del-médico-en-staging)), y en la web pública, que queda cerrada mientras la app no publique quién responde por los datos (`RESPONSABLE` y `CORREO` en `public/reporte.js`) y mientras no se ponga la clave `VIGIA_CLAVE_MEDICO`. El panel real tiene una sola clave y no registra quién entra.
 
 ## Publicarlo para probar (Cloudflare Pages)
 

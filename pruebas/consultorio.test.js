@@ -1,4 +1,5 @@
 const test = require('node:test');
+const R = require('../public/reporte.js');
 const assert = require('node:assert');
 const { DatabaseSync } = require('node:sqlite');
 
@@ -46,7 +47,18 @@ test('apagado fuera de la prueba: no toca la base', async () => {
   }
 });
 
-test('en la web pública: cerrado sin clave y, con clave, sin pacientes inventados', async () => {
+test('en la web pública no abre sin decir quién responde por los datos, ni con la clave', async () => {
+  const pedir = await consultorio({ CONSULTORIO: 'on', DB: baseDePrueba(), VIGIA_CLAVE_MEDICO: CLAVE }, 'https://vigia-dengue.pages.dev');
+  assert.deepStrictEqual([R.RESPONSABLE, R.CORREO], ['', '']);
+  assert.strictEqual((await pedir('GET', '/api/estado')).x.falta, 'responsable');
+  for (const [metodo, ruta, cuerpo] of [['GET', '/api/medico/pacientes'], ['POST', '/api/medico/pacientes', { nombre: 'Persona Inventada' }], ['POST', '/api/vincular', { codigo: 'ABCD2345', acepta: true, datos }], ['PUT', '/api/mi', { datos }]]) {
+    assert.strictEqual((await pedir(metodo, ruta, cuerpo, CLAVE)).estado, 503, ruta);
+  }
+});
+
+test('en la web pública: con responsable, cerrado sin clave y, con clave, sin pacientes inventados', async t => {
+  Object.assign(R, { RESPONSABLE: 'Persona Inventada', CORREO: 'persona@example.com' });
+  t.after(() => Object.assign(R, { RESPONSABLE: '', CORREO: '' }));
   const real = mas => ({ CONSULTORIO: 'on', DB: baseDePrueba(), ...mas }), publica = 'https://vigia-dengue.pages.dev';
   const cerrado = await consultorio(real(), publica);
   assert.strictEqual((await cerrado('GET', '/api/estado')).x.falta, 'clave');

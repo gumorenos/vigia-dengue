@@ -20,13 +20,13 @@ Estado al 31/12/2026.
 - Aviso en el panel cuando alguien pasa a signo de alarma: número en la pestaña y aviso del navegador mientras la página siga abierta (en `staging`).
 - Al dejar de compartir se borra del consultorio lo que envió el paciente; quedan su nombre, el alta y las pruebas del torniquete (en `staging`).
 - Reportes: mapa por distrito, trampa contra envíos automáticos y aviso cuando la lista se corta (en `staging`).
-- Panel del médico real en la web pública, con clave, aviso de datos y casilla; queda cerrado hasta que se ponga la clave (31/12/2026). En `staging`, además, una muestra sin clave con pacientes inventados.
+- Panel del médico real en la web pública, con clave, aviso de datos y casilla; queda cerrado porque la app no publica quién responde por los datos, y seguiría cerrado aunque se pusiera la clave (31/12/2026). En `staging`, además, una muestra sin clave con pacientes inventados.
 - Camas libres por hospital en la lista, con la fecha del dato, leídas solas del tablero del Minsa dos veces al día.
-- El autor de la cartilla dio su permiso (lo confirmó Gustavo el 30/12/2026).
+- El autor de la cartilla dio su permiso (lo confirmó el dueño de la app el 30/12/2026).
 
 ## Falta
 
-### Solo depende de Gustavo o de un médico
+### Solo depende del dueño de la app o de un médico
 
 - Probar en un celular real: PDF, dictado y GPS.
 - Pasar [la hoja de reglas](reglas-revision-medica.md) a un médico.
@@ -56,7 +56,7 @@ Estado al 31/12/2026.
 ### Sin construir
 
 - Botón de errores: espera el correo.
-- Reporte anónimo, antes de encenderlo de verdad: revisión de un abogado ([borrador](consentimiento-y-ley-29733.md)), quién responde por los datos y quién lo lee. Ya tiene frenos básicos; para abrirlo al público conviene un verificador de personas (Turnstile), que pide una clave creada por Gustavo en Cloudflare.
+- Reporte anónimo, antes de encenderlo de verdad: revisión de un abogado ([borrador](consentimiento-y-ley-29733.md)), quién responde por los datos y quién lo lee. Ya tiene frenos básicos; para abrirlo al público conviene un verificador de personas (Turnstile), que pide una clave creada por el dueño de la app en Cloudflare.
 - Mejoras del panel real: una cuenta por médico, registro de quién entra y qué ve, plazo para borrar y copias de la base. Hoy tiene una sola clave.
 - Enlace con la historia clínica: la descarga actual es provisional.
 

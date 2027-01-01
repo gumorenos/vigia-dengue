@@ -7,10 +7,12 @@
   const HOST_PRUEBA = 'vigia-dengue-staging.pages.dev';
   const HOST_PRODUCCION = 'vigia-dengue.pages.dev';
   /* Para encenderlo de verdad: PRODUCCION = true y poner quién responde por los datos.
-     Antes, los pasos de docs/reportes-anonimos.md */
+     Antes, los pasos de docs/reportes-anonimos.md
+     RESPONSABLE y CORREO salen en los avisos de datos. Mientras estén vacíos, el
+     panel del médico de la web pública no abre, aunque tenga clave. */
   const PRODUCCION = false;
-  const RESPONSABLE = 'Gustavo Moreno Salazar';
-  const CORREO = 'gumorenos@gmail.com';
+  const RESPONSABLE = '';
+  const CORREO = '';
   const host = raiz.location ? raiz.location.hostname : '';
   const PRUEBA = host === HOST_PRUEBA;
   const ACTIVO = PRUEBA || (PRODUCCION && host === HOST_PRODUCCION);
