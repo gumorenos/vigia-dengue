@@ -62,7 +62,7 @@ test('un solo día usa 5 columnas y no dice "Ninguno" si no respondió las pregu
   let m = modeloHoja(p, AHORA);
   assert.deepStrictEqual(m.dias.map(d => d.split(' ')[0]), ['D4', 'D5', 'D6', 'D7', 'D8']);
   assert.strictEqual(m.resumen[5].valor, 'Sin anotar');
-  p.controles.push({ ts: ts(4, 10), respuestas: Object.fromEntries(L.SIGNOS.map(s => [s.id, 'no'])) });
+  p.controles.push({ ts: ts(10, 10), respuestas: Object.fromEntries(L.SIGNOS.map(s => [s.id, 'no'])) });
   m = modeloHoja(p, AHORA);
   assert.strictEqual(m.resumen[5].valor, 'Ninguno');
   assert.strictEqual(paginas(texto(Pdf.hoja(m))), 1);
@@ -81,4 +81,18 @@ test('la hoja sale sin nombre ni teléfono si no se marcan', () => {
   assert.strictEqual(modeloHoja(p, AHORA).nombre, 'Paciente Ficticia');
   const m = modeloHoja(p, AHORA, { sinNombre: true });
   assert.ok(!JSON.stringify(m).includes('Ficticia') && !JSON.stringify(m).includes('900000000'));
+});
+
+test('el cuadro de signos no dice «Ninguno» con un control viejo o con una temperatura por revisar', () => {
+  const noA = ts => ({ ts, respuestas: Object.fromEntries(L.SIGNOS.map(s => [s.id, 'no'])) });
+  const caja = p => modeloHoja(p, AHORA).resumen.find(c => c.titulo === 'Signos de alarma');
+  const reciente = vacio({}); reciente.controles.push(noA(AHORA - 2 * 36e5));
+  assert.equal(caja(reciente).valor, 'Ninguno');
+  const viejo = vacio({}); viejo.controles.push(noA(AHORA - 30 * 36e5)); // ayer
+  assert.equal(caja(viejo).valor, 'Por revisar');
+  assert.match(caja(viejo).detalle, /Falta revisarlas hoy/);
+  const contradice = vacio({}); contradice.controles.push(noA(AHORA - 2 * 36e5));
+  contradice.registros.push({ ts: AHORA - 36e5, temp: 39, fiebre: 'no' });
+  assert.equal(caja(contradice).valor, 'Por revisar');
+  assert.match(caja(contradice).detalle, /Revisa la temperatura/);
 });

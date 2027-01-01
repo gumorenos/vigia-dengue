@@ -313,7 +313,9 @@
     'No se pudo guardar en este celular. Envía el resumen antes de cerrar la app.': 'Could not save on this phone. Send the summary before closing the app.', 'Volver a intentar': 'Try again', 'Guardado': 'Saved', 'No se guardó': 'Not saved',
     'Cuenta lo que quieres anotar': 'Say what you want to log', 'Temperatura 38 y medio, tomé dos vasos, oriné 300': 'Temperatura 38 y medio, tomé dos vasos, oriné 300', 'Por ahora solo entiende español.': 'For now it only understands Spanish.',
     'Hablar': 'Speak', 'Lo que hablas lo entiende tu navegador y puede salir del celular. También puedes usar el micrófono del teclado.': "Your browser turns your speech into text and it may leave the phone. You can also use the keyboard microphone.", 'Puedes usar el micrófono de tu teclado.': 'You can use your keyboard microphone.',
-    'Revisar': 'Review', 'Esto entendí': 'This is what I understood', 'Guardar lo marcado': 'Save the checked items', 'Mencionaste una señal de alarma': 'You mentioned a warning sign', 'Sí, la tengo': 'Yes, I have it',
+    'Revisar': 'Review', 'Esto entendí': 'This is what I understood', 'Guardar lo marcado': 'Save the checked items', 'Mencionaste una señal de alarma': 'You mentioned a warning sign', 'Mencionaste un remedio': 'You mentioned a medicine',
+    'No se anota solo. Si lo tomas, ponlo en Datos del paciente.': 'It is not saved automatically. If you take it, add it under Patient details.',
+    'Entendí metamizol (dipirona). Con dengue no se pone en inyección, y las pastillas solo si un médico te revisa.': 'I understood metamizole (dipyrone). With dengue, it must not be injected, and tablets only if a doctor examines you.', 'Sí, la tengo': 'Yes, I have it',
     'No entendí ningún dato. Prueba como en el ejemplo o usa los botones de Hoy.': 'I did not understand any data. Try it like the example or use the buttons on Today.', 'Escribe o di algo primero.': 'Type or say something first.', 'Marca al menos uno.': 'Check at least one.',
     'No se pudo escuchar. Usa el micrófono del teclado o escribe.': 'Could not hear. Use the keyboard microphone or type.', 'No se pudo escuchar. Escribe o usa el teclado.': 'Could not hear. Type or use the keyboard.',
     // Alarmas
@@ -355,6 +357,8 @@
 
   /* Frases con datos dentro. El orden importa: primero las más precisas. */
   const PATRONES = [
+    [/^(.+) · hace (\d+ h(?: \d+ min)?|\d+ min)$/, (m, base, t) => `${frase(base)} · ${t} ago`],
+    [/^Entendí (.+)\. Con dengue no se deben tomar antiinflamatorios ni corticoides\. Habla hoy con tu médico\.$/, (m, r) => `I understood ${lista(r, MEDICINAS)}. With dengue, anti-inflammatories and corticosteroids must not be taken. Talk to your doctor today.`],
     [/^Anotaste ([\d.]+) °C y no marcaste si tienes fiebre\. Revisa el dato\.$/, (m, t) => `You logged ${t} °C and did not mark whether you have a fever. Check the entry.`],
     [/^Anotaste ([\d.]+) °C y marcaste que no tienes fiebre\. Revisa ambos datos\.$/, (m, t) => `You logged ${t} °C and marked that you have no fever. Check both entries.`],
     [/^Anotaste ([\d.]+) °C y que no tienes fiebre, pero con ([\d.]+) °C marcaste que sí\. Revisa ambos datos\.$/, (m, t, a) => `You logged ${t} °C and no fever, but at ${a} °C you marked yes. Check both entries.`],
@@ -435,6 +439,8 @@
     [/^Líquido (\d+ mL)$/, (m, v) => `Fluid ${v}`],
     [/^Líquido: (\d+ mL)$/, (m, v) => `Fluid: ${v}`],
     [/^Orinó, sin medir$/, () => 'Urinated, not measured'],
+    [/^Orina rojiza, sin medir$/, () => 'Reddish urine, not measured'],
+    [/^Orina rojiza, (\d+ mL)$/, (m, v) => `Reddish urine, ${v}`],
     [/^orinó, sin medir$/, () => 'urinated, not measured'],
     [/^Orina (\d+ mL)$/, (m, v) => `Urine ${v}`],
     [/^Orina: (.+)$/, (m, v) => `Urine: ${frase(v)}`],

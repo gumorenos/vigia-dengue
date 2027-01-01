@@ -494,6 +494,10 @@
         <p><strong>Si pasa eso, ve al hospital sin esperar.</strong></p>
         <div class="columna">${boton('elegir-signo', 'Sí, hay esa señal', 'peligro lleno')}${boton('ver-hospitales', 'Ver hospitales y unidades de dengue')}</div></div>` : '';
     const duda = d ? dudaDictado(d.items) : null;
+    const pideFiebre = d ? registrosDictados(d.items, Date.now()).some(r => r.temp != null && !r.fiebre) : false;
+    const { evitar, metamizol } = d ? d.remedios : { evitar: [], metamizol: false };
+    const remedios = (evitar.length ? `<div class="bloque rojo" role="alert"><h2>Mencionaste un remedio</h2><p>Entendí ${esc(evitar.join(', '))}. Con dengue no se deben tomar antiinflamatorios ni corticoides. Habla hoy con tu médico.</p><p class="nota">No se anota solo. Si lo tomas, ponlo en Datos del paciente.</p></div>` : '')
+      + (metamizol ? `<div class="bloque rojo" role="alert"><h2>Pregunta antes de tomar metamizol</h2><p>Entendí metamizol (dipirona). Con dengue no se pone en inyección, y las pastillas solo si un médico te revisa.</p><p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa.</p></div>` : '');
     return `${barraAlta('Dictar o escribir')}
       <form id="f-dictar" class="entrada" novalidate>
         <label for="t-dictado">Cuenta lo que quieres anotar<textarea id="t-dictado" name="t-dictado" rows="4" placeholder="Temperatura 38 y medio, tomé dos vasos, oriné 300">${esc(textoDictado)}</textarea></label>
@@ -501,20 +505,35 @@
         ${Voz ? boton('hablar', 'Hablar') + '<p class="nota">Lo que hablas lo entiende tu navegador y puede salir del celular. También puedes usar el micrófono del teclado.</p>' : '<p class="nota">Puedes usar el micrófono de tu teclado.</p>'}
         <p class="error" role="alert"></p><button class="principal">Revisar</button></form>
       ${signos}
+      ${remedios}
       ${d ? (d.items.length ? `<h2>Esto entendí</h2><form id="f-confirmar" class="entrada" novalidate>
           <div class="lista">${d.items.map((x, i) => `<label class="renglon casilla" for="d-${i}"><span>${esc(x.etiqueta)}</span><input type="checkbox" id="d-${i}" name="d-${i}" checked></label>`).join('')}</div>
-          ${d.items.some(x => x.datos.temp != null) && !d.items.some(x => x.datos.fiebre) ? `<fieldset><legend>¿Tienes fiebre?</legend>${fichas('d-fiebre', [['si', 'Sí'], ['no', 'No']])}</fieldset>` : ''}
+          ${pideFiebre ? `<fieldset><legend>¿Tienes fiebre?</legend>${fichas('d-fiebre', [['si', 'Sí'], ['no', 'No']])}</fieldset>` : ''}
           ${duda ? `<div class="bloque ambar" role="alert"><p>${esc(L.avisoFiebre(duda))}</p><p>Desmarca lo que esté mal.</p></div>` : ''}
           <p class="error" role="alert"></p><button class="principal">Guardar lo marcado</button></form>`
-      : '<p>No entendí ningún dato. Prueba como en el ejemplo o usa los botones de Hoy.</p>') : ''}
+      : remedios ? '' : '<p>No entendí ningún dato. Prueba como en el ejemplo o usa los botones de Hoy.</p>') : ''}
       ${d && d.omitido ? '<p class="nota" role="status">Hay algo que no propongo porque no quedó claro. Anótalo con los botones de Hoy.</p>' : ''}`;
+  }
+
+  /* Lo dictado sobre fiebre y signos vitales, junto por el momento en que pasó
+     («hace 2 horas» va en un registro aparte de lo de ahora). */
+  function registrosDictados(items, ahora) {
+    const grupos = new Map();
+    for (const x of items) {
+      if (x.lista !== 'registros') continue;
+      const ts = ahora - (x.hace || 0) * 60000;
+      grupos.set(ts, Object.assign(grupos.get(ts) || { ts }, x.datos));
+    }
+    const registros = [...grupos.values()];
+    /* «Tengo fiebre, 39 hace 2 horas»: a la temperatura alta de antes no se le
+       vuelve a preguntar por la fiebre. */
+    if (registros.some(r => r.fiebre === 'si')) for (const r of registros) if (!r.fiebre && L.fiebreDudosa(r, [])) r.fiebre = 'si';
+    return registros;
   }
 
   /* Lo que se dictó sobre la fiebre no coincide: se avisa antes de guardar. */
   function dudaDictado(items) {
-    const r = { ts: Date.now() };
-    for (const x of items) if (x.lista === 'registros') Object.assign(r, x.datos);
-    return L.fiebreDudosa(r, estado.registros);
+    return registrosDictados(items, Date.now()).map(r => L.fiebreDudosa(r, estado.registros)).find(Boolean) || null;
   }
 
   function escuchar() {
@@ -979,7 +998,8 @@
   /* ---------- Hoja para imprimir ---------- */
   function prepararHoja() {
     if (!estado) { hoja.innerHTML = ''; return; }
-    const f = estado.ficha;
+    /* Como el PDF y el resumen: nombre y teléfono solo si se marcó incluirlos. */
+    const f = conNombre === estado.id ? estado.ficha : { ...estado.ficha, nombre: '', telefono: '' };
     const ant = L.antecedentes(f);
     const dato = (t, v) => `<span><b>${t}:</b> ${v != null && v !== '' ? esc(v) : '__________'}</span>`;
     hoja.innerHTML = `<h1>Cartilla de seguimiento de dengue</h1>
@@ -1363,19 +1383,19 @@
     const elegidos = dictado.items.filter((x, i) => form.elements['d-' + i].checked);
     if (!elegidos.length) throw new Error('Marca al menos uno.');
     const ts = Date.now();
-    const registro = {};
-    for (const x of elegidos) if (x.lista === 'registros') Object.assign(registro, x.datos);
-    if (registro.temp != null && !registro.fiebre) {
+    const registros = registrosDictados(elegidos, ts);
+    const sinFiebre = registros.filter(r => r.temp != null && !r.fiebre);
+    if (sinFiebre.length) {
       const fiebre = form.elements['d-fiebre'] && form.elements['d-fiebre'].value;
       if (!fiebre) throw new Error('Marca si tienes fiebre: Sí o No.');
-      registro.fiebre = fiebre;
+      for (const r of sinFiebre) r.fiebre = fiebre;
     }
-    for (const x of elegidos) if (x.lista !== 'registros') estado[x.lista].push({ id: nuevoId(), ts, ...x.datos });
-    if (Object.keys(registro).length) estado.registros.push({ id: nuevoId(), ts, ...registro });
+    for (const x of elegidos) if (x.lista !== 'registros') estado[x.lista].push({ id: nuevoId(), ts: ts - (x.hace || 0) * 60000, ...x.datos });
+    for (const r of registros) estado.registros.push({ id: nuevoId(), ...r });
     const alarmas = dictado.alarmas;
     dictado = null; textoDictado = '';
     guardar();
-    const duda = registro.temp != null && L.fiebreDudosa({ ts, ...registro }, estado.registros);
+    const duda = registros.some(r => r.temp != null && L.fiebreDudosa(r, estado.registros));
     brindis(avisoGuardado(duda ? 'Anotado. Revisa la temperatura y la fiebre' : elegidos.length === 1 ? 'Anotado' : `${elegidos.length} datos anotados`));
     if (alarmas.length) { pintarEnSitio(); pantallaElegir(); } else volver();
   }
