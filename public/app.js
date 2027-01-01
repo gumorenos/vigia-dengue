@@ -389,7 +389,7 @@
   }
 
   /* Consejos contra el mosquito, con lo que escribió el epidemiólogo en palabras simples. */
-  const MOSQUITO = '<p><strong>Cada semana</strong></p><ul><li>Vacía baldes, floreros y bebederos, y refriega por dentro las paredes antes de volver a llenarlos.</li><li>Bota esa agua en la tierra, no en el desagüe.</li><li>El mosquito pega sus huevos en las paredes: cambiar solo el agua no los quita.</li><li>Tapa bien los tanques con agua.</li><li>Bota o voltea lo que no sirve y puede juntar agua.</li><li>Limpia el patio y las canaletas.</li></ul><p><strong>Si alguien tiene dengue</strong></p><ul><li>Que no lo piquen en toda la enfermedad.</li><li>Él y su familia: repelente autorizado como dice el envase, ropa que cubra y mosquitero, también al descansar de día.</li></ul><a class="boton" href="laminas">Ver la lámina para imprimir</a>';
+  const MOSQUITO = '<p><strong>Cada semana</strong></p><ul><li>Vacía baldes, floreros y bebederos, y refriega por dentro las paredes antes de volver a llenarlos.</li><li>Bota esa agua en la tierra, no en el desagüe.</li><li>El mosquito pega sus huevos en las paredes: cambiar solo el agua no los quita.</li><li>Tapa bien los tanques con agua.</li><li>Bota o voltea lo que no sirve y puede juntar agua.</li><li>Limpia el patio y las canaletas.</li></ul><p><strong>Si alguien tiene dengue</strong></p><ul><li>Que no lo piquen en toda la enfermedad.</li><li>Él y su familia: repelente autorizado como dice el envase, ropa que cubra y mosquitero, también al descansar de día.</li></ul><a class="boton" href="laminas">Ver las láminas para imprimir</a>';
 
   function vistaInformacion() {
     const tema = (titulo, cuerpo) => `<details class="bloque"><summary>${titulo}</summary>${cuerpo}</details>`;
