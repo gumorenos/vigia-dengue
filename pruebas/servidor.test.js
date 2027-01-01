@@ -145,3 +145,11 @@ test('los intentos errados en una puerta no cierran las otras', async () => {
   assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, CLAVE)).estado, 200);
   await s.cerrar();
 });
+
+test('el freno cuenta el bloque IPv6 entero, igual que en los avisos', async () => {
+  const { conexion } = await import('../servidor/conexion.mjs');
+  const W = await import('../avisos/worker.mjs');
+  for (const ip of ['2001:db8:1:2::1', '2001:0db8:0001:0002:aaaa:bbbb:cccc:dddd', '190.0.0.1']) assert.strictEqual(conexion(ip), W.conexion(ip));
+  assert.strictEqual(conexion('2001:db8:1:2::1'), conexion('2001:db8:1:2:ffff::9'));
+  assert.strictEqual(conexion(null), '');
+});
