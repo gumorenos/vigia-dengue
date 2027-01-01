@@ -627,18 +627,16 @@
     const sub = urgente ? (porDato ? 'Por un dato que anotaste. No esperes tu cita.' : 'No esperes tu cita.')
       : !alarma && sinConfirmar ? 'Vuelve a medir más tarde.'
       : !alarma && s.fiebre.tipo === 'bajo' ? 'Todavía no pasó: ahora hay que cuidarse más.' : s.detalle;
-    /* La curva va en la franja de arriba. Si hay avisos, baja debajo de ellos
-       para que no queden escondidos. */
     const revisar = s.fiebre.tipo === 'revisar';
-    const hayAvisos = amarillo || meds.length || L.mencionaMetamizol(tomados) || orina || riesgo.length || alarma || revisar || graves.length || prov.length || antes.length || fase || !(dia >= 1) || dia > 10;
     const curva = V.curva(estado, ahora);
-    h += `<header class="titular hoy${alarma || urgente ? ' roja' : ''}" role="status">${marca(fechaHoy())}<h1>${dia >= 1 ? `Día ${dia}` : 'Hoy'}<br>${segunda}</h1><p>${esc(sub)}</p>${hayAvisos ? '' : curva}</header>`;
+    h += `<header class="titular hoy${alarma || urgente ? ' roja' : ''}" role="status">${marca(fechaHoy())}<h1>${dia >= 1 ? `Día ${dia}` : 'Hoy'}<br>${segunda}</h1><p>${esc(sub)}</p></header>`;
     const revisado = s.control.tipo === 'todo_no';
     const acciones = (s.nivel === 'rojo' ? boton('ver-alarma', 'Ver qué hacer', 'cta peligro lleno')
       : boton('empezar-control', revisado ? 'Revisar otra vez' : 'Revisar señales de alarma', 'cta principal'))
       + boton('elegir-signo', 'Tengo una señal de alarma', 'signo-alarma');
-    /* Con una alarma, qué hacer va pegado al titular. */
-    if (alarma) h += acciones;
+    /* Los botones de alarma van pegados al titular. Si un dato ya manda al
+       hospital, van después de los avisos, para no taparlos. */
+    if (!urgente) h += acciones;
     if (urgente && porDato && !sinOrina && !amarillo) h += verHospitales();
     h += bajoFranja();
     h += graves.map(a => `<div class="bloque rojo" role="alert"><h3>${esc(a.titulo)}</h3><p>${esc(a.texto)}</p><p class="nota">Falta que un médico apruebe esto. Fuente: ${esc(a.fuente)}.</p></div>`).join('');
@@ -665,14 +663,14 @@
     else if (orina) h += `<div class="bloque"><h3>Todavía no anotaste ninguna orina</h3><p>Si llevas 6 horas o más sin orinar, ve al hospital ahora.</p></div>`;
     if (riesgo.length) h += `<div class="bloque ambar"><h3>Ve a un centro de salud</h3><p>Anotaste ${esc(riesgo.join(', '))}. Por eso te deben ver y vigilar en un centro de salud, aunque no tengas señales de alarma.</p><p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa y guía de la OPS.</p></div>`;
 
-    if (hayAvisos) h += `<div class="tira">${curva}</div>`;
-    /* Días 3 a 7: el aviso va junto al botón de revisar. */
+    h += `<div class="tira">${curva}</div>`;
+    /* Días 3 a 7: se explica por qué hay que seguir vigilando. */
     const vigilar = !alarma && dia >= 3 && dia <= 7;
 
     h += s.control.tipo === 'dudas' ? `<div class="bloque ambar"><p>${esc(L.lineaControl(s.control))}</p></div>`
       : `<p class="control">${esc(L.lineaControl(s.control))}</p>`;
     if (revisado) h += `<p class="nota">Pueden aparecer después. Si te sientes peor, revisa otra vez o ve al hospital.</p>`;
-    if (!alarma) h += acciones;
+    if (urgente) h += acciones;
     /* Donde no cabe bajo la curva (celular bajo o letra grande), la explicación va aquí. */
     if (dia != null && (!vigilar || fase)) h += `<p class="nota nota-cuidado">Días 3 al 7: más cuidado, sobre todo si baja la fiebre. No son fijos: vigila siempre.</p>`;
     if (vigilar && !fase) h += `<div class="bloque ambar"><h3>Día ${dia}: vigila aunque se vaya la fiebre</h3><p>Lo más peligroso suele empezar cuando baja la fiebre, entre el día 3 y el 7. Que se vaya la fiebre no quiere decir que ya pasó el peligro.</p><p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa.</p></div>`;
