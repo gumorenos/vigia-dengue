@@ -19,7 +19,7 @@
   let aviso = '';
   let invitacion = null; // { nombre, codigo, vence }
   let porConfirmar = null;
-  let reloj = null, finReloj = 0;
+  let reloj = null, finReloj = 0, esperando = false;
   let actualizado = 0; // última vez que respondió el consultorio
   let servidor = null; // false: esta dirección no tiene la parte del consultorio
   let enAlarma = null; // quiénes ya estaban con aviso urgente
@@ -220,13 +220,20 @@
       <p class="nota">Procedimiento y umbral según la guía de los CDC. Pendiente de validación médica. Una prueba negativa no descarta dengue.</p>`;
   }
 
-  function pararReloj() { clearInterval(reloj); reloj = null; finReloj = 0; }
+  function pararReloj() { clearInterval(reloj); reloj = null; finReloj = 0; esperando = false; }
   function tic() {
     const caja = document.getElementById('reloj');
     if (!caja) return pararReloj();
     const s = Math.max(0, Math.ceil((finReloj - Date.now()) / 1000));
-    caja.textContent = s ? `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : 'Suelta el manguito';
-    if (!s) { pararReloj(); if (navigator.vibrate) navigator.vibrate([300, 150, 300]); }
+    /* «Suelta el manguito» se queda a la vista unos segundos. */
+    if (esperando && finReloj - Date.now() > (L.TORNIQUETE.espera * 60 - 5) * 1000) return;
+    const hora = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    if (s) { caja.textContent = esperando ? `Espera ${hora}` : hora; return; }
+    if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
+    if (esperando) { caja.textContent = 'Cuenta las petequias'; return pararReloj(); }
+    /* Segundo tiempo: la espera antes de contar empieza sola al soltar. */
+    esperando = true; finReloj = Date.now() + L.TORNIQUETE.espera * 60000;
+    caja.textContent = 'Suelta el manguito';
   }
 
   function pintar() {
