@@ -1231,7 +1231,7 @@
 
   /* Avisar a la familia (en prueba): sale desde el propio celular, que deja
      elegir a quién. La app no guarda ningún número ni envía nada sola. */
-  const textoFamilia = () => I ? I.traducir(L.AVISO_FAMILIA) : L.AVISO_FAMILIA;
+  const textoFamilia = () => I && I.actual() === 'en' ? I.traducir(L.AVISO_FAMILIA) : L.AVISO_FAMILIA;
   const avisarFamilia = () => !P.ACTIVO ? '' : `${navigator.share ? boton('avisar-familia', 'Avisar a mi familia')
     : `<a class="boton" href="https://wa.me/?text=${encodeURIComponent(textoFamilia())}" target="_blank" rel="noopener">Avisar a mi familia</a>`}<p class="nota">Tú eliges a quién y lo envías. No lleva nombre ni ubicación.</p>`;
 
