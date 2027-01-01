@@ -261,7 +261,7 @@
       falta: ['neutro', 'Falta anotar si tienes fiebre hoy', 'Anótalo aunque no tengas termómetro.'],
       con_fiebre: ['ambar', 'Tienes fiebre hoy', 'Sigue anotando y revisa las señales de alarma.'],
       revisar: ['ambar', 'Revisa la temperatura', fiebre.tipo === 'revisar' ? avisoFiebre(fiebre) : ''],
-      bajo: ['ambar', 'La fiebre bajó. Vigila de cerca', 'El peligro suele llegar cuando se va la fiebre.'],
+      bajo: ['ambar', 'Sin fiebre ahora. Vigila de cerca', 'El peligro suele llegar cuando se va la fiebre.'],
       despues: ['ambar', 'Sin fiebre hoy. Sigue vigilando', 'Ya tuviste fiebre. El peligro suele llegar cuando se va.'],
       sin_fiebre: ['neutro', 'Hoy anotaste que no tienes fiebre', 'Sigue revisando las señales de alarma.']
     };
