@@ -652,7 +652,7 @@
 
     /* Los avisos van antes de la curva, para que no queden escondidos. */
     if (amarillo) h += `<div class="bloque rojo" role="alert"><h3>Anotaste piel u ojos amarillos</h3><p>Ve al hospital ahora.</p><p class="nota">Falta que un médico apruebe esto.</p>${verHospitales()}</div>`;
-    if (meds.length) h += `<div class="bloque rojo"><h3>Revisa tus medicamentos hoy</h3><p>Anotaste ${esc(meds.join(', '))}. Con dengue no se deben tomar antiinflamatorios ni corticoides. Habla hoy con tu médico.</p></div>`;
+    if (meds.length) h += `<div class="bloque rojo"><h3>Revisa tus medicamentos hoy</h3><p>Anotaste ${esc(meds.join(', '))}. Con dengue no se deben tomar antiinflamatorios ni corticoides. Habla hoy con tu médico.</p><p>${L.NO_DEJAR_REMEDIO}</p></div>`;
     if (L.mencionaMetamizol(tomados)) h += `<div class="bloque rojo"><h3>Pregunta antes de tomar metamizol</h3><p>Anotaste metamizol (dipirona). Con dengue no se pone en inyección, y las pastillas solo si un médico te revisa.</p><p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa.</p></div>`;
     if (orinaAlerta) h += `<div class="bloque ${sinOrina ? 'rojo' : 'ambar'}"${sinOrina ? ' role="alert"' : ''}>${orina.tipo === 'cero'
       ? `<h3>Anotaste 0 mL de orina</h3><p>${orina.confirmado ? 'Llevas 6 horas o más sin orinar. Ve al hospital ahora.' : 'Si no has orinado en 6 horas o más, ve al hospital ahora.'}</p>`
@@ -706,7 +706,7 @@
     if (estado.vinculo) h += `<a class="bloque vinculado" href="#compartir">Compartiendo con ${esc(estado.vinculo.consultorio)}${estado.vinculo.pendiente ? ' · hay cambios sin enviar' : ''}</a>`;
     h += `<details class="bloque"><summary>Cuidados en casa</summary><ul>
       <li>Mejor toma suero oral, la cantidad que te diga tu médico.</li><li>El suero de sobre se prepara como dice el envase, sin añadirle nada. Lo que sobre se bota a las 24 horas.</li><li>Mientras estés despierto, revisa las señales de alarma cada 4 a 6 horas.</li><li>Tómate la temperatura 3 veces al día.</li><li>Anota lo que tomas, tu orina y tus remedios.</li><li>Que te vea un médico cada día.</li><li>Si tienes azúcar alta (diabetes), presión alta, mal del corazón o de los riñones, o estás embarazada, pregunta antes qué y cuánto tomar.</li><li>Descansa.</li><li>Paracetamol solo si tu médico te lo dijo.</li><li>Para la fiebre también ayudan los paños de agua tibia y la ropa delgada.</li>
-      <li>No tomes antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) ni corticoides (prednisona, dexametasona).</li><li>No tomes metamizol (dipirona) si un médico no te ha revisado.</li><li>Debes orinar al menos cada 6 horas. Si pasan 6 horas sin orinar, ve al hospital ahora.</li><li>Usa mosquitero, de día y de noche, y repelente; también tu familia.</li><li>Ve a tus citas de control.</li></ul>
+      <li>No tomes antiinflamatorios (aspirina, ibuprofeno, naproxeno, diclofenaco, ketorolaco, meloxicam) ni corticoides (prednisona, dexametasona).</li><li>No tomes metamizol (dipirona) si un médico no te ha revisado.</li><li>${L.NO_DEJAR_REMEDIO}</li><li>Debes orinar al menos cada 6 horas. Si pasan 6 horas sin orinar, ve al hospital ahora.</li><li>Usa mosquitero, de día y de noche, y repelente; también tu familia.</li><li>Ve a tus citas de control.</li></ul>
       <p class="nota">Con una sola señal de alarma, ve al hospital ya. No esperes a que confirmen que es dengue.</p><p class="nota">Falta que un médico apruebe esto.</p></details>`;
     return h;
   }
@@ -786,8 +786,11 @@
        <div class="pistas"><span aria-hidden="true">Desliza para ajustar</span>${boton('escribir', 'Escribir el número')}</div>
        <fieldset><legend>¿Tienes fiebre?</legend>${fichas('v-fiebre', [['si', 'Sí'], ['no', 'No']])}</fieldset>
        <fieldset><legend>¿Dónde la mediste? (si quieres)</legend>${fichas('v-donde', L.LUGARES_TEMP)}</fieldset>
+       <p class="nota">En la axila puede salir más baja que la real.</p>
+       <fieldset><legend>¿Tomaste algo para bajar la fiebre? (si quieres)</legend>${fichas('v-bajar', [['si', 'Sí'], ['no', 'No']])}</fieldset>
        ${cuandoCampo('v')}
-       <p class="nota">Paracetamol solo si tu médico te lo dijo. Con dengue no tomes ibuprofeno, aspirina ni otros antiinflamatorios.${P.ACTIVO ? ' ' + P.NOTA_REMEDIO : ''}</p>
+       <p class="nota">Paracetamol solo si tu médico te lo dijo. Con dengue no tomes ibuprofeno, aspirina ni otros antiinflamatorios.</p>
+       <p class="nota">${L.NO_DEJAR_REMEDIO}</p>
        <p class="nota">Falta que un médico apruebe esto.</p>`);
   }
 
@@ -902,8 +905,10 @@
       <div class="segmentos" role="group" aria-label="Qué ver">${Object.entries(pestanas).map(([k, [t]]) => `<button type="button" data-accion="pestana" data-valor="${k}" aria-pressed="${k === pestanaResumen}">${t}</button>`).join('')}</div>
       ${pestanas[pestanaResumen][1]()}
       <details class="bloque"><summary>Por confirmar con un médico</summary>
-        <p><strong>Flujo urinario de referencia.</strong> La cartilla usa 1 a 1,5 mL/kg/h en adultos. La NTS 211 del Minsa usa 0,5 a 1. En niños se usa como referencia de recuperación 1 en los grandes y 1,5 a 2 en los pequeños. La app muestra el número sin calificarlo.</p>
-        <p><strong>Signos que la norma suma y la cartilla no trae:</strong> acumulación de líquidos, hígado agrandado y hematocrito que sube.</p></details>`;
+        <p><strong>Orina de referencia.</strong> Un médico que revisó la app indicó usar la NTS 211 del Minsa: 0,5 a 1 mL/kg/h en adultos. En niños grandes, 1; en pequeños, 1,5 a 2.</p>
+        <p>Falta decidir qué decirte si sale menos. Por ahora la app muestra el número sin calificarlo.</p>
+        <p><strong>Esto lo revisa el personal de salud:</strong> líquido acumulado, hígado agrandado y hematocrito que sube.</p>
+        <p>Si la barriga se hincha de golpe o te cuesta respirar, ve al hospital.</p></details>`;
   }
 
   /* ---------- Más ---------- */
@@ -957,7 +962,8 @@
         ${largo('p-nombre', 'Nombre', f.nombre)}
         ${inicioChips(f.inicio)}
         <div class="dos">${texto('p-peso', 'Peso (kg)', f.peso, 'inputmode="decimal" autocomplete="off"')}${texto('p-edad', 'Edad (años)', f.edad, 'inputmode="numeric" autocomplete="off"')}</div>
-        ${texto('p-meses', 'Si tiene menos de 2 años: cuántos meses', f.edadMeses, 'inputmode="numeric" autocomplete="off"')}
+        ${campoFecha('p-nacimiento', 'Si tiene menos de 2 años: fecha de nacimiento', f.nacimiento)}
+        ${texto('p-meses', 'O cuántos meses tiene', f.edadMeses, 'inputmode="numeric" autocomplete="off"')}
         ${antecedentesCampos(f)}
         <p class="error" role="alert"></p><button class="principal fijo">Listo</button></form>`;
   }
@@ -969,7 +975,8 @@
         ${largo('p-nombre', 'Nombre', f.nombre)}
         ${inicioChips(f.inicio)}
         <div class="dos">${texto('p-peso', 'Peso (kg)', f.peso, 'inputmode="decimal" autocomplete="off"')}${texto('p-edad', 'Edad (años)', f.edad, 'inputmode="numeric" autocomplete="off"')}</div>
-        ${texto('p-meses', 'Si tiene menos de 2 años: cuántos meses', f.edadMeses, 'inputmode="numeric" autocomplete="off"')}
+        ${campoFecha('p-nacimiento', 'Si tiene menos de 2 años: fecha de nacimiento', f.nacimiento)}
+        ${texto('p-meses', 'O cuántos meses tiene', f.edadMeses, 'inputmode="numeric" autocomplete="off"')}
         ${antecedentesCampos(f)}
         ${texto('p-meta', 'Líquido al día en mL, solo si tu médico te dijo cuánto', f.metaLiquidos, 'inputmode="numeric" autocomplete="off"')}
         <div class="dos">${texto('p-talla', 'Talla (m)', f.talla, 'inputmode="decimal" autocomplete="off"')}${texto('p-telefono', 'Teléfono', f.telefono, 'type="tel" maxlength="20" autocomplete="off"')}</div>
@@ -1419,7 +1426,8 @@
       if (!Object.keys(r).length) throw new Error('Escribe la temperatura o marca si hay fiebre.');
       if (r.temp != null && !r.fiebre) throw new Error('Marca si tienes fiebre: Sí o No.');
       const donde = f.elements['v-donde'] ? f.elements['v-donde'].value : '';
-      const registro = { id: nuevoId(), ts: momento(f, 'v'), ...r, ...(donde && r.temp != null ? { donde } : {}) };
+      const bajar = f.elements['v-bajar'] ? f.elements['v-bajar'].value : '';
+      const registro = { id: nuevoId(), ts: momento(f, 'v'), ...r, ...(donde && r.temp != null ? { donde } : {}), ...(bajar ? { bajar } : {}) };
       const duda = L.fiebreDudosa(registro, estado.registros);
       anotar('registros', registro, duda ? 'Anotado. Revisa la temperatura y la fiebre' : 'Temperatura anotada');
     },
@@ -1500,6 +1508,13 @@
         if (inicio === null) throw new Error(REVISA_FECHA);
       }
       if (inicio && inicio > L.fechaLocal(Date.now())) throw new Error('Ese día todavía no llega. Elige otro.');
+      let nacimiento = a.nacimiento;
+      if (hay('p-nacimiento')) {
+        nacimiento = v('p-nacimiento') ? L.leerFecha(v('p-nacimiento')) : '';
+        if (nacimiento === null) throw new Error(REVISA_FECHA);
+        if (nacimiento && nacimiento > L.fechaLocal(Date.now())) throw new Error('Ese día todavía no llega. Elige otro.');
+        if (nacimiento && L.mesesCumplidos(nacimiento, Date.now()) > 1440) throw new Error(REVISA_FECHA);
+      }
       let edad = num('p-edad', a.edad, 'la edad', 0, 120, true);
       let edadMeses = num('p-meses', a.edadMeses, 'los meses', 0, 23, true);
       if (edadMeses != null) {
@@ -1518,6 +1533,7 @@
         otro: v('p-otro', a.otro).replace(/\s+/g, ' '), medicamentos: v('p-medicamentos', a.medicamentos),
         exposicion: a.exposicion
       };
+      if (nacimiento) estado.ficha = L.conEdad({ ...estado.ficha, nacimiento }, Date.now());
       guardar();
     },
     'f-lepto'(f) {

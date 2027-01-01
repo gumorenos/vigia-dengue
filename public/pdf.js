@@ -149,6 +149,9 @@
     });
     y += altoResumen + 6;
 
+    if (m.importante && m.importante.length) {
+      y += parrafo([{ texto: 'Lo importante:', negrita: true }, { texto: m.importante.join(' · ') }], MARGEN, y, UTIL, 9.5, { color: ROJO }) + 4;
+    }
     if (m.alarmas.length) {
       y += parrafo([{ texto: 'Signos de alarma anotados:', negrita: true }, { texto: m.alarmas.join(' · ') }], MARGEN, y, UTIL, 9.5, { color: ROJO }) + 4;
     }

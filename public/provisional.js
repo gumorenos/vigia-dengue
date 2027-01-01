@@ -100,7 +100,8 @@
     const despues = medidas.filter(r => r.ts > ultimaFiebre.ts);
     if (!despues.length) return { tipo: 'febril' };
     if (despues.length < 2) return { tipo: 'una_lectura' };
-    const remedio = L.porFecha(estado.remedios || []).filter(x => hasta(x) && puedeBajarFiebre(x.nombre)).pop();
+    /* También cuenta la toma de temperatura en la que marcó que había tomado algo. */
+    const remedio = L.porFecha([...(estado.remedios || []).filter(x => puedeBajarFiebre(x.nombre)), ...despues.filter(r => r.bajar === 'si')]).filter(hasta).pop();
     const conRemedio = !!remedio && remedio.ts > ultimaFiebre.ts;
     return { tipo: 'critica', conRemedio, horas: Math.max(0, Math.floor((ahora - (conRemedio ? remedio.ts : ultimaFiebre.ts)) / HORA)) };
   }
@@ -141,19 +142,35 @@
     return salida;
   }
 
+  /* Para el resumen del médico: horas sin fiebre, avisos que siguen y remedios. */
+  function destacados(estado, ahora) {
+    const salida = [];
+    const sumar = (tipo, texto) => salida.push({ tipo, texto });
+    const fecha = ts => `${L.fechaDMA(L.fechaLocal(ts))} ${L.horaLocal(ts)}`;
+    const f = fase(estado, ahora);
+    if (f && f.tipo === 'critica') sumar('fiebre', `${f.horas} h desde la última fiebre${f.conRemedio ? ' o remedio para la fiebre' : ''} anotada`);
+    else if (f && f.tipo === 'una_lectura') sumar('fiebre', 'Una sola toma sin fiebre: todavía no se cuentan las horas');
+    else if (f && f.tipo === 'sin_datos') sumar('fiebre', 'Tuvo fiebre y no hay temperatura anotada en las últimas 24 horas');
+    for (const a of avisos(estado, ahora).filter(a => a.nivel === 'rojo')) sumar('dato', a.titulo);
+    for (const a of anteriores(estado, ahora)) sumar('dato', `Antes, sin atención anotada: ${a.texto} (${fecha(a.ts)})`);
+    const r = remediosDelDia(estado, ahora);
+    if (r.lista.length) sumar('remedio', 'Remedios en las últimas 24 horas: ' + r.lista.map(x => `${x.nombre}${x.mg ? ` ${x.mg} mg` : ''}`).join(', ') + (r.mg ? `. Paracetamol: ${r.mg} mg${r.sinCantidad ? ', sin contar tomas sin cantidad' : ''}` : ''));
+    return salida;
+  }
+
   /* Cuando ya bajó la fiebre: qué pide la OPS antes de dar por superado el peligro. */
   const NOTA_ALTA = 'Que se vaya la fiebre no basta. Para dar de alta, la OPS pide, entre otras cosas, 48 horas sin fiebre y sin remedios para la fiebre. Lo decide tu médico.';
-  const NOTA_REMEDIO = 'Si ya tomas un remedio recetado, pregunta antes de dejarlo.';
   const SANGRADO_EXTRA = ' También sangre en la orina o heces negras.';
 
   if (ACTIVO) {
     const s = L.SIGNOS.find(x => x.id === 'sangrado');
     if (s && !s.ayuda.endsWith(SANGRADO_EXTRA)) s.ayuda += SANGRADO_EXTRA;
     /* El dictado pregunta por lo mismo que la ayuda. */
+    L.EXTRA_DESTACADOS.push(destacados);
     L.MENCIONES.push(['sangrado', /heces (muy )?negras|(popo|caca|deposicion(es)?) (muy )?negr[ao]s?/]);
   }
 
-  const api = { ACTIVO, CIFRAS, avisos, anteriores, fase, remediosDelDia, topeParacetamol, TOPE, graves, NOTA_ALTA, NOTA_REMEDIO, SANGRADO_EXTRA, FUENTES: { NTS, OPS, CDC, EPI } };
+  const api = { ACTIVO, CIFRAS, avisos, anteriores, fase, remediosDelDia, topeParacetamol, TOPE, graves, NOTA_ALTA, destacados, SANGRADO_EXTRA, FUENTES: { NTS, OPS, CDC, EPI } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Provisional = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -382,10 +382,18 @@ Su recomendación final: lanzar primero una versión beta en la que los datos so
 - Receta de suero casero, por el riesgo de medir mal.
 - El hematocrito por tendencia y los avisos graves que no se van solos, porque dependen de dos preguntas sin respuesta (4.4).
 
+**Después, solo en la prueba (01/01, tarde)**
+
+- «No dejes un remedio recetado sin preguntar a tu médico», también junto al aviso de antiinflamatorios (por la aspirina recetada).
+- La toma de temperatura pregunta si tomó algo para la fiebre; en la prueba, esa toma reinicia la cuenta de horas.
+- Nota: en la axila puede salir más baja que la real.
+- El recuadro «Por confirmar con un médico» ya usa la referencia de orina de la NTS 211 y deja para el personal de salud los signos que indicó.
+- Fecha de nacimiento para menores de 2 años; los meses se calculan solos. La fecha no se envía al panel del médico.
+- El resumen para el médico (texto y hoja) empieza con lo importante: avisos, remedios y, en la prueba, horas desde la última fiebre.
+
 **Sin hacer**
 
 - Separar emergencias de signos de alarma en dos pantallas: es un cambio de diseño por decidir.
-- Fecha de nacimiento en lactantes: la app ya pide los meses.
 - Lo de 4.4 y lo que necesita servidor, institución o abogado.
 
 ## Lo demás que espera una respuesta médica

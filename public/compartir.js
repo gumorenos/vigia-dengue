@@ -29,7 +29,8 @@
   }
 
   /* Lo que se envía: el paciente sin la llave del vínculo. */
-  const datosDe = p => { const { vinculo, ...resto } = D.limpiarPaciente(p); return resto; };
+  /* La fecha de nacimiento no se manda: basta con la edad ya calculada. */
+  const datosDe = p => { const { vinculo, ...resto } = D.limpiarPaciente(p); const { nacimiento, ...ficha } = resto.ficha; return { ...resto, ficha }; };
 
   /* Un consultorio de prueba: solo datos inventados. */
   const deprueba = () => !!(estado && estado.prueba);

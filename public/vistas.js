@@ -133,7 +133,7 @@
         const falta = L.senales(p).some(a => a.porRevisar && a.id === c.id);
         return { ...c, l: 'controles', t: `Preguntas de alarma: ${t}${falta ? ' (revisar: falta la señal en lo anotado)' : ''}` };
       }),
-      ...p.registros.map(r => ({ ...r, l: 'registros', t: [L.textoFiebre(r, p.registros), r.temp != null && `${r.temp} °C${L.lugarTemp(r)}`, r.pulso != null && `pulso ${r.pulso}`, r.llenado != null && `llenado ${r.llenado} s`, r.pas != null && `PA ${r.pas}/${r.pad}`].filter(Boolean).join(', ') })),
+      ...p.registros.map(r => ({ ...r, l: 'registros', t: [L.textoFiebre(r, p.registros), r.temp != null && `${r.temp} °C${L.lugarTemp(r)}${L.remedioTemp(r)}`, r.pulso != null && `pulso ${r.pulso}`, r.llenado != null && `llenado ${r.llenado} s`, r.pas != null && `PA ${r.pas}/${r.pad}`].filter(Boolean).join(', ') })),
       ...p.orina.map(o => ({ ...o, l: 'orina', t: `Orina: ${L.textoOrina(o)}` })),
       ...p.liquidos.map(x => ({ ...x, l: 'liquidos', t: x.noTolera ? 'No pudo tomar líquidos o los vomitó' : `Líquido: ${x.ml} mL${x.sro ? ' · suero oral' : ''}` })),
       ...(p.remedios || []).map(x => ({ ...x, l: 'remedios', t: `Remedio: ${x.nombre}${x.mg ? ` · ${x.mg} mg` : ''}` })),
@@ -228,7 +228,7 @@
 
     const resumen = [
       { titulo: 'Día de enfermedad', valor: dia >= 1 ? String(dia) : 'Sin fecha', detalle: fechaCorta(ahora) },
-      temp ? { titulo: 'Última temperatura', valor: `${temp.temp} °C`, detalle: cuandoPdf(temp.ts) + L.lugarTemp(temp) + (L.fiebreDudosa(temp, p.registros) ? ' · revisar fiebre' : ''), alerta: !!L.fiebreDudosa(temp, p.registros) } : { titulo: 'Última temperatura', valor: 'Sin anotar', detalle: '' },
+      temp ? { titulo: 'Última temperatura', valor: `${temp.temp} °C`, detalle: cuandoPdf(temp.ts) + L.lugarTemp(temp) + L.remedioTemp(temp) + (L.fiebreDudosa(temp, p.registros) ? ' · revisar fiebre' : ''), alerta: !!L.fiebreDudosa(temp, p.registros) } : { titulo: 'Última temperatura', valor: 'Sin anotar', detalle: '' },
       orina ? { titulo: 'Último flujo de orina', valor: flujo != null ? String(flujo) : L.textoOrina(orina), detalle: (flujo != null ? 'mL/kg/h · ' : '') + cuandoPdf(orina.ts) }
         : { titulo: 'Último flujo de orina', valor: 'Sin anotar', detalle: '' },
       cajaLab('Plaquetas', 'plt', miles),
@@ -298,6 +298,8 @@
         ...(L.hayFuturas(p, ahora) ? ['Ojo: hay anotaciones con una fecha que todavía no llega. Revísalas.'] : [])
       ],
       resumen,
+      /* Las señales de alarma ya van en su propio renglón. */
+      importante: L.destacados(p, ahora).filter(x => x.tipo !== 'alarma').map(x => x.texto),
       alarmas: alarmas.map(a => `${L.textoSenal(a)} (${cuandoPdf(a.ts)})`),
       dias: dias.map(d => `D${d} · ${fechaCorta(inicio.getTime() + (d - 1) * 86400000)}`),
       /* Los colores de cada día son los de la cartilla en papel. */

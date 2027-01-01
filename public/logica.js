@@ -176,6 +176,9 @@
     return A_EVITAR.filter(([, re]) => dicho(t, re)).map(([n]) => n);
   }
 
+  /* Lo pidió el médico que revisó la app: nada recetado se suspende sin consultar. */
+  const NO_DEJAR_REMEDIO = 'No dejes un remedio recetado sin preguntar a tu médico.';
+
   /* Metamizol (dipirona): la NTS 211 lo contraindica inyectable y en pastillas
      solo con evaluación médica. Falta que un médico apruebe esto. */
   const METAMIZOL = /metamizol|dipirona|antalgina|novalgina/;
@@ -413,6 +416,47 @@
   /* Dónde se midió la temperatura: opcional, no cambia ningún aviso. */
   const LUGARES_TEMP = [['axila', 'Axila'], ['boca', 'Boca'], ['oido', 'Oído'], ['frente', 'Frente']];
   const lugarTemp = r => { const l = LUGARES_TEMP.find(x => x[0] === r.donde); return l ? ` (${l[1].toLowerCase()})` : ''; };
+  /* Si antes de medir tomó algo para la fiebre, la cifra puede salir más baja. */
+  const remedioTemp = r => r.bajar === 'si' ? ', tomó algo para la fiebre' : r.bajar === 'no' ? ', sin remedio para la fiebre' : '';
+
+  /* Edad del bebé a partir de la fecha de nacimiento: meses cumplidos. */
+  function mesesCumplidos(nacimiento, ts) {
+    if (!fechaReal(nacimiento)) return null;
+    const [a1, m1, d1] = nacimiento.split('-').map(Number);
+    const [a2, m2, d2] = fechaLocal(ts).split('-').map(Number);
+    const meses = (a2 - a1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0);
+    return meses >= 0 ? meses : null;
+  }
+  /* Con fecha de nacimiento, la edad sale de ella y no de lo escrito a mano. */
+  function conEdad(ficha, ahora) {
+    const meses = mesesCumplidos(ficha.nacimiento, ahora);
+    if (meses == null) return ficha;
+    const { edadMeses, ...resto } = ficha;
+    return { ...resto, ...(meses < 24 ? { edadMeses: meses } : {}), edad: Math.floor(meses / 12) };
+  }
+
+  /* Lo que el médico debe ver primero. La versión de prueba suma lo suyo aquí. */
+  const EXTRA_DESTACADOS = [];
+  function destacados(estado, ahora) {
+    const f = estado.ficha || {};
+    const salida = [];
+    const sumar = (tipo, texto) => salida.push({ tipo, texto });
+    const alarmas = senales(estado);
+    if (alarmas.length) sumar('alarma', 'Señales de alarma anotadas: ' + [...new Set(alarmas.map(textoSenal))].join(', '));
+    const graves = {};
+    for (const g of datosGraves(estado, ahora)) if (ahora - g.ts < 24 * 3600000 && !(graves[g.id] && graves[g.id].ts > g.ts)) graves[g.id] = g;
+    for (const g of Object.values(graves).sort((a, b) => b.ts - a.ts)) {
+      const titulo = g.titulo.replace(/^Anotaste /, '');
+      sumar('dato', `${titulo.charAt(0).toUpperCase()}${titulo.slice(1)} (${fechaDMA(fechaLocal(g.ts))} ${horaLocal(g.ts)})`);
+    }
+    if (aclaraLaSangre(f)) sumar('remedio', 'Toma remedios que aclaran la sangre');
+    const tomados = [f.medicamentos, ...porFecha(estado.remedios || []).filter(x => yaPaso(x, ahora) && ahora - x.ts < 24 * 3600000).map(x => x.nombre)].join(', ');
+    const evitar = medicamentosAEvitar(tomados);
+    if (evitar.length) sumar('remedio', `Anotó ${evitar.join(', ')} (con dengue se evita)`);
+    if (mencionaMetamizol(tomados)) sumar('remedio', 'Anotó metamizol (dipirona)');
+    for (const extra of EXTRA_DESTACADOS) for (const x of extra(estado, ahora)) sumar(x.tipo, x.texto);
+    return salida;
+  }
   const textoEdad = f => f.edadMeses != null ? (f.edadMeses === 1 ? '1 mes' : `${f.edadMeses} meses`) : f.edad != null ? `${f.edad} años` : '';
 
   function resumenTexto(estado, ahora, opciones) {
@@ -437,6 +481,8 @@
     const sinIr = textoCitaVencida(estado, ahora);
     if (sinIr) L.push(sinIr);
     if (hayFuturas(estado, ahora)) L.push('Ojo: hay anotaciones con una fecha que todavía no llega. Revísalas.');
+    const importante = (opciones && opciones.destacados) || destacados(estado, ahora);
+    if (importante.length) L.push('', 'LO IMPORTANTE (según lo anotado)', ...importante.map(x => '* ' + x.texto));
     L.push('');
     const alarmas = senales(estado);
     L.push('Señales de alarma: ' + (alarmas.length ? '' : lineaControl(estadoControl(estado, ahora))));
@@ -452,7 +498,7 @@
     bloque('Atención en un servicio de salud', estado.atenciones || [], textoAtencion);
     bloque('Controles', estado.registros, r => [
       textoFiebre(r, estado.registros),
-      r.temp != null && `${r.temp} °C${lugarTemp(r)}`, r.pulso != null && `pulso ${r.pulso}`,
+      r.temp != null && `${r.temp} °C${lugarTemp(r)}${remedioTemp(r)}`, r.pulso != null && `pulso ${r.pulso}`,
       r.llenado != null && `llenado capilar ${r.llenado} s`,
       (r.pas != null && r.pad != null) && `PA ${r.pas}/${r.pad}`
     ].filter(Boolean).join(', '));
@@ -783,8 +829,9 @@
     const salida = [];
     const pasado = lista => porFecha(lista || []).filter(x => yaPaso(x, ahora));
     const sumar = (id, x, titulo) => salida.push({ id, ts: x.ts, titulo, dato: x });
-    const meses = (estado.ficha || {}).edadMeses;
     for (const r of pasado(estado.registros)) {
+      const nacimiento = (estado.ficha || {}).nacimiento;
+      const meses = nacimiento ? mesesCumplidos(nacimiento, r.ts) : (estado.ficha || {}).edadMeses;
       if (meses != null && meses < CIFRAS.lactanteMeses && r.temp != null && r.temp >= CIFRAS.fiebre) sumar('fiebre_lactante', r, `Bebé menor de 3 meses con ${String(r.temp).replace('.', ',')} °C`);
       if (r.pas != null && r.pad != null) {
         if (r.pas < CIFRAS.pasMinima && (edad == null || edad >= CIFRAS.adulto)) sumar('presion_baja', r, `Presión baja: ${r.pas}/${r.pad}`);
@@ -825,7 +872,7 @@
       .map(id => ({ id, nivel: 'rojo', titulo: porId.get(id).titulo, texto: TEXTOS_GRAVES[id][0], fuente: TEXTOS_GRAVES[id][1] }));
   }
 
-  const api = { aclaraLaSangre, LUGARES_TEMP, lugarTemp, textoEdad, CIFRAS, datosGraves, avisosGraves, textoAtencion, proximoControl, citaVencida, textoCitaVencida, yaPaso, hayFuturas, AVISO_FUTURAS, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
+  const api = { aclaraLaSangre, NO_DEJAR_REMEDIO, remedioTemp, mesesCumplidos, conEdad, destacados, EXTRA_DESTACADOS, LUGARES_TEMP, lugarTemp, textoEdad, CIFRAS, datosGraves, avisosGraves, textoAtencion, proximoControl, citaVencida, textoCitaVencida, yaPaso, hayFuturas, AVISO_FUTURAS, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

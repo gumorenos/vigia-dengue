@@ -21,7 +21,7 @@
      tiene la forma esperada se descarta. */
   const LIMPIAR = {
     registros: x => {
-      const r = sinVacios({ fiebre: uno(x.fiebre, ['si', 'no']), temp: num(x.temp), donde: uno(x.donde, L.LUGARES_TEMP.map(l => l[0])), pulso: num(x.pulso), llenado: num(x.llenado), pas: num(x.pas), pad: num(x.pad) });
+      const r = sinVacios({ fiebre: uno(x.fiebre, ['si', 'no']), temp: num(x.temp), donde: uno(x.donde, L.LUGARES_TEMP.map(l => l[0])), bajar: uno(x.bajar, ['si', 'no']), pulso: num(x.pulso), llenado: num(x.llenado), pas: num(x.pas), pad: num(x.pad) });
       if (r.pas == null || r.pad == null) { delete r.pas; delete r.pad; }
       return Object.keys(r).length ? r : null;
     },
@@ -62,6 +62,7 @@
         metaLiquidos: num(f.metaLiquidos) || null
       }
     };
+    if (L.fechaReal(f.nacimiento)) limpio.ficha = L.conEdad({ ...limpio.ficha, nacimiento: f.nacimiento }, Date.now());
     if (f.exposicion && typeof f.exposicion === 'object') {
       const e = { ts: num(f.exposicion.ts) || 0 };
       for (const q of L.PREGUNTAS_LEPTO) e[q.id] = f.exposicion[q.id] === 'si' || f.exposicion[q.id] === 'no' ? f.exposicion[q.id] : '';
@@ -161,7 +162,7 @@
     const agregar = (x, dato, valor, unidad) => { if (valor != null && valor !== '') datos.push({ ts: x.ts, dato, valor, unidad: unidad || '' }); };
     for (const r of p.registros) {
       agregar(r, 'Fiebre', r.fiebre ? (r.fiebre === 'si' ? 'Sí' : 'No') + (L.fiebreDudosa(r, p.registros) ? ' (revisar)' : '') : null);
-      agregar(r, 'Temperatura', r.temp, '°C'); agregar(r, 'Temperatura medida en', r.donde, ''); agregar(r, 'Pulso', r.pulso, 'por minuto'); agregar(r, 'Llenado capilar', r.llenado, 's');
+      agregar(r, 'Temperatura', r.temp, '°C'); agregar(r, 'Temperatura medida en', r.donde, ''); agregar(r, 'Tomó algo para la fiebre', r.bajar ? (r.bajar === 'si' ? 'Sí' : 'No') : null); agregar(r, 'Pulso', r.pulso, 'por minuto'); agregar(r, 'Llenado capilar', r.llenado, 's');
       agregar(r, 'Presión máxima', r.pas, 'mmHg'); agregar(r, 'Presión mínima', r.pad, 'mmHg');
     }
     for (const o of p.orina) {
@@ -240,6 +241,8 @@
      último de cada dato y lo de hoy, y después lo más reciente. */
   function enlaceWhatsApp(estado, ahora, opciones) {
     const url = t => 'https://wa.me/?text=' + encodeURIComponent(t);
+    /* Lo importante sale de todo lo anotado, aunque el mensaje se recorte. */
+    opciones = { ...opciones, destacados: L.destacados(estado, ahora) };
     const completo = L.resumenTexto(estado, ahora, opciones);
     if (url(completo).length <= 6000) return { url: url(completo), recortado: false };
     const unidades = [];
