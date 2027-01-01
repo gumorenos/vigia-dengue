@@ -159,7 +159,10 @@
     else if (f && f.tipo === 'una_lectura') sumar('fiebre', 'Una sola toma sin fiebre: todavía no se cuentan las horas');
     else if (f && f.tipo === 'sin_datos') sumar('fiebre', 'Tuvo fiebre y no hay temperatura anotada en las últimas 24 horas');
     for (const a of avisos(estado, ahora).filter(a => a.nivel === 'rojo')) sumar('dato', a.titulo);
-    for (const a of anteriores(estado, ahora)) sumar('dato', `Antes, sin atención anotada: ${a.texto} (${fecha(a.ts)})`);
+    /* Puede haber una atención anotada y que el aviso siga porque no se
+       volvieron a responder las preguntas: el resumen no debe decir que no la hubo. */
+    const huboAtencion = ts => (estado.atenciones || []).some(x => x.atendido === 'si' && x.ts >= ts && L.yaPaso(x, ahora));
+    for (const a of anteriores(estado, ahora)) sumar('dato', `Antes, ${huboAtencion(a.ts) ? 'con atención anotada y sin descartar señales de alarma' : 'sin atención anotada'}: ${a.texto} (${fecha(a.ts)})`);
     const htos = L.porFecha(estado.lab || []).filter(l => l.hto != null && L.yaPaso(l, ahora));
     const subida = htos.map((l, i) => hematocrito({ lab: htos.slice(0, i + 1) }, ahora)).filter(h => h && h.progresivo).pop();
     if (subida && subida.hto.ts > atendidoYRevisado(estado, ahora)) sumar('dato', `Hematocrito que sigue subiendo: de ${subida.antes.hto}% a ${subida.hto.hto}% (${fecha(subida.hto.ts)})`);
