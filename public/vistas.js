@@ -203,10 +203,15 @@
     const control = L.porFecha(p.controles).pop();
     const dudas = control ? L.SIGNOS.filter(s => control.respuestas[s.id] === 'nose').map(s => s.nombre) : [];
     const todoNo = control && L.SIGNOS.every(s => control.respuestas[s.id] === 'no');
-    /* "Ninguno" solo si de verdad respondió No a todas las preguntas. */
+    /* "Ninguno" solo si hoy respondió No a todas las preguntas y no queda una
+       temperatura o una fiebre por revisar. «Hoy», como en la pantalla de inicio. */
+    const viejo = todoNo && L.estadoControl(p, ahora).tipo !== 'todo_no';
+    const porRevisar = todoNo && (L.estadoFiebre(p, ahora).tipo === 'revisar' || !!(temp && L.fiebreDudosa(temp, p.registros)));
+    const respondioNo = todoNo ? `Respondió No a las ${L.SIGNOS.length} preguntas el ${cuandoPdf(control.ts)}` : '';
     const cajaAlarma = alarmas.length
       ? { titulo: 'Signos de alarma', valor: `Sí, ${alarmas.length}`, detalle: 'Ver la lista de abajo', alerta: true }
-      : todoNo ? { titulo: 'Signos de alarma', valor: 'Ninguno', detalle: `Respondió No a las ${L.SIGNOS.length} preguntas el ${cuandoPdf(control.ts)}` }
+      : viejo || porRevisar ? { titulo: 'Signos de alarma', valor: 'Por revisar', detalle: `${respondioNo}. ${viejo ? 'Falta revisarlas hoy.' : 'Revisa la temperatura y la fiebre.'}`, alerta: true }
+      : todoNo ? { titulo: 'Signos de alarma', valor: 'Ninguno', detalle: respondioNo }
       : dudas.length ? { titulo: 'Signos de alarma', valor: 'Con dudas', detalle: `${cuandoPdf(control.ts)}: ${dudas.join(', ').toLowerCase()}`, alerta: true }
       : { titulo: 'Signos de alarma', valor: 'Sin anotar', detalle: '' };
 

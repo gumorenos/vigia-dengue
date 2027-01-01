@@ -14,7 +14,8 @@ const etiquetas = t => dictar(t).items.map(i => i.etiqueta);
 
 test('0 mL no apaga el aviso de orina', () => {
   const e = con({ orina: [orina('a', 7, 200), orina('b', 1, 0), orina('c', 0, 0)] });
-  assert.equal(L.avisoOrina(e, ahora).tipo, 'atraso');
+  /* Con 7 h sin orina y un 0 mL anotado, se muestra el 0 mL con esas horas. */
+  assert.deepEqual(L.avisoOrina(e, ahora), { tipo: 'cero', horas: 7 });
   assert.equal(L.avisoOrina(con({ orina: [orina('a', 1, 0)] }), ahora).tipo, 'cero');
   assert.equal(L.avisoOrina(con({ orina: [orina('a', 3, 200), orina('b', 0, 0)] }), ahora).tipo, 'cero');
   assert.equal(L.avisoOrina(con({ orina: [orina('a', 3, 0), orina('b', 1, 200, 2)] }), ahora), null);
@@ -75,7 +76,7 @@ test('dictado: decimales, unidades y cantidades sin duplicar', () => {
   assert.deepEqual(etiquetas('oriné medio litro'), ['Orina 500 mL']);
   assert.deepEqual(etiquetas('tomé una botella de 500 ml'), ['Líquido 500 mL']);
   assert.deepEqual(etiquetas('tomé dos botellas de agua de 600 ml'), ['Líquido 1200 mL']);
-  assert.deepEqual(etiquetas('oriné hace 2 horas 200 ml'), []);
+  assert.deepEqual(etiquetas('oriné hace 2 horas 200 ml'), ['Orina 200 mL · hace 2 h']);
   assert.deepEqual(etiquetas('oriné 200 ml'), ['Orina 200 mL']);
   assert.deepEqual(etiquetas('oriné 300'), ['Orina 300 mL']);
   assert.deepEqual(etiquetas('oriné 5 ml'), ['Orina 5 mL']);
@@ -108,4 +109,60 @@ test('el código abre en iPhones antiguos: sin búsquedas hacia atrás', () => {
   for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.js'))) {
     assert.doesNotMatch(fs.readFileSync(path.join(dir, f), 'utf8'), /\(\?<[=!]/, f);
   }
+});
+
+test('«no tengo» y «sin antecedentes» no son un antecedente', () => {
+  for (const otro of ['no', 'No tengo', 'no tengo ninguna enfermedad', 'Sin antecedentes.', 'ninguno', 'no refiere', 'niega antecedentes', 'no, ninguno', 'n/a', '-', 'nada de nada']) {
+    assert.deepEqual(L.antecedentes({ otro }), [], otro);
+    assert.deepEqual(L.motivosRiesgo({ otro }), [], otro);
+  }
+  for (const otro of ['asma', 'no tengo bazo', 'sin un riñón', 'enfermedad renal', 'otra enfermedad']) assert.deepEqual(L.antecedentes({ otro }), [otro], otro);
+});
+
+test('dictado: orina roja se anota con su color', () => {
+  assert.deepEqual(etiquetas('orina roja'), ['Orina rojiza, sin medir']);
+  assert.deepEqual(etiquetas('oriné rojo'), ['Orina rojiza, sin medir']);
+  assert.deepEqual(etiquetas('oriné 300 ml de color rojizo'), ['Orina rojiza, 300 mL']);
+  assert.equal(dictar('mi orina está roja').items[0].datos.color, 'Rojizo');
+  assert.deepEqual(etiquetas('mi orina no es roja'), []);
+  assert.ok(dictar('mi orina no es roja').omitido);
+  assert.deepEqual(etiquetas('oriné 300, ojos rojos'), ['Orina 300 mL']);
+});
+
+test('dictado: «hace cinco horas» anota con la hora de cuando pasó', () => {
+  const d = dictar('tomé 200 ml hace cinco horas');
+  assert.deepEqual(d.items.map(i => [i.etiqueta, i.hace]), [['Líquido 200 mL · hace 5 h', 300]]);
+  assert.deepEqual(etiquetas('oriné hace media hora'), ['Orinó, sin medir · hace 30 min']);
+  assert.deepEqual(etiquetas('hace una hora y media oriné 250'), ['Orina 250 mL · hace 1 h 30 min']);
+  assert.deepEqual(etiquetas('temperatura 39 hace 2 horas'), ['Temperatura 39 °C · hace 2 h']);
+  /* Cuánto lleva no es cuándo se midió: no se propone con una hora inventada. */
+  assert.deepEqual(etiquetas('tengo 39 de fiebre hace 2 horas').filter(e => e.startsWith('Temperatura')), []);
+  assert.deepEqual(etiquetas('oriné hace rato 200 ml'), []);
+  assert.deepEqual(etiquetas('oriné a las 5 200 ml'), []);
+});
+
+test('dictado: plaquetas con el número delante', () => {
+  assert.deepEqual(etiquetas('140,000 plaquetas'), ['Plaquetas 140000']);
+  assert.deepEqual(etiquetas('140 mil de plaquetas'), ['Plaquetas 140000']);
+  assert.deepEqual(etiquetas('hematocrito 40 plaquetas 140000'), ['Plaquetas 140000', 'Hematocrito 40%']);
+});
+
+test('dictado: las sales de rehidratación cuentan como suero', () => {
+  assert.deepEqual(etiquetas('tomé 200 ml de sales de rehidratación'), ['Suero oral 200 mL']);
+  assert.deepEqual(etiquetas('tomé dos vasos de sales de rehidratación oral'), ['Suero oral 400 mL']);
+  assert.deepEqual(etiquetas('tomé 250 ml de SRO'), ['Suero oral 250 mL']);
+});
+
+test('marcas de remedios: en la ficha y dichas en el dictado', () => {
+  assert.deepEqual(L.medicamentosAEvitar('Dolocordralan forte'), ['diclofenaco']);
+  assert.deepEqual(L.medicamentosAEvitar('dolo neurobion'), ['diclofenaco']);
+  assert.deepEqual(L.medicamentosAEvitar('Doloral y Doloflam'), ['ibuprofeno']);
+  assert.deepEqual(L.medicamentosAEvitar('Mejoral'), ['aspirina']);
+  assert.deepEqual(L.medicamentosAEvitar('Mejoral antigripal'), []);
+  assert.deepEqual(L.medicamentosAEvitar('dolor al orinar'), []);
+  assert.deepEqual(dictar('me tomé un Apronax').remedios, { evitar: ['naproxeno'], metamizol: false });
+  assert.deepEqual(dictar('le di Doloral y antalgina').remedios, { evitar: ['ibuprofeno'], metamizol: true });
+  for (const frase of ['no tomé ibuprofeno', 'no he tomado nada de aspirina', 'soy alérgico a la aspirina', 'no debo tomar ibuprofeno'])
+    assert.deepEqual(dictar(frase).remedios, { evitar: [], metamizol: false }, frase);
+  assert.deepEqual(dictar('no tengo fiebre tomé ibuprofeno').remedios.evitar, ['ibuprofeno']);
 });
