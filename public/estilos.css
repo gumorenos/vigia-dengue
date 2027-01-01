@@ -161,6 +161,9 @@ button.renglon { background: none; font-weight: 400; }
 
 /* Formularios: renglones de lado a lado, como una ficha de papel */
 .entrada { display: flex; flex-direction: column; gap: 16px; }
+/* El campo de arriba y el encabezado ya separan: sin segunda raya. */
+.entrada > label + .bloque { border-top: 0; padding-top: 0; }
+.panel .titular + .bloque { border-top: 0; }
 #app > .entrada { flex: 1 0 auto; }
 label { display: flex; flex-direction: column; gap: 6px; font-size: 0.875rem; font-weight: 600; }
 .entrada label:not(.casilla):not(.ficha):not(.grande):not(.boton) { margin: 0 -20px; padding: 8px 20px 10px; border-bottom: 2px solid var(--borde); color: var(--acento); }
