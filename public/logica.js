@@ -193,10 +193,42 @@
      (reloj mal puesto o copia dañada) se conserva, pero no cuenta como dato de hoy. */
   const MARGEN_RELOJ = 10 * 60000;
   const yaPaso = (x, ahora) => x.ts <= ahora + MARGEN_RELOJ;
-  const LISTAS_ANOTADAS = ['registros', 'orina', 'lab', 'liquidos', 'remedios', 'atenciones', 'controles', 'alarmas'];
+  const LISTAS_ANOTADAS = ['registros', 'orina', 'lab', 'liquidos', 'vomitos', 'remedios', 'atenciones', 'controles', 'alarmas'];
   const hayFuturas = (estado, ahora) => LISTAS_ANOTADAS.some(k => (estado[k] || []).some(x => !yaPaso(x, ahora)));
   const AVISO_FUTURAS = 'Hay algo anotado con una fecha que todavía no llega. Revisa la fecha del celular y lo anotado.';
   const delDia = (lista, ahora) => porFecha(lista).filter(x => fechaLocal(x.ts) === fechaLocal(ahora));
+
+  /* La regla de los vómitos, la misma que dice la ayuda de la señal: 3 o más en
+     1 hora, o 4 o más en 6 horas. Se compara por minutos, como se ven en la
+     pantalla, y en el borde cuenta. Falta que un médico la apruebe así. */
+  const REGLA_VOMITOS = [{ veces: 3, horas: 1 }, { veces: 4, horas: 6 }];
+  const minuto = x => Math.floor(x.ts / 60000);
+  /* Cada vez que se empieza a cumplir la regla es un episodio: sale con la hora
+     del vómito que completó la cuenta. */
+  function episodiosDeVomitos(lista) {
+    const v = porFecha(lista || []);
+    const salida = [];
+    let antes = false;
+    v.forEach((x, i) => {
+      const hasta = v.slice(0, i + 1);
+      const regla = REGLA_VOMITOS.find(r => hasta.filter(y => minuto(x) - minuto(y) <= r.horas * 60).length >= r.veces);
+      if (regla && !antes) salida.push({ id: x.id, ts: x.ts, regla });
+      antes = !!regla;
+    });
+    return salida;
+  }
+  /* Cuántos hubo en las últimas horas y si con el último se cumple la regla. */
+  function vomitosRecientes(estado, ahora) {
+    const v = porFecha(estado.vomitos || []).filter(x => yaPaso(x, ahora));
+    const en = horas => v.filter(x => ahora - x.ts <= horas * 3600000).length;
+    return { hora: en(1), seis: en(6), dia: en(24) };
+  }
+  const reglaCumplida = (estado, id) => {
+    const v = porFecha(estado.vomitos || []);
+    const i = v.findIndex(x => x.id === id);
+    if (i < 0) return false;
+    return REGLA_VOMITOS.some(r => v.slice(0, i + 1).filter(y => minuto(v[i]) - minuto(y) <= r.horas * 60).length >= r.veces);
+  };
 
   /* Qué se sabe hoy de los signos de alarma. Solo "todo_no" permite decir que
      se respondió No a todo. */
@@ -210,9 +242,18 @@
       if (filas.some(a => a.signo === s.id && (a.control === c.id || a.ts === c.ts))) continue;
       sueltas.push({ id: c.id, ts: c.ts, signo: s.id, porRevisar: true });
     }
+    /* La cuenta de vómitos enciende la señal sola. No se guarda: si se borra un
+       vómito anotado de más, la señal se va con él. Si la persona ya la marcó
+       cerca de esa hora, no se repite. */
+    const marcadas = [...filas, ...sueltas].filter(a => a.signo === 'vomitos');
+    for (const e of episodiosDeVomitos(estado.vomitos)) {
+      if (marcadas.some(a => Math.abs(a.ts - e.ts) <= 6 * 3600000)) continue;
+      sueltas.push({ id: e.id, ts: e.ts, signo: 'vomitos', porConteo: e.regla });
+    }
     return sueltas.length ? porFecha([...filas, ...sueltas]) : filas;
   }
-  const textoSenal = a => nombreSigno(a.signo) + (a.porRevisar ? ' (revisar: falta la señal en lo anotado)' : '');
+  const textoSenal = a => nombreSigno(a.signo) + (a.porRevisar ? ' (revisar: falta la señal en lo anotado)' : '')
+    + (a.porConteo ? ` (por la cuenta: ${a.porConteo.veces} o más en ${a.porConteo.horas} h)` : '');
 
   function estadoControl(estado, ahora) {
     const alarmas = senales(estado);
@@ -451,6 +492,8 @@
       const titulo = g.titulo.replace(/^Anotaste /, '');
       sumar('dato', `${titulo.charAt(0).toUpperCase()}${titulo.slice(1)} (${fechaDMA(fechaLocal(g.ts))} ${horaLocal(g.ts)})`);
     }
+    const vom = vomitosRecientes(estado, ahora);
+    if (vom.dia) sumar('dato', `Vómitos anotados en las últimas 24 horas: ${vom.dia}`);
     if (aclaraLaSangre(f)) sumar('remedio', 'Toma remedios que aclaran la sangre');
     const tomados = [f.medicamentos, ...porFecha(estado.remedios || []).filter(x => yaPaso(x, ahora) && ahora - x.ts < 24 * 3600000).map(x => x.nombre)].join(', ');
     const evitar = medicamentosAEvitar(tomados);
@@ -522,6 +565,7 @@
         L.push(`- ${d >= 1 ? 'D' + d + ' ' : ''}${k.slice(8)}/${k.slice(5, 7)}: ${v.ml} mL${v.sro ? ` (${v.sro} mL de suero oral)` : ''}`);
       }
     }
+    bloque('Vómitos anotados', estado.vomitos || [], () => 'vómito');
     bloque('Remedios tomados', estado.remedios || [], x => `${x.nombre}${x.mg ? ` · ${x.mg} mg` : ''}`);
     bloque('No pudo tomar líquidos o los vomitó', liq.filter(x => x.noTolera), () => 'anotado');
     bloque('Laboratorio', estado.lab, l => [
@@ -562,7 +606,7 @@
   }
 
   function vacio() {
-    return { ejemplo: false, ficha: { nombre: '', edad: null, telefono: '', peso: null, talla: null, dm: false, hta: false, gestante: false, obesidad: false, riesgoSocial: false, ...Object.fromEntries(OTROS_RIESGOS.map(([clave]) => [clave, false])), otro: '', medicamentos: '', inicio: '', metaLiquidos: null }, registros: [], orina: [], lab: [], liquidos: [], remedios: [], atenciones: [], controles: [], alarmas: [], borrados: [] };
+    return { ejemplo: false, ficha: { nombre: '', edad: null, telefono: '', peso: null, talla: null, dm: false, hta: false, gestante: false, obesidad: false, riesgoSocial: false, ...Object.fromEntries(OTROS_RIESGOS.map(([clave]) => [clave, false])), otro: '', medicamentos: '', inicio: '', metaLiquidos: null }, registros: [], orina: [], lab: [], liquidos: [], vomitos: [], remedios: [], atenciones: [], controles: [], alarmas: [], borrados: [] };
   }
 
   /* ---------- Leptospirosis ----------
@@ -884,7 +928,7 @@
   const ayudaDeSigno = s => `${s.nombre}. ${s.ayuda || ''}`.trim();
   const textosDeVoz = () => [...SIGNOS.flatMap(s => [s.pregunta, ayudaDeSigno(s)]), TEXTOS_ALARMA.titulo, TEXTOS_ALARMA.aviso, ...SIGNOS.map(s => s.nombre), TEXTOS_ALARMA.sangrado];
 
-  const api = { TEXTOS_ALARMA, ayudaDeSigno, textosDeVoz, aclaraLaSangre, NO_DEJAR_REMEDIO, AVISO_FAMILIA, remedioTemp, mesesCumplidos, conEdad, destacados, EXTRA_DESTACADOS, LUGARES_TEMP, lugarTemp, textoEdad, CIFRAS, datosGraves, avisosGraves, textoAtencion, proximoControl, citaVencida, textoCitaVencida, yaPaso, hayFuturas, AVISO_FUTURAS, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete };
+  const api = { TEXTOS_ALARMA, ayudaDeSigno, textosDeVoz, aclaraLaSangre, NO_DEJAR_REMEDIO, AVISO_FAMILIA, remedioTemp, mesesCumplidos, conEdad, destacados, EXTRA_DESTACADOS, LUGARES_TEMP, lugarTemp, textoEdad, CIFRAS, datosGraves, avisosGraves, textoAtencion, proximoControl, citaVencida, textoCitaVencida, yaPaso, hayFuturas, AVISO_FUTURAS, SIGNOS, COLORES_ORINA, fechaDMA, formatoFecha, leerFecha, fechaLocal, horaLocal, fechaReal, diaEnfermedad, faseCartilla, flujoUrinario, numero, motivosRiesgo, antecedentes, medicamentosAEvitar, porFecha, senales, textoSenal, fiebreDudosa, textoFiebre, avisoFiebre, quitarSenal, estadoControl, estadoFiebre, estadoHoy, lineaControl, nombreSigno, resumenTexto, ejemplo, vacio, mencionaMetamizol, orinaPendiente, avisoOrina, esDeAlarma, quitarAnotacion, liquidosDelDia, textoOrina, PREGUNTAS_LEPTO, exposicionLepto, lineaLepto, ictericia, OTROS_RIESGOS, huboOrina, interpretarDictado, MENCIONES, TORNIQUETE, torniquete, REGLA_VOMITOS, episodiosDeVomitos, vomitosRecientes, reglaCumplida };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Logica = api;
 })(typeof window !== 'undefined' ? window : globalThis);

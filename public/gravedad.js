@@ -87,7 +87,7 @@
   }
 
   /* Un vaso anotado o un «no me atendieron» no dicen cómo sigue la persona. */
-  const DE_SALUD = ['registros', 'orina', 'lab', 'controles', 'alarmas'];
+  const DE_SALUD = ['registros', 'orina', 'lab', 'controles', 'alarmas', 'vomitos'];
   function ultimaAnotacion(estado, ahora, listas) {
     const tiempos = (listas || [...DE_SALUD, 'liquidos', 'atenciones']).flatMap(k => (estado[k] || []).filter(x => L.yaPaso(x, ahora)).map(x => x.ts));
     return tiempos.length ? Math.max(...tiempos) : null;

@@ -779,6 +779,8 @@
         ${liq.meta ? `<span class="barra" aria-hidden="true"><span style="width:${Math.min(100, liq.total / liq.meta * 100)}%"></span></span>` : ''}
         ${liq.cumplida ? '<small>Llegaste a la meta que indicó tu médico.</small>' : ''}</a>
       ${boton('vaso', '+ 1 vaso<small>200 mL</small>', 'apilado', 200)}</div>`;
+    h += `<div class="liquidos"><a href="#anotar-vomito" class="liq-dato"><span>Vómitos en 6 horas: <b>${L.vomitosRecientes(estado, ahora).seis}</b></span><small>Ver o borrar</small></a>
+      ${boton('vomito', '+ 1 vómito<small>ahora</small>', 'apilado')}</div>`;
     const veces = orinasDeHoy();
     if (veces) h += `<p class="nota">Orina anotada hoy: ${veces} ${veces === 1 ? 'vez' : 'veces'}.</p>`;
     if (!(dia > 10)) h += `<p class="nota">Cuida a tu casa desde ya: mosquitero de día y de noche, repelente para ti y tu familia, y sin agua estancada.</p>`;
@@ -947,6 +949,30 @@
         <p class="error" role="alert"></p><button>Guardar</button></form>
       <h2>Anotado hoy</h2>
       <div class="lista">${hoyL.length ? hoyL.map(x => `<div class="renglon"><span><strong>${x.noTolera ? 'No pude tomar o lo vomité' : `${x.ml} mL`}</strong><small>${L.horaLocal(x.ts)}${x.sro ? ' · suero oral' : ''}</small></span>${boton('borrar', 'Borrar', 'enlace', 'liquidos:' + x.id)}</div>`).join('') : '<p class="nota vacio">Nada todavía.</p>'}</div>`;
+  }
+
+  /* Los vómitos se anotan con un toque y la app lleva la cuenta. */
+  function vistaAnotarVomito() {
+    const ahora = Date.now();
+    const v = L.vomitosRecientes(estado, ahora);
+    const anotados = L.porFecha(estado.vomitos).reverse().slice(0, 30);
+    return `${barraAlta('Vómitos', `${esc(nombreDe(estado))} · en 6 horas: ${v.seis}`)}
+      ${boton('vomito', 'Vomitó ahora<small>Queda anotada la hora</small>', 'apilado alto')}
+      <p class="nota">Con 3 o más en 1 hora, o 4 o más en 6 horas, ve al hospital. Si no puedes retener líquidos, ve ya, sin esperar la cuenta.</p>
+      <p class="nota">Falta que un médico apruebe esto.</p>
+      <details class="hora"><summary>Anotar uno de antes</summary>
+        <form id="f-vomito" data-paciente="${estado.id}" class="entrada" novalidate>
+          ${campoFecha('m-fecha', 'Fecha')}${campo('m-hora', 'Hora', 'type="time"')}
+          <p class="error" role="alert"></p><button>Guardar</button></form></details>
+      <h2>Anotados</h2>
+      <div class="lista">${anotados.length ? anotados.map(x => `<div class="renglon"><span><strong>Vómito</strong><small>${cuando(x.ts)}</small></span>${boton('borrar', 'Borrar', 'enlace', 'vomitos:' + x.id)}</div>`).join('') : '<p class="nota vacio">Nada todavía.</p>'}</div>`;
+  }
+  /* Anota el vómito y, si con él se cumple la regla, muestra qué hacer. */
+  function anotarVomito(ts) {
+    const dato = { id: nuevoId(), ts };
+    anotar('vomitos', dato, 'Vómito anotado');
+    pintarEnSitio();
+    if (L.reglaCumplida(estado, dato.id)) pantallaAlarma();
   }
 
   function vistaAnotarLab() {
@@ -1347,8 +1373,9 @@
       <div class="tarjeta">${a.map(x => `<p><span class="nota">Señal anotada ${cuando(x.ts)}</span><br><strong data-leer>${L.nombreSigno(x.signo)}</strong></p>`).join('')}</div>
       ${a.some(x => x.signo === 'sangrado') ? `<p><strong data-leer>${L.TEXTOS_ALARMA.sangrado}</strong></p><p>Al llegar, di dónde sangra, cuánto y si sigue.</p>` : ''}
       ${a.some(x => x.porRevisar) ? '<p><strong>Revisa: respondiste Sí a una señal que no quedó en la lista.</strong></p>' : ''}
+      ${a.some(x => x.porConteo) ? '<p class="nota">La de los vómitos sale de lo que anotaste. Si anotaste uno de más, bórralo.</p>' + boton('ver-vomitos', 'Ver los vómitos anotados') : ''}
       ${porConfirmar === 'error-alarma' ? '<p><strong>Bórrala solo si no tienes esa señal. Si dudas, ve al hospital.</strong></p>' : ''}
-      <div class="columna">${llamar}${avisarFamilia()}${verHospitales()}${hospitalesCerca()}${boton('ver-resumen', 'Mostrar resumen al médico')}${boton('error-alarma', 'La marqué por error')}${boton('salir', 'Cerrar', 'enlace')}</div>
+      <div class="columna">${llamar}${avisarFamilia()}${verHospitales()}${hospitalesCerca()}${boton('ver-resumen', 'Mostrar resumen al médico')}${a.some(x => !x.porConteo) ? boton('error-alarma', 'La marqué por error') : ''}${boton('salir', 'Cerrar', 'enlace')}</div>
       ${camasMinsa()}
       ${avisoMedico()}${estado.vinculo ? '<p class="nota">Compartir no avisa a nadie al instante.</p>' : ''}`);
   }
@@ -1374,7 +1401,7 @@
   /* ---------- Navegación ---------- */
   const VISTAS = {
     hoy: vistaHoy, resumen: vistaResumen, mas: vistaMas,
-    'anotar-otros': vistaAnotarOtros, 'anotar-atencion': vistaAnotarAtencion, 'anotar-temp': vistaAnotarTemp, 'anotar-pulso': vistaAnotarPulso, 'anotar-orina': vistaAnotarOrina, 'anotar-liquido': vistaAnotarLiquido, 'anotar-remedio': vistaAnotarRemedio, 'anotar-lab': vistaAnotarLab,
+    'anotar-otros': vistaAnotarOtros, 'anotar-atencion': vistaAnotarAtencion, 'anotar-temp': vistaAnotarTemp, 'anotar-pulso': vistaAnotarPulso, 'anotar-orina': vistaAnotarOrina, 'anotar-liquido': vistaAnotarLiquido, 'anotar-vomito': vistaAnotarVomito, 'anotar-remedio': vistaAnotarRemedio, 'anotar-lab': vistaAnotarLab,
     compartir: vistaCompartir, informacion: vistaInformacion, hospitales: vistaHospitales, lepto: vistaLepto, reporte: vistaReporte, dictar: vistaDictar, empezar: vistaEmpezar, ficha: vistaFicha, pacientes: vistaPacientes, recordatorios: vistaRecordatorios, copia: vistaCopia, instalar: vistaInstalar, privacidad: vistaPrivacidad
   };
   const PRINCIPALES = ['hoy', 'resumen', 'mas'];
@@ -1576,6 +1603,10 @@
       const ml = leerNumero(f, 'q-ml', 'la cantidad', 10, 3000, true);
       if (ml === null) throw new Error('Anota la cantidad.');
       anotar('liquidos', conSuero({ id: nuevoId(), ts: momento(f, 'q'), ml }), `${ml} mL anotados`);
+    },
+    'f-vomito'(f) {
+      if (!f.elements['m-hora'].value) throw new Error('Anota la hora.');
+      anotarVomito(momento(f, 'm'));
     },
     'f-atencion'(f) {
       const atendido = f.elements['c-atendido'].value;
@@ -1915,7 +1946,7 @@
     },
     'error-alarma'() {
       if (!confirmar('error-alarma', pantallaAlarma)) return;
-      L.quitarSenal(estado, L.senales(estado).pop());
+      L.quitarSenal(estado, L.senales(estado).filter(x => !x.porConteo).pop());
       guardar(); pantallaAlarma();
     },
     async 'avisar-familia'() {
@@ -1923,6 +1954,7 @@
       catch (e) { if (e.name !== 'AbortError') brindis('No se pudo abrir. Llama a tu familia.'); }
     },
     'ver-resumen'() { cerrar(); ir('resumen'); },
+    'ver-vomitos'() { cerrar(); ir('anotar-vomito'); },
     'ver-hospitales'() { cerrar(); ir('hospitales'); },
     volver() { volver(); },
     'reintentar-guardar'() { if (guardarLibro()) brindis('Guardado'); pintarEnSitio(); },
@@ -1982,6 +2014,7 @@
       /* Desde Hoy no hay casilla de suero: se puede marcar en el aviso. */
       if (!enPantalla && guarda) avisoBajo.firstElementChild.insertAdjacentHTML('beforeend', '<button type="button" data-accion="fue-suero">Era suero oral</button>');
     },
+    vomito() { anotarVomito(Date.now()); },
     'fue-suero'() {
       const u = ultimoAnotado;
       const x = u && estado.id === u.paciente && estado.liquidos.find(l => l.id === u.id);

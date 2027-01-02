@@ -465,6 +465,11 @@
     'No entendí ningún dato. Prueba como en el ejemplo o usa los botones de Hoy.': 'I did not understand any data. Try it like the example or use the buttons on Today.', 'Escribe o di algo primero.': 'Type or say something first.', 'Marca al menos uno.': 'Check at least one.',
     
     // Alarmas
+    'Vómitos': 'Vomiting', 'Vómito': 'Vomit', 'Vómitos en 6 horas:': 'Vomits in 6 hours:', 'Ver o borrar': 'See or delete', '+ 1 vómito': '+ 1 vomit', 'ahora': 'now', 'Vómito anotado': 'Vomit logged',
+    'Vomitó ahora': 'Vomited now', 'Queda anotada la hora': 'The time is saved', 'Anotar uno de antes': 'Log an earlier one', 'Anota la hora.': 'Enter the time.', 'Vómitos (veces)': 'Vomiting (times)',
+    'Con 3 o más en 1 hora, o 4 o más en 6 horas, ve al hospital. Si no puedes retener líquidos, ve ya, sin esperar la cuenta.': 'With 3 or more in 1 hour, or 4 or more in 6 hours, go to hospital. If you cannot keep fluids down, go now, without waiting for the count.',
+    'La de los vómitos sale de lo que anotaste. Si anotaste uno de más, bórralo.': 'The vomiting sign comes from what you logged. If you logged one too many, delete it.',
+    'Ver los vómitos anotados': 'See the logged vomits',
     'Dolor fuerte de barriga': "Strong belly pain", 'Vómitos que no paran': "Vomiting that does not stop", 'Sangrado': 'Bleeding', 'Mucho sueño, inquietud o mal genio': "Very sleepy, restless or irritable", 'Mareo o desmayo': 'Dizziness or fainting', 'Cuesta respirar': "Hard to breathe", 'Orina muy poco': "Very little urine", 'Manos o pies fríos': "Cold hands or feet",
     '¿Te duele mucho la barriga, o el dolor no se quita?': 'Do you have belly pain that is strong or does not go away?', '¿Vomitas una y otra vez?': 'Are you vomiting again and again?', '¿Has tenido algún sangrado?': 'Have you had any bleeding?', '¿Tienes mucho sueño o estás muy decaído, inquieto o de mal genio?': 'Are you very sleepy, very weak, restless or irritable?', '¿Te has mareado o desmayado?': 'Have you felt dizzy or fainted?', '¿Te cuesta respirar?': 'Is it hard to breathe?', '¿Estás orinando muy poco?': 'Are you urinating very little?', '¿Tienes las manos o los pies fríos?': 'Are your hands or feet cold?',
     'No estoy seguro': 'Not sure', 'Volver a la pregunta anterior': 'Previous question', 'Salir sin guardar': 'Exit without saving', 'Con un solo Sí, la app te manda al hospital sin terminar las preguntas.': "With just one Yes, the app sends you to hospital without finishing the questions.",
@@ -509,6 +514,8 @@
 
   /* Frases con datos dentro. El orden importa: primero las más precisas. */
   const PATRONES = [
+    [/^(.+) · en 6 horas: (\d+)$/, (m, quien, n) => `${frase(quien)} · in 6 hours: ${n}`],
+    [/^(.+) \(por la cuenta: (\d+) o más en (\d+) h\)$/, (m, s, v, h) => `${frase(s)} (from the count: ${v} or more in ${h} h)`],
     [/^(.+) · hace (\d+ h(?: \d+ min)?|\d+ min)$/, (m, base, t) => `${frase(base)} · ${t} ago`],
     [/^Entendí (.+)\. Con dengue no se deben tomar antiinflamatorios ni corticoides\. Habla hoy con tu médico\.$/, (m, r) => `I understood ${lista(r, MEDICINAS)}. With dengue, anti-inflammatories and corticosteroids must not be taken. Talk to your doctor today.`],
     [/^Anotaste ([\d.]+) °C y no marcaste si tienes fiebre\. Revisa el dato\.$/, (m, t) => `You logged ${t} °C and did not mark whether you have a fever. Check the entry.`],

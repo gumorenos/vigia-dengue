@@ -35,6 +35,8 @@
       return Object.keys(r).length ? r : null;
     },
     liquidos: x => x.noTolera === true ? { ml: 0, noTolera: true } : num(x.ml) ? { ml: x.ml, ...(x.sro === true ? { sro: true } : {}) } : null,
+    /* Un vómito anotado es solo su hora. */
+    vomitos: () => ({}),
     remedios: x => texto(x.nombre, 80) ? { nombre: texto(x.nombre, 80), ...(num(x.mg) ? { mg: x.mg } : {}) } : null,
     atenciones: x => uno(x.atendido, ['si', 'no']) ? sinVacios({ atendido: x.atendido, donde: texto(x.donde, 120), indicaciones: texto(x.indicaciones, 500), proximo: L.fechaReal(x.proximo) ? x.proximo : '' }) : null,
     controles: x => {
@@ -173,6 +175,7 @@
       if (x.noTolera) agregar(x, 'No pudo tomar o vomitó', 'Sí', '');
       else agregar(x, x.sro ? 'Suero oral tomado' : 'Líquido tomado', x.ml, 'mL');
     }
+    for (const x of p.vomitos || []) agregar(x, 'Vómito', 'Sí', '');
     for (const x of p.remedios || []) agregar(x, 'Remedio tomado: ' + x.nombre, x.mg || '', x.mg ? 'mg' : '');
     for (const l of p.lab) {
       agregar(l, 'Hematocrito', l.hto, '%'); agregar(l, 'Leucocitos', l.leu, '/mm3'); agregar(l, 'Plaquetas', l.plt, '/mm3');

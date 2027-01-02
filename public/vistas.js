@@ -136,6 +136,7 @@
       ...p.registros.map(r => ({ ...r, l: 'registros', t: [L.textoFiebre(r, p.registros), r.temp != null && `${r.temp} °C${L.lugarTemp(r)}${L.remedioTemp(r)}`, r.pulso != null && `pulso ${r.pulso}`, r.llenado != null && `llenado ${r.llenado} s`, r.pas != null && `PA ${r.pas}/${r.pad}`].filter(Boolean).join(', ') })),
       ...p.orina.map(o => ({ ...o, l: 'orina', t: `Orina: ${L.textoOrina(o)}` })),
       ...p.liquidos.map(x => ({ ...x, l: 'liquidos', t: x.noTolera ? 'No pudo tomar líquidos o los vomitó' : `Líquido: ${x.ml} mL${x.sro ? ' · suero oral' : ''}` })),
+      ...(p.vomitos || []).map(x => ({ ...x, l: 'vomitos', t: 'Vómito' })),
       ...(p.remedios || []).map(x => ({ ...x, l: 'remedios', t: `Remedio: ${x.nombre}${x.mg ? ` · ${x.mg} mg` : ''}` })),
       ...p.lab.map(l => ({ ...l, l: 'lab', t: 'Análisis: ' + textoLab(l) })),
       ...(p.atenciones || []).map(a => ({ ...a, l: 'atenciones', t: L.textoAtencion(a) }))
@@ -176,6 +177,7 @@
         ...dia.filter(x => x.noTolera).map(x => `No toleró ${L.horaLocal(x.ts)}`)
       ]), x => x)}
       ${p.liquidos.some(x => x.sro) ? fila('De eso, suero oral (mL)', Q.map(dia => dia.some(x => x.sro) ? [{ ml: dia.reduce((s, x) => s + (x.sro ? x.ml : 0), 0) }] : []), x => x.ml) : ''}
+      ${(p.vomitos || []).length ? fila('Vómitos (veces)', porDia(p.vomitos).map(dia => dia.length ? [String(dia.length)] : []), x => x) : ''}
       ${(p.remedios || []).length ? fila('Remedios tomados', porDia(p.remedios), x => `${x.nombre}${x.mg ? ` ${x.mg} mg` : ''} ${L.horaLocal(x.ts)}`) : ''}
       ${fila('Signo de alarma', A, L.textoSenal)}
       ${fila('Hematocrito (%)', Lb, val('hto'))}${fila('Leucocitos', Lb, val('leu'))}${fila('Plaquetas', Lb, val('plt'))}
@@ -239,7 +241,7 @@
     /* Solo las columnas de los días con algo anotado; si son pocos, se completa
        hasta 5 para que la tabla no quede estirada. */
     const conDatos = new Set();
-    for (const lista of [p.registros, p.orina, p.liquidos, p.lab, alarmas, p.remedios || []]) for (const x of lista) {
+    for (const lista of [p.registros, p.orina, p.liquidos, p.lab, alarmas, p.vomitos || [], p.remedios || []]) for (const x of lista) {
       const d = L.diaEnfermedad(f.inicio, x.ts);
       if (d >= 1 && d <= 10) conDatos.add(d);
     }
@@ -267,6 +269,7 @@
         fila('Color de la orina', O, val('color')),
         ['Líquidos (mL)', Q.map(x => [...(x.some(y => !y.noTolera) ? [String(x.reduce((s, y) => s + y.ml, 0))] : []), ...x.filter(y => y.noTolera).map(y => `No toleró ${L.horaLocal(y.ts)}`)])],
         ...(p.liquidos.some(x => x.sro) ? [['De eso, suero oral (mL)', Q.map(x => x.some(y => y.sro) ? [String(x.reduce((s, y) => s + (y.sro ? y.ml : 0), 0))] : [])]] : []),
+        ...(p.vomitos && p.vomitos.length ? [['Vómitos (veces)', porDia(p.vomitos).map(x => x.length ? [String(x.length)] : [])]] : []),
         ...(p.remedios && p.remedios.length ? [fila('Remedios tomados', Rm, x => `${x.nombre}${x.mg ? ` ${x.mg} mg` : ''} ${L.horaLocal(x.ts)}`)] : []),
         fila('Signo de alarma', A, L.textoSenal)
       ]],
