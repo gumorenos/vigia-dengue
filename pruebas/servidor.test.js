@@ -22,7 +22,9 @@ async function levantar(opciones) {
     let x; try { x = JSON.parse(texto); } catch (e) { x = texto; }
     return { estado: r.status, x, cabeceras: r.headers };
   };
-  return { pedir, cerrar: () => new Promise(r => s.close(r)) };
+  /* Los pacientes los ve un médico con su cuenta; la clave del dueño solo la crea. */
+  const medico = (await pedir('POST', '/api/medico/cuentas', { nombre: 'Médica de prueba' }, CLAVE)).x.clave;
+  return { pedir, medico, cerrar: () => new Promise(r => { s.closeAllConnections(); s.close(r); }) };
 }
 const datos = { ficha: { nombre: 'Prueba', peso: 60 }, registros: [{ ts: 1000, temp: 38, fiebre: 'si', extra: '<script>' }], sobra: 'no debe quedar' };
 
@@ -30,13 +32,14 @@ test('el panel pide la clave', async () => {
   const s = await levantar();
   assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes')).estado, 401);
   assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, 'otra-clave-cualquiera')).estado, 401);
-  assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, CLAVE)).estado, 200);
+  assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, CLAVE)).estado, 403, 'el dueño no ve pacientes');
+  assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, s.medico)).estado, 200);
   await s.cerrar();
 });
 
 test('alta con código, consentimiento, envío y retiro', async () => {
   const s = await levantar();
-  const alta = (await s.pedir('POST', '/api/medico/pacientes', { nombre: 'Paciente de prueba' }, CLAVE)).x;
+  const alta = (await s.pedir('POST', '/api/medico/pacientes', { nombre: 'Paciente de prueba' }, s.medico)).x;
   assert.match(alta.codigo, /^[A-Z2-9]{8}$/);
   assert.strictEqual((await s.pedir('POST', '/api/invitacion', { codigo: alta.codigo })).estado, 200);
   assert.strictEqual((await s.pedir('POST', '/api/vincular', { codigo: alta.codigo, datos })).estado, 400, 'sin aceptar no se vincula');
@@ -44,7 +47,7 @@ test('alta con código, consentimiento, envío y retiro', async () => {
   assert.ok(v.token.length > 30);
   assert.strictEqual((await s.pedir('POST', '/api/vincular', { codigo: alta.codigo, acepta: true, datos })).estado, 404, 'el código sirve una vez');
 
-  let lista = (await s.pedir('GET', '/api/medico/pacientes', null, CLAVE)).x.pacientes;
+  let lista = (await s.pedir('GET', '/api/medico/pacientes', null, s.medico)).x.pacientes;
   assert.strictEqual(lista[0].datos.registros[0].temp, 38);
   assert.strictEqual(lista[0].datos.registros[0].extra, undefined);
   assert.strictEqual(lista[0].datos.sobra, undefined);
@@ -52,7 +55,7 @@ test('alta con código, consentimiento, envío y retiro', async () => {
 
   assert.strictEqual((await s.pedir('PUT', '/api/mi', { datos }, v.token)).estado, 200);
   assert.strictEqual((await s.pedir('DELETE', '/api/mi', null, v.token)).estado, 200);
-  lista = (await s.pedir('GET', '/api/medico/pacientes', null, CLAVE)).x.pacientes;
+  lista = (await s.pedir('GET', '/api/medico/pacientes', null, s.medico)).x.pacientes;
   assert.strictEqual(lista[0].datos, null, 'retirar el permiso borra los datos');
   assert.strictEqual((await s.pedir('PUT', '/api/mi', { datos }, v.token)).estado, 401);
   await s.cerrar();
@@ -61,16 +64,16 @@ test('alta con código, consentimiento, envío y retiro', async () => {
 test('cerrar seguimiento, borrar y códigos vencidos', async () => {
   let t = Date.now();
   const s = await levantar({ ahora: () => t });
-  const a = (await s.pedir('POST', '/api/medico/pacientes', { nombre: 'A' }, CLAVE)).x;
+  const a = (await s.pedir('POST', '/api/medico/pacientes', { nombre: 'A' }, s.medico)).x;
   t += 25 * 3600000;
   assert.strictEqual((await s.pedir('POST', '/api/invitacion', { codigo: a.codigo })).estado, 404);
-  const b = (await s.pedir('POST', `/api/medico/pacientes/${a.id}/codigo`, null, CLAVE)).x;
+  const b = (await s.pedir('POST', `/api/medico/pacientes/${a.id}/codigo`, null, s.medico)).x;
   const v = (await s.pedir('POST', '/api/vincular', { codigo: b.codigo, acepta: true, datos })).x;
-  assert.strictEqual((await s.pedir('POST', `/api/medico/pacientes/${a.id}/cerrar`, null, CLAVE)).estado, 200);
+  assert.strictEqual((await s.pedir('POST', `/api/medico/pacientes/${a.id}/cerrar`, null, s.medico)).estado, 200);
   assert.strictEqual((await s.pedir('PUT', '/api/mi', { datos }, v.token)).estado, 401);
-  assert.ok((await s.pedir('GET', '/api/medico/pacientes', null, CLAVE)).x.pacientes[0].cerrado);
-  assert.strictEqual((await s.pedir('DELETE', `/api/medico/pacientes/${a.id}`, null, CLAVE)).estado, 200);
-  assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, CLAVE)).x.pacientes.length, 0);
+  assert.ok((await s.pedir('GET', '/api/medico/pacientes', null, s.medico)).x.pacientes[0].cerrado);
+  assert.strictEqual((await s.pedir('DELETE', `/api/medico/pacientes/${a.id}`, null, s.medico)).estado, 200);
+  assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, s.medico)).x.pacientes.length, 0);
   await s.cerrar();
 });
 
@@ -105,28 +108,28 @@ test('el archivo de datos queda cifrado', () => {
 
 test('prueba del torniquete', async () => {
   const s = await levantar();
-  const a = (await s.pedir('POST', '/api/medico/pacientes', { nombre: 'T' }, CLAVE)).x;
+  const a = (await s.pedir('POST', '/api/medico/pacientes', { nombre: 'T' }, s.medico)).x;
   const ruta = `/api/medico/pacientes/${a.id}/torniquete`;
-  assert.strictEqual((await s.pedir('POST', ruta, { pas: 80, pad: 90, petequias: 3 }, CLAVE)).estado, 400);
-  assert.strictEqual((await s.pedir('POST', ruta, { pas: 100, pad: 70, petequias: 9 }, CLAVE)).x.positiva, false);
-  const t = (await s.pedir('POST', ruta, { pas: 100, pad: 70, petequias: 10 }, CLAVE)).x;
+  assert.strictEqual((await s.pedir('POST', ruta, { pas: 80, pad: 90, petequias: 3 }, s.medico)).estado, 400);
+  assert.strictEqual((await s.pedir('POST', ruta, { pas: 100, pad: 70, petequias: 9 }, s.medico)).x.positiva, false);
+  const t = (await s.pedir('POST', ruta, { pas: 100, pad: 70, petequias: 10 }, s.medico)).x;
   assert.deepStrictEqual([t.presion, t.positiva], [85, true]);
-  assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, CLAVE)).x.pacientes[0].torniquetes.length, 2);
+  assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, s.medico)).x.pacientes[0].torniquetes.length, 2);
   await s.cerrar();
 });
 
 test('un envío vacío no borra, y un paciente cerrado no recibe códigos ni pruebas', async () => {
   const s = await levantar();
-  const a = (await s.pedir('POST', '/api/medico/pacientes', { nombre: 'Alta de prueba' }, CLAVE)).x;
+  const a = (await s.pedir('POST', '/api/medico/pacientes', { nombre: 'Alta de prueba' }, s.medico)).x;
   assert.strictEqual((await s.pedir('POST', '/api/invitacion', { codigo: a.codigo })).x.nombre, 'Alta de prueba');
   assert.strictEqual((await s.pedir('POST', '/api/vincular', { codigo: a.codigo, acepta: true })).estado, 400);
   const v = (await s.pedir('POST', '/api/vincular', { codigo: a.codigo, acepta: true, datos })).x;
   assert.ok(v.token, 'el envío sin datos no gastó el código');
   for (const cuerpo of [{}, { datos: {} }, { datos: 'x' }]) assert.strictEqual((await s.pedir('PUT', '/api/mi', cuerpo, v.token)).estado, 400);
-  assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, CLAVE)).x.pacientes[0].datos.registros.length, 1);
-  await s.pedir('POST', `/api/medico/pacientes/${a.id}/cerrar`, null, CLAVE);
-  assert.strictEqual((await s.pedir('POST', `/api/medico/pacientes/${a.id}/codigo`, null, CLAVE)).estado, 409);
-  assert.strictEqual((await s.pedir('POST', `/api/medico/pacientes/${a.id}/torniquete`, { pas: 100, pad: 70, petequias: 1 }, CLAVE)).estado, 409);
+  assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, s.medico)).x.pacientes[0].datos.registros.length, 1);
+  await s.pedir('POST', `/api/medico/pacientes/${a.id}/cerrar`, null, s.medico);
+  assert.strictEqual((await s.pedir('POST', `/api/medico/pacientes/${a.id}/codigo`, null, s.medico)).estado, 409);
+  assert.strictEqual((await s.pedir('POST', `/api/medico/pacientes/${a.id}/torniquete`, { pas: 100, pad: 70, petequias: 1 }, s.medico)).estado, 409);
   await s.cerrar();
 });
 
@@ -142,7 +145,7 @@ test('los intentos errados en una puerta no cierran las otras', async () => {
   const s = await levantar();
   for (let i = 0; i < 21; i++) await s.pedir('PUT', '/api/mi', { datos }, 'llave-inventada-0123456789');
   assert.strictEqual((await s.pedir('PUT', '/api/mi', { datos }, 'llave-inventada-0123456789')).estado, 429);
-  assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, CLAVE)).estado, 200);
+  assert.strictEqual((await s.pedir('GET', '/api/medico/pacientes', null, s.medico)).estado, 200);
   await s.cerrar();
 });
 

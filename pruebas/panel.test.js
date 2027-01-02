@@ -58,8 +58,10 @@ test('dar por resueltos los avisos no incluye los que llegaron sin mostrarse', a
 
   const formulario = { id: 'f-resolver', dataset: { paciente: 'p1', claves: guardado }, elements: { nota: { value: 'Lo evalué' } }, querySelector: () => ({ textContent: '', isConnected: true }) };
   await oyentes.submit({ preventDefault: () => {}, target: formulario });
-  assert.strictEqual(enviado.length, 1);
-  assert.strictEqual(enviado[0].ruta, 'api/medico/pacientes/p1/resolver');
-  assert.ok(enviado[0].cuerpo.claves.some(k => k.includes('al1')));
-  assert.ok(!enviado[0].cuerpo.claves.some(k => k.includes('al2')), 'la señal nueva sigue pendiente');
+  assert.strictEqual(enviado.filter(x => x.ruta === 'api/medico/pacientes/p1/visto').length, 1, 'abrir la ficha queda anotado una vez');
+  const resueltas = enviado.filter(x => !x.ruta.endsWith('/visto'));
+  assert.strictEqual(resueltas.length, 1);
+  assert.strictEqual(resueltas[0].ruta, 'api/medico/pacientes/p1/resolver');
+  assert.ok(resueltas[0].cuerpo.claves.some(k => k.includes('al1')));
+  assert.ok(!resueltas[0].cuerpo.claves.some(k => k.includes('al2')), 'la señal nueva sigue pendiente');
 });

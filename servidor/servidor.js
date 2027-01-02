@@ -2,8 +2,7 @@
 /* Servidor de pruebas de la fase 2: entrega la app y recibe lo que cada paciente
    decide compartir con su médico. Sin dependencias.
 
-   No está listo para datos reales: no trae HTTPS ni cuentas por médico (hay una
-   sola clave de consultorio). Ver README. */
+   No está listo para datos reales: no trae HTTPS. Ver README. */
 'use strict';
 const http = require('http');
 const fs = require('fs');
@@ -99,7 +98,7 @@ function principal() {
   crear({ claveMedico, almacen, prueba: demo, consultorio: process.env.VIGIA_CONSULTORIO || undefined }).listen(puerto, host, () => {
     console.log(`App:            http://localhost:${puerto}/`);
     console.log(`Panel médico:   http://localhost:${puerto}/medico`);
-    if (demo) console.log(`Clave del panel (solo esta sesión): ${claveMedico}\nModo demostración: datos inventados, nada se guarda.`);
+    if (demo) console.log(`Clave del dueño (solo esta sesión): ${claveMedico}\nCon ella se crean las cuentas de los médicos, que son las que ven pacientes.\nModo demostración: datos inventados, nada se guarda.`);
     if (host !== '127.0.0.1') console.log('Aviso: sin HTTPS. No uses datos reales en una red.');
   });
 }

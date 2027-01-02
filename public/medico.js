@@ -14,6 +14,11 @@
   };
 
   let clave = sesion() || '';
+  let yo = null; // { rol: 'medico' | 'dueno', nombre }
+  let cuentas = null, registro = []; // solo con la clave del dueño
+  let claveNueva = null; // { nombre, clave }: se muestra una sola vez
+  const dueno = () => !!yo && yo.rol === 'dueno';
+  const listo = () => dueno() ? !!cuentas : !!pacientes;
   let pacientes = null;
   let consultorio = '';
   let aviso = '';
@@ -61,23 +66,26 @@
   /* Una respuesta que llega tarde no pisa a otra pedida después. */
   let pedidos = 0, aplicado = 0;
   async function cargar() {
-    const yo = ++pedidos;
+    const turno = ++pedidos;
     try {
-      const r = await pedir('GET', 'pacientes');
-      if (yo <= aplicado) return !!pacientes;
-      aplicado = yo;
-      pacientes = r.pacientes; consultorio = r.consultorio; aviso = ''; actualizado = Date.now();
+      if (!yo && !muestra) { const quien = await pedir('GET', 'yo'); if (turno > aplicado) yo = quien; }
+      const r = await pedir('GET', dueno() ? 'cuentas' : 'pacientes');
+      if (turno <= aplicado) return listo();
+      aplicado = turno;
+      aviso = ''; actualizado = Date.now();
+      if (dueno()) { cuentas = r.cuentas; registro = r.registro; return true; }
+      pacientes = r.pacientes; consultorio = r.consultorio;
       revisarAlarmas();
       return true;
     } catch (e) {
-      if (yo <= aplicado) return !!pacientes;
-      aplicado = yo;
+      if (turno <= aplicado) return listo();
+      aplicado = turno;
       if (e.estado === 401) { salir(); aviso = e.message; }
       else aviso = e.message;
       return false;
     }
   }
-  function salir() { aplicado = pedidos; muestra = null; clave = ''; pacientes = null; invitacion = null; actualizado = 0; sesion(null); enAlarma = null; document.title = titulo; }
+  function salir() { aplicado = pedidos; muestra = null; clave = ''; yo = null; cuentas = null; registro = []; claveNueva = null; pacientes = null; invitacion = null; actualizado = 0; sesion(null); enAlarma = null; document.title = titulo; }
 
   /* Siempre se ve de cuándo es lo que está en pantalla. */
   const frescura = () => aviso
@@ -114,9 +122,9 @@
     return `<header class="titular"><h1>Panel del médico</h1><p>${version()}</p></header>
       ${entradaMuestra()}
       <form id="f-entrar" class="entrada" novalidate>
-        ${campo('clave', 'Clave del consultorio', 'type="password" autocomplete="current-password"')}
+        ${campo('clave', 'Tu clave', 'type="password" autocomplete="current-password"')}
         <p class="error" role="alert">${esc(aviso)}</p><button class="${hayMuestra() ? '' : 'principal'}">Entrar</button>
-        <p class="nota">Con datos de pacientes reales: no compartas la clave y úsalos solo para atenderlos.</p></form>`;
+        <p class="nota">Cada médico tiene la suya. No la compartas: el panel anota quién entra y qué abre. Usa los datos solo para atender.</p></form>`;
   }
 
   function vistaLista(historial) {
@@ -143,6 +151,28 @@
       ${!lista.length ? `<p class="nota vacio">${historial ? 'Nada en el historial.' : 'Todavía no hay pacientes.'}</p>`
         : historial ? `<div class="lista">${lista.map(fila).join('')}</div>` : grupos}
       ${boton('salir', muestra ? 'Salir de la muestra' : 'Cerrar sesión', 'enlace')}`;
+  }
+
+  /* ---------- Con la clave del dueño: cuentas y registro ---------- */
+  function vistaDueno() {
+    const activas = cuentas.filter(c => !c.baja);
+    const fila = c => `<div class="renglon"><span><strong>${esc(c.nombre)}</strong><small>Creada ${cuando(c.creada)}</small></span></div>
+      <div class="fila">${boton('claveNueva', porConfirmar === 'clave' + c.id ? 'Sí, cambiar' : 'Clave nueva', '', c.id)}${boton('anular', porConfirmar === 'anular' + c.id ? 'Sí, anular' : 'Anular', 'peligro', c.id)}</div>`;
+    return `<header class="titular"><h1>Cuentas del panel</h1><p>Clave del dueño</p></header>
+      ${frescura()}
+      <p class="nota">Con esta clave se crean y anulan las cuentas. No se ven pacientes: para eso, entra con la clave de un médico.</p>
+      ${claveNueva ? `<div class="bloque ambar"><h2>Clave de ${esc(claveNueva.nombre)}</h2>
+        <p>Entrégasela solo a esa persona. Se muestra una sola vez.</p>
+        <input id="clave-nueva" readonly aria-label="Clave nueva" value="${esc(claveNueva.clave)}">
+        <div class="fila">${boton('copiarClave', 'Copiar', 'principal')}${boton('listoClave', 'Ya la guardé')}</div></div>` : ''}
+      <form id="f-cuenta" class="entrada" novalidate>
+        ${campo('medico', 'Nombre del médico', 'maxlength="80" autocomplete="off"')}
+        <p class="error" role="alert"></p><button class="principal">Crear cuenta</button></form>
+      <h2>Médicos con cuenta (${activas.length})</h2>
+      ${activas.length ? `<div class="lista">${activas.map(fila).join('')}</div>` : '<p class="nota vacio">Todavía no hay cuentas.</p>'}
+      <h2>Quién entró y qué abrió</h2>
+      ${registro.length ? `<div class="lista">${registro.map(x => `<div class="renglon"><span><strong>${esc(x.quien)} ${esc(x.accion)}</strong><small>${cuando(x.ts)}${x.sobre ? ' · ' + esc(x.sobre) : ''}</small></span></div>`).join('')}</div>` : '<p class="nota vacio">Nada todavía.</p>'}
+      ${boton('actualizar', 'Actualizar')} ${boton('salir', 'Cerrar sesión', 'enlace')}`;
   }
 
   function codigoQR() {
@@ -176,7 +206,8 @@
     const volver = `<a class="boton enlace" href="#${p.cerrado ? 'historial' : ''}">← ${p.cerrado ? 'Historial' : 'Pacientes'}</a>`;
     const cabeza = `${volver}<header class="titular"><h1>${esc(p.nombre)}</h1>
       <p>${sello(p, s)}</p><p>${ultimaInfo(s)}${s.atrasado && d ? ' · sin datos de salud al día' : ''}</p></header>
-      ${muestra ? '' : frescura()}${otroNombre(p)}`;
+      ${muestra ? '' : frescura()}${otroNombre(p)}
+      ${muestra || !p.borraEl ? '' : `<p class="nota">${p.alta ? `Lo registró ${esc(p.alta)}. ` : ''}Si no llega nada nuevo, la ficha se borra sola el ${L.fechaDMA(L.fechaLocal(p.borraEl))}.</p>`}`;
     const sinDatos = !d;
     let cuerpo = '';
     if (s.motivos.length) cuerpo += `<div class="bloque${s.nivel >= 3 ? ' rojo' : s.nivel === 2 ? ' ambar' : ''}"><ul>${s.motivos.map(m => `<li>${esc(m.texto)}${m.ts ? ` (${cuando(m.ts)})` : ''}</li>`).join('')}</ul></div>`;
@@ -247,6 +278,7 @@
     const [primero, segundo] = partes();
     let html;
     if (!clave && !muestra) html = vistaEntrar();
+    else if (dueno() && cuentas) html = vistaDueno();
     else if (!pacientes) html = `<p class="nota">${esc(aviso || 'Cargando…')}</p>${aviso ? boton('actualizar', 'Reintentar') : ''}`;
     else if (primero === 'nuevo' && !muestra) html = vistaNuevo();
     else if (primero.startsWith('p=')) {
@@ -254,7 +286,20 @@
       html = !p ? '<p>Ese paciente ya no está.</p><a class="boton" href="#">Volver</a>' : segundo === 'torniquete' ? vistaTorniquete(p) : vistaPaciente(p);
     } else html = vistaLista(primero === 'historial');
     app.innerHTML = html;
+    anotarFicha();
   }
+
+  /* El registro de accesos sabe qué ficha se abrió. Si el aviso falla, la ficha
+     se ve igual: la lista que trajo los datos ya quedó anotada. */
+  let anotada = '';
+  function anotarFicha() {
+    const [primero] = partes();
+    const id = pacientes && !muestra && primero.startsWith('p=') ? primero.slice(2) : '';
+    if (id === anotada) return;
+    anotada = id;
+    if (id) pedir('POST', `pacientes/${id}/visto`, { que: 'ficha' }).catch(() => {});
+  }
+  const anotarDescarga = id => { if (!muestra) pedir('POST', `pacientes/${id}/visto`, { que: 'descarga' }).catch(() => {}); };
 
   function descargar(nombre, tipo, contenido) {
     const url = URL.createObjectURL(new Blob([contenido], { type: tipo }));
@@ -300,6 +345,7 @@
     reloj() { pararReloj(); finReloj = Date.now() + L.TORNIQUETE.minutos * 60000; reloj = setInterval(tic, 500); tic(); },
     async copiar(id, el) {
       const p = pacientes.find(x => x.id === id);
+      anotarDescarga(id);
       const texto = [L.resumenTexto(p.datos, Date.now()), ...lineasTorniquete(p), ...lineasResueltos(p)].join('\n');
       try { await navigator.clipboard.writeText(texto); el.textContent = 'Copiado'; }
       catch (e) {
@@ -309,8 +355,26 @@
         el.textContent = 'Cópialo del cuadro';
       }
     },
-    historia(id) { descargarHistoria(pacientes.find(x => x.id === id)); },
-    pdf(id) { descargarPdf(pacientes.find(x => x.id === id)); },
+    historia(id) { anotarDescarga(id); descargarHistoria(pacientes.find(x => x.id === id)); },
+    pdf(id) { anotarDescarga(id); descargarPdf(pacientes.find(x => x.id === id)); },
+    async copiarClave(v, el) {
+      try { await navigator.clipboard.writeText(claveNueva.clave); el.textContent = 'Copiada'; }
+      catch (e) { document.getElementById('clave-nueva').select(); el.textContent = 'Cópiala del cuadro'; }
+    },
+    listoClave() { claveNueva = null; pintar(); },
+    async claveNueva(id) {
+      if (porConfirmar !== 'clave' + id) { porConfirmar = 'clave' + id; return pintar(); }
+      porConfirmar = null;
+      claveNueva = await pedir('POST', `cuentas/${id}/clave`);
+      await cargar(); pintar(); window.scrollTo(0, 0);
+    },
+    async anular(id) {
+      if (porConfirmar !== 'anular' + id) { porConfirmar = 'anular' + id; return pintar(); }
+      porConfirmar = null;
+      claveNueva = null;
+      await pedir('DELETE', `cuentas/${id}`);
+      await cargar(); pintar();
+    },
     async ejemplos() { await pedir('POST', 'ejemplos'); await cargar(); pintar(); },
     async codigo(id) {
       const p = pacientes.find(x => x.id === id);
@@ -354,8 +418,17 @@
         clave = v('clave');
         if (clave.length < 16) { clave = ''; error.textContent = 'La clave tiene al menos 16 caracteres.'; return; }
         if (!/^[A-Za-z0-9_.~+/=-]{16,200}$/.test(clave)) { clave = ''; error.textContent = 'La clave no es correcta.'; return; }
-        if (await cargar()) sesion(clave); else clave = '';
+        /* Entrar queda anotado; volver a cargar la página, no. */
+        try { yo = await pedir('POST', 'entrar'); }
+        catch (x) { clave = ''; throw x; }
+        if (await cargar()) sesion(clave); else { clave = ''; yo = null; }
         return pintar();
+      }
+      if (f.id === 'f-cuenta') {
+        const nombre = v('medico');
+        if (!nombre) { error.textContent = 'Escribe el nombre del médico.'; return; }
+        claveNueva = await pedir('POST', 'cuentas', { nombre });
+        await cargar(); pintar(); return window.scrollTo(0, 0);
       }
       if (f.id === 'f-nuevo') {
         const nombre = v('nombre');
@@ -400,7 +473,7 @@
   async function refrescar() {
     const [primero, segundo] = partes();
     const escribiendo = !!(document.getElementById('nota') || {}).value;
-    const quieto = primero === 'nuevo' || segundo === 'torniquete' || invitacion || porConfirmar || escribiendo;
+    const quieto = primero === 'nuevo' || segundo === 'torniquete' || invitacion || porConfirmar || escribiendo || dueno();
     /* Con los avisos puestos se sigue mirando aunque la pestaña esté detrás. */
     if (!clave || ((document.hidden || quieto) && !puedeAvisar())) return;
     await cargar();
@@ -418,6 +491,6 @@
     if (!hay) { salir(); return pintar(); }
     /* Sin repintar lo que ya se esté escribiendo. */
     const campoClave = document.getElementById('clave');
-    if (C.cerrado()) { salir(); pintar(); } else if (clave ? pacientes : campoClave && !campoClave.value) pintar();
+    if (C.cerrado()) { salir(); pintar(); } else if (clave ? listo() : campoClave && !campoClave.value) pintar();
   });
 })();

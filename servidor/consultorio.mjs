@@ -4,7 +4,8 @@
    En staging, de prueba y con datos inventados (CONSULTORIO_PRUEBA=on). En la web
    pública, real (CONSULTORIO=on). Apagado (404) en cualquier otra dirección o sin
    la base DB. El panel no abre hasta que el dueño ponga el secreto
-   VIGIA_CLAVE_MEDICO en Cloudflare. El de la web pública, además, no abre si la
+   VIGIA_CLAVE_MEDICO en Cloudflare: es su clave para crear las cuentas de los
+   médicos. El de la web pública, además, no abre si la
    app no dice quién responde por los datos (public/reporte.js). */
 import { leer } from './leer.mjs';
 import { conexion } from './conexion.mjs';
@@ -13,7 +14,10 @@ import R from '../public/reporte.js';
 
 const TABLAS = [
   'CREATE TABLE IF NOT EXISTS consultorio_pacientes (id TEXT PRIMARY KEY, version INTEGER NOT NULL, datos TEXT NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS consultorio_frenos (marca TEXT PRIMARY KEY, desde INTEGER NOT NULL, veces INTEGER NOT NULL)'
+  'CREATE TABLE IF NOT EXISTS consultorio_frenos (marca TEXT PRIMARY KEY, desde INTEGER NOT NULL, veces INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS consultorio_cuentas (id TEXT PRIMARY KEY, version INTEGER NOT NULL, datos TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS consultorio_accesos (ts INTEGER NOT NULL, cuenta TEXT NOT NULL, accion TEXT NOT NULL, objeto TEXT NOT NULL)',
+  'CREATE INDEX IF NOT EXISTS consultorio_accesos_ts ON consultorio_accesos (ts)'
 ];
 
 /* De prueba (staging y la computadora de quien desarrolla) o real (la web
@@ -32,31 +36,54 @@ const responder = (estado, cuerpo) => new Response(JSON.stringify(cuerpo), {
 /* Otro envío cambió la misma ficha mientras se atendía este: se vuelve a empezar. */
 class Choque extends Error {}
 
-/* Una fila por paciente. `version` evita que un envío pise a otro: por ejemplo,
-   que lo anotado vuelva a aparecer después de que el paciente lo retiró. */
-async function abrir(db) {
-  const { results } = await db.prepare('SELECT id, version, datos FROM consultorio_pacientes ORDER BY rowid').all();
+/* Una fila por paciente o por cuenta. `version` evita que un envío pise a otro: por
+   ejemplo, que lo anotado vuelva a aparecer después de que el paciente lo retiró. */
+async function coleccion(db, tabla, maximo) {
+  const { results } = await db.prepare(`SELECT id, version, datos FROM ${tabla} ORDER BY rowid`).all();
   const antes = new Map(results.map(f => [f.id, f]));
-  const datos = { pacientes: results.map(f => JSON.parse(f.datos)) };
+  const lista = results.map(f => JSON.parse(f.datos));
   const escribir = async (sql, ...valores) => {
     const r = await db.prepare(sql).bind(...valores).run();
     if (r.meta.changes !== 1) throw new Choque();
   };
   return {
-    datos,
+    lista,
     async guardar() {
       const quedan = new Set();
-      for (const p of datos.pacientes) {
+      for (const p of lista) {
         quedan.add(p.id);
         const fila = antes.get(p.id), texto = JSON.stringify(p);
         /* El tope se comprueba al escribir: dos altas a la vez no lo pasan. */
-        if (!fila) await escribir('INSERT INTO consultorio_pacientes (id, version, datos) SELECT ?, 1, ? WHERE (SELECT COUNT(*) FROM consultorio_pacientes) < ?', p.id, texto, N.MAXIMO_PACIENTES);
-        else if (fila.datos !== texto) await escribir('UPDATE consultorio_pacientes SET datos = ?, version = version + 1 WHERE id = ? AND version = ?', texto, p.id, fila.version);
+        if (!fila) await escribir(`INSERT INTO ${tabla} (id, version, datos) SELECT ?, 1, ? WHERE (SELECT COUNT(*) FROM ${tabla}) < ?`, p.id, texto, maximo);
+        else if (fila.datos !== texto) await escribir(`UPDATE ${tabla} SET datos = ?, version = version + 1 WHERE id = ? AND version = ?`, texto, p.id, fila.version);
+        else continue;
+        antes.set(p.id, { id: p.id, version: fila ? fila.version + 1 : 1, datos: texto });
       }
-      for (const [id, fila] of antes) if (!quedan.has(id)) await escribir('DELETE FROM consultorio_pacientes WHERE id = ? AND version = ?', id, fila.version);
+      for (const [id, fila] of antes) if (!quedan.has(id)) { await escribir(`DELETE FROM ${tabla} WHERE id = ? AND version = ?`, id, fila.version); antes.delete(id); }
     }
   };
 }
+
+async function abrir(db) {
+  const pacientes = await coleccion(db, 'consultorio_pacientes', N.MAXIMO_PACIENTES);
+  const cuentas = await coleccion(db, 'consultorio_cuentas', N.MAXIMO_CUENTAS);
+  return {
+    datos: { pacientes: pacientes.lista, cuentas: cuentas.lista },
+    async guardar() { await pacientes.guardar(); await cuentas.guardar(); }
+  };
+}
+
+/* Quién entró y qué abrió. No guarda datos de salud ni la dirección de internet:
+   solo la cuenta, la acción y el código interno de la ficha. */
+const registroEnBase = db => ({
+  async anotar(e) { await db.prepare('INSERT INTO consultorio_accesos (ts, cuenta, accion, objeto) VALUES (?, ?, ?, ?)').bind(e.ts, e.cuenta, e.accion, e.objeto).run(); },
+  async reciente(e, desde) {
+    const { results } = await db.prepare('SELECT 1 FROM consultorio_accesos WHERE ts > ? AND cuenta = ? AND accion = ? AND objeto = ? LIMIT 1').bind(desde, e.cuenta, e.accion, e.objeto).all();
+    return results.length > 0;
+  },
+  async leer(n) { return (await db.prepare('SELECT ts, cuenta, accion, objeto FROM consultorio_accesos ORDER BY ts DESC, rowid DESC LIMIT ?').bind(n).all()).results; },
+  async purgar(antes) { await db.prepare('DELETE FROM consultorio_accesos WHERE ts < ?').bind(antes).run(); }
+});
 
 /* Intentos errados por conexión. No se guarda la dirección de internet, solo una
    marca revuelta que se borra a los 10 minutos. */
@@ -102,7 +129,7 @@ export async function atender(request, env, ahora = Date.now) {
     for (const sql of TABLAS) await env.DB.prepare(sql).run();
     for (let intento = 1; ; intento++) {
       const api = N.crearNucleo({
-        claveMedico: clave, almacen: await abrir(env.DB), frenos: frenosEnBase(env.DB, clave, ahora), ahora,
+        claveMedico: clave, almacen: await abrir(env.DB), frenos: frenosEnBase(env.DB, clave, ahora), registro: registroEnBase(env.DB), ahora,
         prueba, ...(prueba ? {} : { consultorio: env.CONSULTORIO_NOMBRE || 'tu médico' }), estado: falta ? { falta } : {}
       });
       try { return responder(200, await api(pedido)); }

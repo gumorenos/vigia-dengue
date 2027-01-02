@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const vacio = () => ({ version: 1, pacientes: [] });
+const vacio = () => ({ version: 1, pacientes: [], cuentas: [], registro: [] });
 
 function abrir(ruta, clave) {
   if (!ruta) return { datos: vacio(), guardar() {} };

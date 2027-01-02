@@ -6,7 +6,7 @@
   const L = nodo ? require('./logica.js') : raiz.Logica;
   const D = nodo ? require('./datos.js') : raiz.Datos;
   const DIA = 86400000;
-  const CONSENTIMIENTO = 3;
+  const CONSENTIMIENTO = 4;
 
   function inventados(ahora) {
     const H = 3600000;

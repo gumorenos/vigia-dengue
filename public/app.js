@@ -213,9 +213,9 @@
         <p><strong>No es en vivo:</strong> enviar no avisa a nadie y nadie lo mira al momento. Con una señal de alarma, ve al hospital.</p>
         <p><strong>Puedes retirarlo:</strong> al dejar de compartir, se borra del consultorio lo que enviaste.</p>
         <p><strong>Qué se queda:</strong> el nombre con el que te registraron y el resultado de la prueba del torniquete, si te la hicieron. Si el consultorio cierra antes el seguimiento, también lo ya enviado.</p>
-        ${avisoDatos(`<p><strong>Quién lo ve:</strong> el consultorio que te dio el código, y el responsable de la app, que cuida el servidor.</p>
+        ${avisoDatos(`<p><strong>Quién lo ve:</strong> el consultorio que te dio el código, y el responsable de la app, que cuida el servidor. Queda anotado quién lo abre.</p>
           <p><strong>Dónde se guarda:</strong> en un servidor de Cloudflare, fuera del Perú.</p>
-          <p><strong>Hasta cuándo:</strong> hasta que dejes de compartir o el consultorio borre tu ficha.</p>`)}</div>
+          <p><strong>Hasta cuándo:</strong> hasta que dejes de compartir, el consultorio borre tu ficha o pasen 30 días sin que llegue nada nuevo. Las copias de seguridad del servidor duran hasta 7 días más.</p>`)}</div>
       ${casilla('x-consiento', 'Leí esto y acepto. Si la persona tiene menos de 14 años, acepto como su padre, madre o apoderado.')}
       ${boton('aceptar-compartir', 'Acepto compartir', 'principal')}
       ${boton('cancelar-compartir', 'No compartir', 'enlace')}
