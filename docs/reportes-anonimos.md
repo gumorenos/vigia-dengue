@@ -22,7 +22,7 @@ Un botón pinta en un mapa los distritos de la semana más reciente: más fuerte
 ## Falta antes de encenderlo de verdad
 
 - Que un abogado revise [el borrador de consentimiento y la nota sobre la Ley 29733](consentimiento-y-ley-29733.md) y decidir quién responde por los datos.
-- Si se abre al público, sumar un verificador de personas (Turnstile de Cloudflare). Los frenos de hoy no impiden que alguien invente datos.
+- Crear la clave real del verificador de personas (Turnstile de Cloudflare): en Cloudflare → Turnstile → Add widget, con el dominio de producción. La clave del sitio va en `VERIFICADOR_REAL` (`public/reporte.js`) y la secreta, como secreto `TURNSTILE_SECRETO` del proyecto `vigia-dengue`. En la prueba ya funciona con las claves de ejemplo de Cloudflare, que dejan pasar a cualquiera. El servidor de producción no recibe reportes sin la clave secreta.
 - Acordar con la red de salud o la DIRESA quién lo lee y para qué.
 - La lista de distritos viene de los límites del IGN y puede no incluir los creados después de 2020.
 

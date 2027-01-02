@@ -38,7 +38,7 @@ Para publicar un cambio: probarlo en `staging` y después llevar esos mismos com
 
 Usa la misma base de datos D1 de prueba que el reporte anónimo. **Solo datos inventados.**
 
-Una sola vez, el dueño de la app pone la clave del panel en Cloudflare:
+Una sola vez, el dueño de la app pone en Cloudflare su clave de dueño:
 
 1. Workers & Pages → `vigia-dengue-staging` → Settings → Variables and Secrets → Add.
 2. Nombre: `VIGIA_CLAVE_MEDICO`. Valor: una frase propia de 16 caracteres o más, sin espacios ni tildes. Marcar **Encrypt** y guardar.
@@ -48,10 +48,20 @@ Mientras no esté puesta, el panel no deja entrar a nadie. La clave no se escrib
 
 Para mostrarlo:
 
-1. El médico abre `https://vigia-dengue-staging.pages.dev/medico` en una computadora y escribe la clave.
-2. Toca «Cargar 3 pacientes inventados» para ver la lista ordenada.
+1. El dueño abre `https://vigia-dengue-staging.pages.dev/medico`, escribe su clave, crea una cuenta con el nombre del médico y le da la clave que aparece (se ve una sola vez). Con la clave del dueño no se ven pacientes. Ahí también se cambia o anula una cuenta y se ve el registro de accesos.
+2. El médico entra con la clave de su cuenta y toca «Cargar 3 pacientes inventados» para ver la lista ordenada.
 3. Toca «Nuevo paciente», escribe un nombre inventado y aparece un código QR.
 4. Con un celular se escanea el código, se anota lo básico y se acepta compartir. Para que se llene la cartilla hay que anotar el día en que empezó a sentirse mal.
 5. En el panel se toca «Actualizar». La ficha tiene la prueba del torniquete y «PDF para la historia clínica».
 
-Los datos de prueba se borran uno por uno con «Borrar».
+Los datos de prueba se borran uno por uno con «Borrar». Una ficha sin nada nuevo en 30 días se borra sola (plazo provisional, falta la revisión legal). El registro de accesos se guarda 365 días. Las copias de la base son las de D1 («Time Travel»), que en el plan gratis guarda 7 días: lo borrado sigue en esas copias durante ese tiempo.
+
+## Cuidar desde otro celular (solo staging)
+
+Se prueba con dos celulares, o dos navegadores distintos, y datos inventados:
+
+1. En el primero: «Más» → «Cuidar desde otro celular», aceptar y crear la invitación (código QR y enlace, un solo uso, 24 horas).
+2. En el segundo: abrir el enlace, aceptar y, si quiere, «Avisarme».
+3. El segundo solo mira. El primero puede dejar de compartir cuando quiera y se borra lo enviado.
+
+Los datos van cifrados en el celular; la llave viaja en el enlace, después de `#`, y el servidor no la recibe. Lo enviado se borra si pasan 7 días sin nada nuevo (`FAMILIA_PLAZO_DIAS`, provisional). Está encendido con `FAMILIA_PRUEBA = "on"` en el `wrangler.toml` de `staging`, que no debe pasar a `main`. En iPhone las notificaciones piden la app instalada.

@@ -83,9 +83,11 @@ Abre <http://127.0.0.1:8787> (paciente) y <http://127.0.0.1:8787/medico> (médic
 | `VIGIA_CONSULTORIO` | Nombre que ve el paciente al aceptar |
 | `HOST`, `PORT` | Por defecto `127.0.0.1` y `8787` |
 
-**No usarlo con datos reales:** no trae HTTPS y hay una sola clave para todo el consultorio. Compartir no avisa al médico al instante.
+**No usarlo con datos reales:** no trae HTTPS. Compartir no avisa al médico al instante.
 
-En Cloudflare el mismo panel corre en `staging`, con datos inventados ([cómo abrirlo](docs/despliegue-staging.md#panel-del-médico-en-staging)), y en la web pública, que queda cerrada mientras la app no publique quién responde por los datos (`RESPONSABLE` y `CORREO` en `public/reporte.js`) y mientras no se ponga la clave `VIGIA_CLAVE_MEDICO`. El panel real tiene una sola clave y no registra quién entra.
+La clave de `VIGIA_CLAVE_MEDICO` es la del dueño: solo crea y anula las cuentas de los médicos y muestra el registro de accesos. Cada médico entra con la clave de su cuenta, que se ve una sola vez al crearla.
+
+En Cloudflare el mismo panel corre en `staging`, con datos inventados ([cómo abrirlo](docs/despliegue-staging.md#panel-del-médico-en-staging)), y en la web pública, que queda cerrada mientras la app no publique quién responde por los datos (`RESPONSABLE` y `CORREO` en `public/reporte.js`) y mientras no se ponga la clave `VIGIA_CLAVE_MEDICO`. Lo de las cuentas, el registro y el plazo de borrado está por ahora solo en `staging`.
 
 ## Publicarlo para probar (Cloudflare Pages)
 

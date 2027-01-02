@@ -64,6 +64,8 @@
     const sumar = (id, x, texto) => {
       if (x.ts > visto && hasta(x) && !actuales.has(id) && !(ultimos[id] && ultimos[id].ts >= x.ts)) ultimos[id] = { id, ts: x.ts, texto };
     };
+    /* La fiebre de un bebé menor de 3 meses tampoco se olvida al pasar un día. */
+    for (const g of L.datosGraves(estado, ahora)) if (g.id === 'fiebre_lactante') sumar(g.id, g.dato, g.titulo);
     for (const r of estado.registros || []) {
       if (r.pas != null && r.pad != null) {
         if (r.pas < CIFRAS.pasMinima && (edad == null || edad >= CIFRAS.adulto)) sumar('presion_baja', r, `Presión baja: ${r.pas}/${r.pad}`);

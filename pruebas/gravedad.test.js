@@ -67,3 +67,18 @@ test('resuelto por el médico deja de subir; un dato nuevo vuelve a avisar', () 
   e.alarmas.push(senal('sangrado', 1));
   assert.strictEqual(nivel(e, claves), 3);
 });
+
+test('bebé menor de 3 meses con 38 °C: el panel lo pone en evaluación inmediata', () => {
+  const e = con({ registros: [{ id: 'b', ts: h(1), temp: 38, fiebre: 'si' }] }, { edad: 0, edadMeses: 2 });
+  assert.strictEqual(nivel(e), 3);
+  assert.ok(G.clasificar(e, ahora, []).motivos.some(m => m.texto === 'Bebé menor de 3 meses con 38 °C'));
+  assert.ok(nivel(con({ registros: [{ id: 'b', ts: h(1), temp: 37.9, fiebre: 'no' }] }, { edad: 0, edadMeses: 2 })) < 3);
+});
+
+test('la fiebre del bebé no se olvida al pasar un día', () => {
+  const P = require('../public/provisional.js');
+  const e = con({ registros: [{ id: 'b', ts: h(25), temp: 38.2, fiebre: 'si' }] }, { edad: 0, edadMeses: 2 });
+  assert.deepStrictEqual(P.anteriores(e, ahora).map(a => a.id), ['fiebre_lactante']);
+  /* Dentro de las 24 horas lo dice el aviso actual, sin repetirlo como «antes». */
+  assert.deepStrictEqual(P.anteriores(con({ registros: [{ id: 'b', ts: h(2), temp: 38.2, fiebre: 'si' }] }, { edad: 0, edadMeses: 2 }), ahora), []);
+});

@@ -28,6 +28,14 @@ Lo que la app muestra hoy en staging es la versión corta. La completa sería:
 
 Para un menor de 14 años consiente quien tenga la patria potestad o la tutela. Falta que el abogado diga cómo debe decirlo la pantalla.
 
+## Otros datos que salen del celular en la prueba
+
+Solo con pacientes inventados. Los plazos son provisionales y los debe ver el abogado.
+
+- **Panel del médico:** una ficha sin nada nuevo en 30 días se borra. Queda un registro de qué cuenta vio o cambió cada ficha (365 días, con el código interno de la ficha, sin el nombre).
+- **Cuidar desde otro celular:** lo enviado va cifrado y el servidor no puede leerlo. Se borra al dejar de compartir o a los 7 días sin nada nuevo. El servidor sabe que hubo un aviso urgente, no cuál, y guarda la dirección de notificaciones del segundo celular si pide avisos.
+- **Copias:** la base de Cloudflare permite recuperar los últimos 7 días, también lo ya borrado.
+
 ## Preguntas para el abogado
 
 1. **¿Es un dato personal?** La ley deja sin consentimiento los datos anonimizados o disociados (art. 14). El reporte no lleva identificadores, pero en un distrito pequeño, la combinación de semana, edad y día podría señalar a alguien. El resumen oculta los grupos de menos de 5; la base sí guarda cada fila.

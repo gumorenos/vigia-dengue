@@ -40,6 +40,9 @@
       if (r.llenado != null && r.llenado > c.llenadoMaximo) sumar(4, 'llenado', `Llenado capilar lento: ${r.llenado} s`, r, de('llenado', r));
     }
 
+    /* El mismo «ve al hospital ahora» que ve la familia. */
+    for (const g of L.datosGraves(estado, ahora)) if (g.id === 'fiebre_lactante') sumar(3, 'fiebre lactante', g.titulo, g.dato, de('lactante', g.dato));
+
     const orinas = pasado(estado.orina);
     for (const o of orinas) {
       if (o.color === 'Rojizo') sumar(3, 'orina rojiza', 'Anotó orina rojiza', o, de('rojiza', o));

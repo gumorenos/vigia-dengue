@@ -755,7 +755,7 @@
       <p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa.</p>${sinOrina ? verHospitales() : orina.tipo === 'atraso' ? '<a class="boton" href="#anotar-orina">Anotar orina</a>' : ''}</div>`;
     else if (orina) h += `<div class="bloque"><h3>Todavía no anotaste ninguna orina</h3><p>Si llevas 6 horas o más sin orinar, ve al hospital ahora.</p></div>`;
     const aclara = L.aclaraLaSangre(f);
-    if (riesgo.length) h += `<div class="bloque ${aclara ? 'rojo' : 'ambar'}"><h3>${aclara ? 'Que te vea un médico hoy' : 'Ve a un centro de salud'}</h3><p>Anotaste ${esc(riesgo.join(', '))}. Por eso te deben ver y vigilar en un centro de salud, aunque no tengas señales de alarma.</p>${aclara ? '<p>Con un remedio que aclara la sangre no esperes: ve hoy. No lo dejes ni lo cambies sin que te lo diga un médico.</p>' : ''}<p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa${aclara ? ', guía de la OPS y un médico que revisó la app' : ' y guía de la OPS'}.</p></div>`;
+    if (riesgo.length) h += `<div class="bloque ${aclara ? 'rojo' : 'ambar'}"><h3>${aclara ? 'Que te vea un médico hoy' : 'Ve a un centro de salud'}</h3><p>Anotaste: ${esc(riesgo.join(', '))}. Por eso te deben ver y vigilar en un centro de salud, aunque no tengas señales de alarma.</p>${aclara ? '<p>Con un remedio que aclara la sangre no esperes: ve hoy. No lo dejes ni lo cambies sin que te lo diga un médico.</p>' : ''}<p class="nota">Falta que un médico apruebe esto. Fuente: NTS 211 del Minsa${aclara ? ', guía de la OPS y un médico que revisó la app' : ' y guía de la OPS'}.</p></div>`;
 
     h += `<div class="tira">${curva}</div>`;
     /* Días 3 a 7: se explica por qué hay que seguir vigilando. */
