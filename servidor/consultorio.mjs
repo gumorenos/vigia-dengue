@@ -12,9 +12,11 @@ import { conexion } from './conexion.mjs';
 import N from './nucleo.js';
 import R from '../public/reporte.js';
 
+const TABLA_FRENOS = 'CREATE TABLE IF NOT EXISTS consultorio_frenos (marca TEXT PRIMARY KEY, desde INTEGER NOT NULL, veces INTEGER NOT NULL)';
+export { TABLA_FRENOS };
 const TABLAS = [
   'CREATE TABLE IF NOT EXISTS consultorio_pacientes (id TEXT PRIMARY KEY, version INTEGER NOT NULL, datos TEXT NOT NULL)',
-  'CREATE TABLE IF NOT EXISTS consultorio_frenos (marca TEXT PRIMARY KEY, desde INTEGER NOT NULL, veces INTEGER NOT NULL)',
+  TABLA_FRENOS,
   'CREATE TABLE IF NOT EXISTS consultorio_cuentas (id TEXT PRIMARY KEY, version INTEGER NOT NULL, datos TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS consultorio_accesos (ts INTEGER NOT NULL, cuenta TEXT NOT NULL, accion TEXT NOT NULL, objeto TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS consultorio_accesos_ts ON consultorio_accesos (ts)'
@@ -27,18 +29,18 @@ export const dePrueba = (request, env) => env.CONSULTORIO_PRUEBA === 'on' && [R.
 export const real = (request, env) => env.CONSULTORIO === 'on' && anfitrion(request) === R.HOST_PRODUCCION;
 export const encendido = (request, env) => !!env.DB && (dePrueba(request, env) || real(request, env));
 
-const responder = (estado, cuerpo) => new Response(JSON.stringify(cuerpo), {
+export const responder = (estado, cuerpo) => new Response(JSON.stringify(cuerpo), {
   status: estado,
   headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex',
     'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'", 'Strict-Transport-Security': 'max-age=31536000' }
 });
 
 /* Otro envío cambió la misma ficha mientras se atendía este: se vuelve a empezar. */
-class Choque extends Error {}
+export class Choque extends Error {}
 
 /* Una fila por paciente o por cuenta. `version` evita que un envío pise a otro: por
    ejemplo, que lo anotado vuelva a aparecer después de que el paciente lo retiró. */
-async function coleccion(db, tabla, maximo) {
+export async function coleccion(db, tabla, maximo) {
   const { results } = await db.prepare(`SELECT id, version, datos FROM ${tabla} ORDER BY rowid`).all();
   const antes = new Map(results.map(f => [f.id, f]));
   const lista = results.map(f => JSON.parse(f.datos));
@@ -87,7 +89,7 @@ const registroEnBase = db => ({
 
 /* Intentos errados por conexión. No se guarda la dirección de internet, solo una
    marca revuelta que se borra a los 10 minutos. */
-const frenosEnBase = (db, secreto, ahora) => ({
+export const frenosEnBase = (db, secreto, ahora) => ({
   async bloqueado(marca) {
     const { results: [f] } = await db.prepare('SELECT veces FROM consultorio_frenos WHERE marca = ? AND desde > ?')
       .bind(await N.huella(secreto + '|' + marca), ahora() - N.VENTANA).all();
@@ -100,7 +102,7 @@ const frenosEnBase = (db, secreto, ahora) => ({
   }
 });
 
-async function leerCuerpo(request) {
+export async function leerCuerpo(request) {
   if (request.method === 'GET' || request.method === 'HEAD') return {};
   const texto = await leer(request, N.MAXIMO);
   if (texto === null) throw new N.Fallo(413, 'Es demasiado grande.');

@@ -30,7 +30,7 @@
 
   /* Lo que se envía: el paciente sin la llave del vínculo. */
   /* La fecha de nacimiento no se manda: basta con la edad ya calculada. */
-  const datosDe = p => { const { vinculo, ...resto } = D.limpiarPaciente(p); const { nacimiento, ...ficha } = resto.ficha; return { ...resto, ficha }; };
+  const datosDe = p => { const { vinculo, familia, ...resto } = D.limpiarPaciente(p); const { nacimiento, ...ficha } = resto.ficha; return { ...resto, ficha }; };
 
   /* Un consultorio de prueba: solo datos inventados. */
   const deprueba = () => !!(estado && estado.prueba);

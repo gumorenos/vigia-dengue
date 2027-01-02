@@ -75,6 +75,12 @@
     if (v && typeof v === 'object' && /^[A-Za-z0-9_-]{20,100}$/.test(v.token || '')) {
       limpio.vinculo = { token: v.token, consultorio: texto(v.consultorio, 80), desde: num(v.desde) || 0, enviado: num(v.enviado) || 0, pendiente: v.pendiente === true };
     }
+    /* «Cuidar desde otro celular»: la llave del vínculo y la de cifrado. Tampoco salen en la copia. */
+    const fam = p.familia;
+    if (fam && typeof fam === 'object' && /^[A-Za-z0-9_-]{20,100}$/.test(fam.token || '') && /^[A-Za-z0-9_-]{43}$/.test(fam.llave || '')) {
+      limpio.familia = { token: fam.token, llave: fam.llave, desde: num(fam.desde) || 0, enviado: num(fam.enviado) || 0, firma: typeof fam.firma === 'string' ? fam.firma.slice(0, 30000) : '',
+        marcas: (Array.isArray(fam.marcas) ? fam.marcas : []).filter(x => typeof x === 'string').slice(0, 60).map(x => x.slice(0, 200)), miradores: num(fam.miradores) || 0, conAvisos: num(fam.conAvisos) || 0 };
+    }
     for (const clave of Object.keys(LIMPIAR)) {
       limpio[clave] = (Array.isArray(p[clave]) ? p[clave] : base[clave]).map(x => {
         if (!x || typeof x !== 'object' || !(Number.isFinite(x.ts) && x.ts >= 0 && x.ts <= FECHA_MAXIMA)) return null;
@@ -109,7 +115,7 @@
 
   /* Los datos de ejemplo no van en la copia. */
   function copia(libro, ahora) {
-    return JSON.stringify({ app: APP, version: 2, creado: new Date(ahora).toISOString(), recordatorios: libro.recordatorios, pacientes: libro.pacientes.filter(p => !p.ejemplo).map(({ vinculo, ...p }) => p) });
+    return JSON.stringify({ app: APP, version: 2, creado: new Date(ahora).toISOString(), recordatorios: libro.recordatorios, pacientes: libro.pacientes.filter(p => !p.ejemplo).map(({ vinculo, familia, ...p }) => p) });
   }
 
   function leerCopia(contenido) {
@@ -118,7 +124,7 @@
     if (!x || x.app !== APP || !Array.isArray(x.pacientes)) throw new Error('El archivo no es una copia de Vigía Dengue.');
     if (x.version !== 2) throw new Error('La copia es de otra versión de la app.');
     const libro = limpiarLibro(x);
-    libro.pacientes.forEach(p => { delete p.vinculo; });
+    libro.pacientes.forEach(p => { delete p.vinculo; delete p.familia; });
     if (!libro.pacientes.length) throw new Error('La copia no tiene pacientes.');
     return libro;
   }

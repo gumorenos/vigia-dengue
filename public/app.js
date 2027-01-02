@@ -67,9 +67,20 @@
   let sinInternet = false;
   let pestanaResumen = 'graficos';
   let pasos = 0; // pantallas abiertas desde la app, para saber si se puede volver
+  /* «Cuidar desde otro celular» (cuidado.js), si ya cargó. */
+  let cuidadoListo = null;
+  const cuidado = () => cuidadoListo || (window.Cuidado && window.Familia && (cuidadoListo = window.Cuidado({
+    esc, cuando, boton, atras, samu, enlaceFila, avisoPrueba, avisoDatos, casilla, leer, escribir, sesion,
+    libro: () => libro, estado: () => estado, guardarLibro, nombreDe, vista: vistaActual,
+    repintar: () => { if (capa.hidden) pintarEnSitio(); }, pintar: () => { pintar(); window.scrollTo(0, 0); }, ir,
+    brindis, confirmar,
+    soporte: () => window.Avisos ? window.Avisos.soporte(window) : 'no',
+    usaRecordatorios: () => { const a = leer(CLAVE_AVISOS); return !!(a && a.destino); }
+  })));
 
   const guardarLibro = () => {
     guarda = escribir(CLAVE, libro);
+    if (cuidadoListo) cuidadoListo.programar();
     /* Ya pasado al formato actual, la copia del primer prototipo sobra. */
     if (guarda) try { localStorage.removeItem(CLAVE_ANTERIOR); } catch (e) { /* sin acceso */ }
     return guarda;
@@ -785,6 +796,8 @@
     if (veces) h += `<p class="nota">Orina anotada hoy: ${veces} ${veces === 1 ? 'vez' : 'veces'}.</p>`;
     if (!(dia > 10)) h += `<p class="nota">Cuida a tu casa desde ya: mosquitero de día y de noche, repelente para ti y tu familia, y sin agua estancada.</p>`;
 
+    if (estado.familia) h += '<a class="bloque vinculado" href="#familia">Compartiendo con tu familia</a>';
+    if (cuidado()) h += cuidado().bloqueHoy();
     if (estado.vinculo) h += `<a class="bloque vinculado" href="#compartir">Compartiendo con ${esc(estado.vinculo.consultorio)}${estado.vinculo.pendiente ? ' · hay cambios sin enviar' : ''}</a>`;
     h += `<details class="bloque"><summary>Cuidados en casa</summary><ul>
       <li>Mejor toma suero oral, la cantidad que te diga tu médico.</li><li>El suero de sobre se prepara como dice el envase, sin añadirle nada. Lo que sobre se bota a las 24 horas.</li><li>Mientras estés despierto, revisa las señales de alarma cada 4 a 6 horas.</li><li>Tómate la temperatura 3 veces al día.</li><li>Anota lo que tomas, tu orina y tus remedios.</li><li>Que te vea un médico cada día.</li><li>Si tienes azúcar alta (diabetes), presión alta, mal del corazón o de los riñones, o estás embarazada, pregunta antes qué y cuánto tomar.</li><li>Descansa.</li><li>Paracetamol solo si tu médico te lo dijo.</li><li>Para la fiebre también ayudan los paños de agua tibia y la ropa delgada.</li>
@@ -1024,6 +1037,7 @@
     return `<header class="titular">${marca('Vigía Dengue')}<h1>Más</h1></header>${bajoFranja()}
       <div class="lista">
         ${estado.vinculo || hayServidor ? enlaceFila('compartir', 'Compartir con mi médico', estado.vinculo ? 'Compartiendo con ' + esc(estado.vinculo.consultorio) : 'Con tu permiso') : ''}
+        ${cuidado() ? cuidado().renglones() : ''}
         ${enlaceFila('informacion', 'Ayuda e información', 'Centros de salud, SAMU y consejos')}
         ${R.ACTIVO ? enlaceFila('reporte', 'Reporte anónimo', 'Para ver dónde hay más dengue') : ''}
         ${enlaceFila('ficha', 'Datos del paciente', esc(nombreDe(estado)) + (f.peso ? ` · ${f.peso} kg` : ''))}
@@ -1151,6 +1165,7 @@
   let activando = false;
   async function activarAvisos(horas, dias) {
     if (activando) return;
+    if (cuidado() && cuidado().avisando()) return decirAviso('Este celular ya usa los avisos para mirar a tu familiar. Apaga ese aviso primero.');
     activando = true;
     const hasta = Date.now() + dias * 86400000;
     try {
@@ -1212,6 +1227,7 @@
     const sale = [
       ['Notificaciones, si las activas', 'un servidor fuera del Perú guarda solo las horas, la fecha final y la dirección que da tu navegador para mandarte el aviso.'],
       ['Compartir con tu médico, si aceptas', consultorio && 'la ficha y las anotaciones, que son datos de salud, se guardan en un servidor fuera del Perú y las ve el consultorio que te dio el código.'],
+      ['Cuidar desde otro celular, si lo usas', cuidado() && (cuidado().hay() || estado.familia || cuidado().mirando()) && 'un resumen de salud viaja cerrado a un servidor fuera del Perú. Solo lo abre quien tiene tu invitación. Se borra cuando dejas de compartir.'],
       ['Reporte anónimo', R.ACTIVO && 'solo se envía cuando tocas «Enviar», y no lleva tu nombre.'],
       ['Mapa', 'quien da el mapa (OpenStreetMap) puede ver la zona que miras.'],
       ['Cómo llegar y Google Maps', 'Google recibe el lugar que buscas.'],
@@ -1239,6 +1255,7 @@
       ${avisoMedico()}
       ${sesion(CLAVE_INVITACION) ? '<div class="bloque"><p>Tu médico te invitó a compartir. Primero anota lo básico; después te pedirá permiso.</p></div>' : ''}
       ${boton('nuevo-paciente', 'Empezar', 'principal')}${boton('ver-ejemplo', 'Ver un ejemplo')}
+      ${cuidado() && cuidado().hay() ? '<a class="boton enlace" href="#cuidar">Me invitaron a cuidar a alguien</a>' : ''}
       <label for="c-archivo" class="boton enlace">Ya tengo una copia<input type="file" id="c-archivo" accept=".json,application/json" class="oculto"></label>
       ${avisoMas ? `<p class="error" role="status">${esc(avisoMas)}</p>` : ''}
       <p class="nota">No dice qué tienes. Tus datos quedan en este celular.</p>
@@ -1399,7 +1416,10 @@
   }
 
   /* ---------- Navegación ---------- */
+  const vistaFamilia = () => cuidado() ? cuidado().vistaFamilia() : vistaHoy();
+  const vistaCuidar = () => cuidado() ? cuidado().vistaCuidar() : vistaHoy();
   const VISTAS = {
+    familia: vistaFamilia, cuidar: vistaCuidar,
     hoy: vistaHoy, resumen: vistaResumen, mas: vistaMas,
     'anotar-otros': vistaAnotarOtros, 'anotar-atencion': vistaAnotarAtencion, 'anotar-temp': vistaAnotarTemp, 'anotar-pulso': vistaAnotarPulso, 'anotar-orina': vistaAnotarOrina, 'anotar-liquido': vistaAnotarLiquido, 'anotar-vomito': vistaAnotarVomito, 'anotar-remedio': vistaAnotarRemedio, 'anotar-lab': vistaAnotarLab,
     compartir: vistaCompartir, informacion: vistaInformacion, hospitales: vistaHospitales, lepto: vistaLepto, reporte: vistaReporte, dictar: vistaDictar, empezar: vistaEmpezar, ficha: vistaFicha, pacientes: vistaPacientes, recordatorios: vistaRecordatorios, copia: vistaCopia, instalar: vistaInstalar, privacidad: vistaPrivacidad
@@ -1420,7 +1440,11 @@
     app.dataset.vista = v;
     app.dataset.principal = estado && PRINCIPALES.includes(v) ? '1' : '';
     if (!estado) {
-      app.innerHTML = `${problemas}${vistaBienvenida()}`;
+      /* Un celular que solo mira a un familiar no necesita anotar nada. */
+      const c = cuidado();
+      const pantalla = c && (v === 'cuidar' || (v === 'hoy' && (c.invitado() || c.mirando()))) ? vistaCuidar
+        : c && c.invitado() && v === 'instalar' ? vistaInstalar : vistaBienvenida;
+      app.innerHTML = `${problemas}${pantalla()}`;
       return;
     }
     const principal = PRINCIPALES.includes(v);
@@ -1740,6 +1764,7 @@
   app.addEventListener('submit', e => {
     e.preventDefault();
     const form = e.target;
+    if (form.id === 'f-familia') return cuidado().pegar(form);
     /* Un formulario pintado para otro paciente no se guarda. */
     if (form.dataset.paciente && form.dataset.paciente !== estado.id) return pintar();
     try {
@@ -1991,13 +2016,16 @@
       const p = libro.pacientes.find(x => x.id === v);
       if (!p) return;
       if (p.vinculo) return brindis('Primero deja de compartir con el médico.');
+      if (p.familia) return brindis('Primero deja de compartir con tu familia.');
       if (!(p.ejemplo && !p.tocado) && !confirmar('borrar-paciente' + v, pintarEnSitio)) return;
       libro.pacientes = libro.pacientes.filter(x => x !== p);
       limpiarBorrador(p.id + ':'); elegirActivo(); guardarLibro(); ir('hoy');
     },
     'borrar-todo'() {
       if (libro.pacientes.some(p => p.vinculo)) return brindis('Primero deja de compartir con el médico.');
+      if (libro.pacientes.some(p => p.familia)) return brindis('Primero deja de compartir con tu familia.');
       if (!confirmar('borrar-todo', pintarEnSitio)) return;
+      if (cuidado()) cuidado().borrar();
       const avisos = leer(CLAVE_AVISOS);
       if (avisos && avisos.destino && window.Avisos) window.Avisos.apagar(avisos.destino);
       libro = D.limpiarLibro(null); borrador = {}; avisoMas = ''; danado = false; copiaPorConfirmar = 0;
@@ -2090,6 +2118,7 @@
     const accion = el.dataset.accion, valor = el.dataset.valor;
     if (porConfirmar && porConfirmar !== accion + (valor || '')) porConfirmar = null;
     if (ACCIONES[accion]) ACCIONES[accion](valor, el);
+    else if (cuidado() && cuidado().acciones[accion]) cuidado().acciones[accion](valor, el);
   }
   document.addEventListener('click', alTocar);
   document.addEventListener('keydown', e => {
@@ -2107,6 +2136,7 @@
     if (!history.state) { pasos++; history.replaceState({ pasos }, ''); }
     porConfirmar = null;
     tomarInvitacion();
+    if (cuidado()) cuidado().tomar();
     if (['compartir', 'mas'].includes(vistaActual())) revisarServidor();
     dejarDeDictar();
     if (vistaActual() !== 'dictar') { dictado = null; textoDictado = ''; }
@@ -2117,6 +2147,7 @@
     if (![...PRINCIPALES, 'anotar-otros'].includes(vistaActual())) cerrarBrindis();
     if (!capa.hidden) cerrar(); else pintar();
     window.scrollTo(0, 0);
+    if (cuidado()) cuidado().alAbrir();
   });
   /* Otra pestaña cambió los datos: se vuelven a leer antes de escribir encima. */
   window.addEventListener('storage', e => {
@@ -2160,9 +2191,10 @@
 
   guardarLibro();
   tomarInvitacion();
+  if (cuidado()) cuidado().tomar();
   /* Al actualizar con mala señal puede llegar la portada anterior, que no pide
      los archivos nuevos: se cargan aquí y se vuelve a pintar. */
-  for (const [nombre, archivo] of [['Tema', 'tema.js'], ['Pdf', 'pdf.js'], ['Camas', 'camas.js'], ['Distritos', 'distritos.js'], ['Ubicacion', 'ubicacion.js'], ['Mapa', 'mapa.js'], ['Avisos', 'avisos.js']]) {
+  for (const [nombre, archivo] of [['Tema', 'tema.js'], ['Pdf', 'pdf.js'], ['Camas', 'camas.js'], ['Distritos', 'distritos.js'], ['Ubicacion', 'ubicacion.js'], ['Mapa', 'mapa.js'], ['Avisos', 'avisos.js'], ['Familia', 'familia.js'], ['Cuidado', 'cuidado.js']]) {
     if (window[nombre]) continue;
     const s = document.createElement('script');
     s.src = archivo;
@@ -2175,6 +2207,7 @@
   if (['compartir', 'mas'].includes(vistaActual())) revisarServidor();
   enviarPendientes();
   revisarAvisos();
+  if (cuidado()) { cuidado().alAbrir(); cuidado().programar(); }
   window.addEventListener('online', () => { revisarAvisos(); });
   window.addEventListener('online', () => { enviarPendientes(); if (vistaActual() === 'compartir') revisarServidor(); });
 

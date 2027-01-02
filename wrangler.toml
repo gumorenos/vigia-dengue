@@ -16,6 +16,9 @@ CONSULTORIO_PRUEBA = "on"
 # Clave secreta DE PRUEBA que publica Cloudflare para su verificador (deja pasar
 # siempre). La real va en Cloudflare como secreto, nunca aquí.
 TURNSTILE_SECRETO = "1x0000000000000000000000000000000AA"
+# «Cuidar desde otro celular», de prueba. Días sin noticias para borrar (provisional).
+FAMILIA_PRUEBA = "on"
+FAMILIA_PLAZO_DIAS = "7"
 
 [[d1_databases]]
 binding = "DB"

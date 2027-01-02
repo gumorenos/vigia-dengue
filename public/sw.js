@@ -3,8 +3,8 @@
    demoró, sus archivos salen de la copia sin volver a esperar. */
 const ESPERA = 2000;
 let lentoHasta = 0;
-const VERSION = 'vigia-dengue-4640cea520';
-const ARCHIVOS = ['./', 'laminas.html', 'laminas-pagina.js', 'laminas/a-una-hoja.png', 'laminas/senales-de-alarma.png', 'laminas/en-casa.png', 'estilos.css', 'tema.js', 'fuentes/archivo-400.woff2', 'fuentes/archivo-600.woff2', 'fuentes/archivo-800.woff2', 'dibujos.js', 'version.js', 'idioma.js', 'logica.js', 'provisional.js', 'datos.js', 'vistas.js', 'compartir.js', 'reporte.js', 'pdf.js', 'hospitales.js', 'camas.js', 'avisos.js', 'distritos.js', 'ubicacion.js', 'mapa.js', 'habla.js', 'voz/lista.js', 'app.js', 'manifest.webmanifest',
+const VERSION = 'vigia-dengue-b00859a918';
+const ARCHIVOS = ['./', 'laminas.html', 'laminas-pagina.js', 'laminas/a-una-hoja.png', 'laminas/senales-de-alarma.png', 'laminas/en-casa.png', 'estilos.css', 'tema.js', 'fuentes/archivo-400.woff2', 'fuentes/archivo-600.woff2', 'fuentes/archivo-800.woff2', 'dibujos.js', 'version.js', 'idioma.js', 'logica.js', 'provisional.js', 'datos.js', 'familia.js', 'cuidado.js', 'vendor/qrcode.js', 'vistas.js', 'compartir.js', 'reporte.js', 'pdf.js', 'hospitales.js', 'camas.js', 'avisos.js', 'distritos.js', 'ubicacion.js', 'mapa.js', 'habla.js', 'voz/lista.js', 'app.js', 'manifest.webmanifest',
   'iconos/icono-192.png', 'iconos/icono-512.png', 'iconos/icono-maskable-512.png', 'iconos/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
@@ -99,18 +99,27 @@ self.addEventListener('fetch', e => {
   })());
 });
 
-/* Notificaciones a hora fija (ver avisos.js). Llegan vacías: el texto es este. */
+/* Este celular pidió avisos por un familiar (ver cuidado.js) y no para anotar. */
+const porFamiliar = () => caches.open('vigia-familia').then(c => c.match(new URL('familia-avisa', self.location.href).href)).then(Boolean, () => false);
+
+/* Las notificaciones llegan vacías: el texto es este. El del familiar no dice
+   nada de salud, porque se ve con la pantalla bloqueada. */
 self.addEventListener('push', e => {
-  e.waitUntil(self.registration.showNotification('Recordatorio', { body: 'Es hora de anotar.', icon: 'iconos/icono-192.png', tag: 'vigia-dengue-aviso', renotify: true }));
+  e.waitUntil(porFamiliar().then(familiar => familiar
+    ? self.registration.showNotification('Hay algo nuevo en Vigía Dengue', { icon: 'iconos/icono-192.png', tag: 'vigia-familia', renotify: true })
+    : self.registration.showNotification('Recordatorio', { body: 'Es hora de anotar.', icon: 'iconos/icono-192.png', tag: 'vigia-dengue-aviso', renotify: true })));
 });
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   /* A la app, no a las láminas ni al panel que pueda haber abiertos. */
   const portada = new URL('./', self.location.href).pathname;
+  const destino = e.notification.tag === 'vigia-familia' ? './#cuidar' : './';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(abiertas => {
     const app = abiertas.find(c => { const p = new URL(c.url).pathname; return p === portada || p === `${portada}index.html`; });
-    return app ? app.focus() : self.clients.openWindow('./');
+    if (!app) return self.clients.openWindow(destino);
+    if (destino === './' || !app.navigate) return app.focus();
+    return app.navigate(destino).then(c => (c || app).focus(), () => app.focus());
   }));
 });
 
@@ -119,6 +128,6 @@ self.addEventListener('notificationclick', e => {
 self.addEventListener('pushsubscriptionchange', e => {
   const antes = e.oldSubscription;
   if (!antes || !antes.options) return;
-  e.waitUntil(self.registration.pushManager.subscribe(antes.options).catch(() => null)
-    .then(() => self.registration.showNotification('Recordatorio', { body: 'Abre la app para seguir recibiendo los avisos.', icon: 'iconos/icono-192.png', tag: 'vigia-dengue-aviso' })));
+  e.waitUntil(self.registration.pushManager.subscribe(antes.options).catch(() => null).then(porFamiliar)
+    .then(familiar => self.registration.showNotification(familiar ? 'Vigía Dengue' : 'Recordatorio', { body: 'Abre la app para seguir recibiendo los avisos.', icon: 'iconos/icono-192.png', tag: familiar ? 'vigia-familia' : 'vigia-dengue-aviso' })));
 });

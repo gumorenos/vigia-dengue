@@ -137,7 +137,7 @@ test('en producción solo se enciende con las dos llaves puestas, y sin la prueb
   if (R.PRODUCCION) assert.ok(R.RESPONSABLE, 'falta decir quién responde por los datos');
   if (process.env.CF_PAGES_BRANCH !== 'main') return;
   const config = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'wrangler.toml'), 'utf8');
-  assert.doesNotMatch(config, /^(?!\s*#).*(REPORTES_PRUEBA|CONSULTORIO_PRUEBA|vigia-dengue-reportes-staging|75d2b828)/m);
+  assert.doesNotMatch(config, /^(?!\s*#).*(REPORTES_PRUEBA|CONSULTORIO_PRUEBA|FAMILIA_PRUEBA|vigia-dengue-reportes-staging|75d2b828)/m);
   assert.strictEqual(/^\s*REPORTES_ANONIMOS\s*=/m.test(config), R.PRODUCCION);
 });
 
