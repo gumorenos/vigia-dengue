@@ -65,7 +65,19 @@ export function validar(x, ahora) {
   return [...lugar, x.semana, x.edad, x.dia, x.alarma ? 1 : 0];
 }
 
-export async function recibir(request, env, ahora) {
+/* Verificador de personas (Turnstile). En la web pública es obligatorio: sin la
+   clave secreta no se recibe nada. En las demás direcciones se pide si la clave
+   está puesta. No se le manda la dirección de internet de quien envía. */
+const exigeVerificar = (request, env) => !!env.TURNSTILE_SECRETO || new URL(request.url).hostname === R.HOST_PRODUCCION;
+async function esPersona(secreto, ficha, pedirFuera) {
+  if (typeof ficha !== 'string' || !ficha || ficha.length > 2048) return false;
+  const r = await pedirFuera('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ secret: secreto, response: ficha })
+  });
+  return (await r.json()).success === true;
+}
+
+export async function recibir(request, env, ahora, pedirFuera = (...x) => fetch(...x)) {
   if (!encendido(env)) return apagado();
   if (request.method !== 'POST') return responder(405, { error: 'Método no permitido.' });
   const origen = request.headers.get('Origin');
@@ -73,7 +85,7 @@ export async function recibir(request, env, ahora) {
   if (!/^application\/json\b/.test(request.headers.get('Content-Type') || '')) return responder(415, { error: 'Formato no admitido.' });
   let x = null;
   try {
-    const texto = await leer(request, 1000);
+    const texto = await leer(request, 4000); // la ficha del verificador es larga
     if (texto !== null) x = JSON.parse(texto);
   } catch (e) { /* queda en null */ }
   /* Campo trampa: la app lo deja vacío; un programa que rellena todo, no. Se le
@@ -81,6 +93,13 @@ export async function recibir(request, env, ahora) {
   if (x && x.web) return responder(201, { ok: true });
   const fila = validar(x, ahora);
   if (!fila) return responder(400, { error: 'Revisa el distrito y la ficha.' });
+  if (exigeVerificar(request, env)) {
+    if (!env.TURNSTILE_SECRETO) return responder(503, { error: 'Los reportes están cerrados.' });
+    let persona;
+    try { persona = await esPersona(env.TURNSTILE_SECRETO, x.v, pedirFuera); }
+    catch (e) { return responder(503, { error: 'No se pudo comprobar el envío. Inténtalo de nuevo.' }); }
+    if (!persona) return responder(403, { error: 'No se pudo comprobar que eres una persona.' });
+  }
   if (await demasiados(request, env, ahora)) return responder(429, { error: 'Demasiados envíos desde esta conexión.' });
   await env.DB.prepare(TABLA).run();
   await env.DB.prepare('INSERT INTO reportes (departamento, distrito, semana, edad, dia, alarma) VALUES (?, ?, ?, ?, ?, ?)').bind(...fila).run();

@@ -437,8 +437,10 @@
           <p${R.RESPONSABLE ? ' data-sin-traducir' : ''}>${esc(quienRecibe())}</p>
           <p>Se guarda fuera del Perú. Como no lleva tu nombre, después no se puede buscar ni borrar.</p>
           <p>Para frenar envíos repetidos, se guarda una marca de tu conexión que sirve solo por ese día.</p>
+          ${R.VERIFICADOR ? '<p>Un verificador de Cloudflare revisa que eres una persona. Para eso mira datos de tu navegador.</p>' : ''}
           <p class="nota">Texto en borrador. Falta revisarlo con un especialista.</p></div>
         <label class="casilla" for="x-acepto"><input type="checkbox" id="x-acepto" name="x-acepto">Acepto enviar estos datos</label>
+        <div id="verificador"></div>
         <p class="error" role="alert">${esc(avisoReporte)}</p><button class="principal">Enviar reporte anónimo</button></form>`;
   }
 
@@ -453,17 +455,43 @@
       ${delDep.length ? `<label for="x-distrito">Distrito<select id="x-distrito" name="x-distrito"><option value="">Elige</option>${provincias.map(p => `<optgroup label="${esc(p)}" data-sin-traducir>${delDep.filter(x => x[2] === p).map(x => op(x[0], x[3], lugarReporte.distrito)).join('')}</optgroup>`).join('')}</select></label>` : ''}`;
   }
 
+  /* El verificador se descarga solo al abrir esta pantalla. Cada respuesta suya
+     sirve para un envío. */
+  let verificado = '', cargandoVerificador = null;
+  function ponerVerificador() {
+    const caja = document.getElementById('verificador');
+    if (!caja || !R.VERIFICADOR || caja.childElementCount) return;
+    verificado = '';
+    cargandoVerificador = cargandoVerificador || new Promise((listo, falla) => {
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.onload = listo;
+      s.onerror = () => { cargandoVerificador = null; s.remove(); falla(); };
+      document.head.appendChild(s);
+    });
+    cargandoVerificador.then(() => {
+      if (!caja.isConnected || caja.childElementCount || !window.turnstile) return;
+      window.turnstile.render(caja, {
+        sitekey: R.VERIFICADOR, appearance: 'interaction-only',
+        callback: t => { verificado = t; }, 'expired-callback': () => { verificado = ''; }, 'error-callback': () => { verificado = ''; }
+      });
+    }).catch(() => {});
+  }
+
   async function enviarReporte(form) {
     if (!R.ACTIVO || estado.ejemplo) return;
     const datos = R.armar(estado, lugarReporte.distrito, Date.now());
     const error = form.querySelector('.error');
     if (!datos.distrito) { error.textContent = 'Elige el departamento y el distrito.'; return; }
     if (!form.querySelector('#x-acepto').checked) { error.textContent = 'Marca que aceptas enviar estos datos.'; return; }
+    if (R.VERIFICADOR && !verificado) { ponerVerificador(); error.textContent = navigator.onLine === false ? 'No hay conexión. Inténtalo de nuevo.' : 'Todavía se está comprobando el envío. Espera un momento y toca otra vez.'; return; }
     const id = estado.id, enviar = form.querySelector('button.principal');
     enviar.disabled = true;
     try {
       const trampa = form.elements.web.value;
-      await C.pedir('POST', 'api/reportes', trampa ? { ...datos, web: trampa } : datos);
+      const envio = { ...datos, ...(verificado ? { v: verificado } : {}), ...(trampa ? { web: trampa } : {}) };
+      verificado = '';
+      await C.pedir('POST', 'api/reportes', envio);
       escribir(CLAVE_REPORTE, { ...(leer(CLAVE_REPORTE) || {}), [id]: datos.semana });
       avisoReporte = '';
       limpiarBorrador(id + ':f-reporte');
@@ -471,6 +499,8 @@
       if (vistaActual() === 'reporte') pintarEnSitio();
     } catch (e) {
       enviar.disabled = false;
+      const caja = document.getElementById('verificador');
+      if (window.turnstile && caja && caja.childElementCount) window.turnstile.reset(caja);
       error.textContent = e.sinRed ? 'No hay conexión. Inténtalo de nuevo.' : e.estado === 429 ? 'Hoy ya se enviaron muchos reportes desde tu conexión. Prueba mañana.' : 'No se pudo enviar el reporte.';
     }
   }
@@ -1373,6 +1403,7 @@
     ponerBorrador();
     ordenarTitulos(app);
     if (v === 'hospitales' && mapaAbierto) ponerMapa();
+    if (v === 'reporte') ponerVerificador();
     ajustarHorasOrina();
     ponerRegla();
     app.querySelectorAll('textarea:not([readonly])').forEach(crecer);

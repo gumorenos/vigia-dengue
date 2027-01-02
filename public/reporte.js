@@ -17,6 +17,13 @@
   const PRUEBA = host === HOST_PRUEBA;
   const ACTIVO = PRUEBA || (PRODUCCION && host === HOST_PRODUCCION);
 
+  /* Verificador de personas (Turnstile de Cloudflare) contra envíos falsos. Es la
+     clave pública del sitio; la secreta va en Cloudflare como TURNSTILE_SECRETO.
+     Para la web pública, el dueño crea la suya y la pone en VERIFICADOR_REAL.
+     La de prueba es la que publica Cloudflare para probar: deja pasar siempre. */
+  const VERIFICADOR_REAL = '';
+  const VERIFICADOR = PRUEBA ? '1x00000000000000000000AA' : VERIFICADOR_REAL;
+
   const EDADES = ['0-4', '5-11', '12-17', '18-59', '60+'];
   const DIAS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11+'];
 
@@ -43,7 +50,7 @@
     };
   }
 
-  const api = { ACTIVO, PRUEBA, PRODUCCION, RESPONSABLE, CORREO, HOST_PRUEBA, HOST_PRODUCCION, EDADES, DIAS, rangoEdad, semana, armar };
+  const api = { ACTIVO, PRUEBA, PRODUCCION, VERIFICADOR, VERIFICADOR_REAL, RESPONSABLE, CORREO, HOST_PRUEBA, HOST_PRODUCCION, EDADES, DIAS, rangoEdad, semana, armar };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.Reporte = api;
 })(typeof window !== 'undefined' ? window : globalThis);

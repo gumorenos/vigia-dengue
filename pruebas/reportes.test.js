@@ -150,3 +150,21 @@ test('el campo trampa no guarda nada y el resumen trae el código del distrito',
   const x = await (await resumen(en(), env)).json();
   assert.deepStrictEqual([x.filas.length, x.filas[0].casos, x.filas[0].codigo, x.parcial], [1, 1, CASTILLA, false]);
 });
+
+test('con el verificador puesto, sin su ficha no se recibe, y en la web pública es obligatorio', async () => {
+  const { recibir } = await import('../servidor/reportes.mjs');
+  const pedidos = [];
+  const cloudflare = async (url, o) => { pedidos.push([url, JSON.parse(o.body)]); return { json: async () => ({ success: JSON.parse(o.body).response === 'buena' }) }; };
+  const env = { ...encendida(), TURNSTILE_SECRETO: 'secreto-inventado' };
+  assert.strictEqual((await recibir(post(bueno), env, AHORA, cloudflare)).status, 403);
+  assert.strictEqual(pedidos.length, 0, 'sin ficha ni se pregunta');
+  assert.strictEqual((await recibir(post({ ...bueno, v: 'mala' }), env, AHORA, cloudflare)).status, 403);
+  assert.strictEqual((await recibir(post({ ...bueno, v: 'x'.repeat(2100) }), env, AHORA, cloudflare)).status, 403);
+  assert.strictEqual((await recibir(post({ ...bueno, v: 'buena' }), env, AHORA, cloudflare)).status, 201);
+  assert.deepStrictEqual(pedidos.at(-1), ['https://challenges.cloudflare.com/turnstile/v0/siteverify', { secret: 'secreto-inventado', response: 'buena' }], 'no se manda la dirección de quien envía');
+  assert.strictEqual((await recibir(post({ ...bueno, v: 'buena' }), env, AHORA, async () => { throw new Error('caído'); })).status, 503);
+
+  /* Web pública sin clave secreta: cerrado, aunque el reporte esté encendido. */
+  const publica = new Request(`https://${R.HOST_PRODUCCION}/api/reportes`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bueno) });
+  assert.strictEqual((await recibir(publica, encendida(), AHORA, cloudflare)).status, 503);
+});

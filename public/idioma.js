@@ -237,6 +237,8 @@
     'Sirve para contar en qué distritos hay más dengue. Si no lo envías, la app funciona igual.': 'It helps count which districts have more dengue. If you do not send it, the app works the same.',
     'Se guarda fuera del Perú. Como no lleva tu nombre, después no se puede buscar ni borrar.': 'It is stored outside Peru. It does not carry your name, so it cannot be found or deleted later.',
     'Para frenar envíos repetidos, se guarda una marca de tu conexión que sirve solo por ese día.': 'To stop repeated reports, a mark of your connection is kept that only works for that day.',
+    'Un verificador de Cloudflare revisa que eres una persona. Para eso mira datos de tu navegador.': 'A Cloudflare check confirms that you are a person. To do that it looks at data from your browser.',
+    'Todavía se está comprobando el envío. Espera un momento y toca otra vez.': 'Still checking. Wait a moment and tap again.',
     'Acepto enviar estos datos': 'I agree to send this data',
     'Marca que aceptas enviar estos datos.': 'Check that you agree to send this data.',
     'Hoy ya se enviaron muchos reportes desde tu conexión. Prueba mañana.': 'Too many reports were sent from your connection today. Try tomorrow.',
